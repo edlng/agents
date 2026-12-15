@@ -4,7 +4,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { changedSkills } from '../scripts/check-upstream.mjs';
+import { changedSkills, commonDirectory, diffTrees } from '../scripts/check-upstream.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -23,6 +23,30 @@ test('changedSkills groups upstream files by the ported skill directory', () => 
 
   assert.deepEqual([...changes.keys()], ['tdd']);
   assert.deepEqual(changes.get('tdd').map((file) => file.filename), ['pstack/skills/tdd/SKILL.md']);
+});
+
+test('diffTrees reports added, removed, and modified files', () => {
+  const before = new Map([
+    ['pstack/skills/tdd/SKILL.md', 'a'],
+    ['pstack/skills/how/references/old.md', 'b'],
+    ['pstack/skills/why/SKILL.md', 'c'],
+  ]);
+  const after = new Map([
+    ['pstack/skills/tdd/SKILL.md', 'a2'],
+    ['pstack/skills/why/SKILL.md', 'c'],
+    ['pstack/skills/reframe/SKILL.md', 'd'],
+  ]);
+
+  assert.deepEqual(diffTrees(before, after), [
+    { filename: 'pstack/skills/how/references/old.md', status: 'removed' },
+    { filename: 'pstack/skills/reframe/SKILL.md', status: 'added' },
+    { filename: 'pstack/skills/tdd/SKILL.md', status: 'modified' },
+  ]);
+});
+
+test('commonDirectory finds the parent shared by every skill path', () => {
+  assert.equal(commonDirectory(['pstack/skills/tdd', 'pstack/skills/how']), 'pstack/skills');
+  assert.equal(commonDirectory(['pstack/skills/tdd']), 'pstack/skills');
 });
 
 test('every skill tracked in upstream.json exists as a universal skill', async () => {

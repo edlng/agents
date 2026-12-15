@@ -68,9 +68,11 @@ const AGENT_MATRIX = [
 const UNIVERSAL_SKILL_NAMES = [
   'benchmark-checklist',
   'blast-radius',
+  'bro',
   'code-review-excellence',
   'correct',
   'crash-course',
+  'create-verification-skill',
   'daily-log',
   'how',
   'implement-task',
@@ -83,18 +85,23 @@ const UNIVERSAL_SKILL_NAMES = [
   'principle-fix-root-causes',
   'principle-guard-the-context-window',
   'principle-make-operations-idempotent',
+  'principle-migrate-callers-then-delete-legacy-apis',
   'principle-minimize-reader-load',
+  'principle-model-the-domain',
   'principle-prove-it-works',
   'principle-separate-before-serializing-shared-state',
   'principle-sequence-verifiable-units',
   'principle-subtract-before-you-add',
   'principle-test-behavior-not-implementation',
+  'principle-type-system-discipline',
   'reflect',
+  'reframe',
   'review-addressed-comments',
   'review-code',
   'review-pr',
   'sharpen',
   'show-me-your-work',
+  'simple-code',
   'tdd',
   'teach',
   'technical-writing',
@@ -127,70 +134,71 @@ const SUPERPOWERS_SKILL_NAMES = new Set([
 const UNIVERSAL_SOURCE_SNAPSHOT = [
   'benchmark-checklist/SKILL.md e3044e7c8f6c8e1d182a462d77f18fdae69ae1d3d5f31dd6b82886586ca7f950 0644',
   'blast-radius/SKILL.md e15ce604ed5202c0750c344972d1c7d1c9f6deecbb6b7d968d357e5085d16b3d 0644',
+  'bro/agents/openai.yaml a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94 0644',
+  'bro/SKILL.md b5fc2e7aefd02794dc5775c12ecac73aff97b318054fdd0b20d1fe81a5eb0e60 0644',
   'code-review-excellence/SKILL.md 464ce0078951cdb318fa4ebb1ac307f391b1f0acdc8cbba90b14071bdf68058f 0644',
-  'correct/SKILL.md e347045d00c967a0b831ef883cc6ac79d21329aa10b5968637df95de7febf0ba 0644',
   'correct/agents/openai.yaml a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94 0644',
-  'crash-course/SKILL.md 4f379d601320cf816ab26d33e84d8fc943e0b1304677388f74f00cf783ea9620 0644',
+  'correct/SKILL.md e347045d00c967a0b831ef883cc6ac79d21329aa10b5968637df95de7febf0ba 0644',
   'crash-course/agents/openai.yaml a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94 0644',
-  'daily-log/SKILL.md e99989f84cbcead8a285c40c53812a82f55fb8c59d5f1d840a1cc904826740df 0644',
+  'crash-course/SKILL.md 4f379d601320cf816ab26d33e84d8fc943e0b1304677388f74f00cf783ea9620 0644',
+  'create-verification-skill/agents/openai.yaml a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94 0644',
+  'create-verification-skill/references/feature-map-example/create-note.md 644a44c74f35d38c2feb7cd05a0121fdebbb623e8dc376c185b565a581d1ccf7 0644',
+  'create-verification-skill/references/feature-map-example/README.md cb7bd782cf89968a4ba3d58a5151db837430db92d19a6f52a906973b77b516ba 0644',
+  'create-verification-skill/references/feature-map-example/search.md 6e87b9e7f2791a7776ba1bb83f371cd285c306c67f19d245cc4dd6ca3015c823 0644',
+  'create-verification-skill/SKILL.md 42bcc2f39cddea7d824de8656d500bbbd203d4d83c91d1851eed602d0a79e4ad 0644',
   'daily-log/agents/openai.yaml a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94 0644',
-  'how/SKILL.md 541153ed2bc667660340a28a66eb5238889fd626521d11707ae46df44157ef30 0644',
-  'how/references/explainer-prompt.md ddb89cebefc24e2b54517a331aedfe045b6971e101f45c71b8cef4cccff45bff 0644',
-  'how/references/explorer-prompt.md 6300128385ee940fd42ecb84b0e623435440a2dc283eae54ee4a52ba56947ba1 0644',
-  'implement-task/SKILL.md 3cd80214c9dfdbf5fdc3ac6e5eed29b4905c54400159b604079e240bcf01e785 0644',
+  'daily-log/SKILL.md e99989f84cbcead8a285c40c53812a82f55fb8c59d5f1d840a1cc904826740df 0644',
+  'how/SKILL.md 7825a1d0642e014419cb69127d86811df28af2bb7121b3ee015b386f5b63a56b 0644',
   'implement-task/agents/openai.yaml a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94 0644',
-  'in-your-own-words/SKILL.md fa8ba74e27d7be371dc270ec78bbf816411477d0dfab185356c861ac8dd413ad 0644',
+  'implement-task/SKILL.md 3cd80214c9dfdbf5fdc3ac6e5eed29b4905c54400159b604079e240bcf01e785 0644',
   'in-your-own-words/agents/openai.yaml a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94 0644',
-  'pr-comment-humanizer/SKILL.md 0e54363f80e6b904198a379e5cbc30444287ae2309c291ad0d135f0fe10b22b2 0644',
-  'principle-attack-the-premise/SKILL.md 523c2584644cf4746c07e27de6222a7b98434c0dc5c96cdf13428150a1919e5a 0644',
-  'principle-boundary-discipline/SKILL.md 29852b3ab0e3b043c62318751f445a38fedb36f3b050e71e80aab41fb08a8b00 0644',
+  'in-your-own-words/SKILL.md fa8ba74e27d7be371dc270ec78bbf816411477d0dfab185356c861ac8dd413ad 0644',
+  'pr-comment-humanizer/SKILL.md fb081f54e0c316b0af7e395e22f2ea5f9161b684124731d1656c48ae434ad06b 0644',
+  'principle-attack-the-premise/SKILL.md 761024a26ce97aa9d4c46647782c8fe852eadb7ef0c9a431d93ac74515340b62 0644',
+  'principle-boundary-discipline/SKILL.md 24084192288cad748db09422cc14e6e0f1fb8ae10980762e7bc5ab8e60e35425 0644',
   'principle-encode-lessons-in-structure/SKILL.md d10983ec0f3637b6e114ed25dc0f6720a40f302e2165223a17ee2372b46afc68 0644',
-  'principle-explain-the-number/SKILL.md 826cafad8454fe0e37d8ad73236766770428eed4c79a1ac75e2b488dd43a539b 0644',
-  'principle-fix-root-causes/SKILL.md e148a7bdbb56c9e1b1382d9fd2c2239acf672b98dfd0027458884dc33c30a71b 0644',
+  'principle-explain-the-number/SKILL.md e508ed2f14fbc6d42a32104f00f1971779c83a23b6fc7a9bab129748f241d3fd 0644',
+  'principle-fix-root-causes/SKILL.md 2bb6dd9bd6afccd92637cb75a741d9947b74256cf45ec2cbb85d2deb316d0fa0 0644',
   'principle-guard-the-context-window/SKILL.md 478752e80498d65c173f52c95db65322bbc98fb31139e406e160e54a5a11aa2b 0644',
-  'principle-make-operations-idempotent/SKILL.md 74d80172141c4b4bad93220b092e4aac563c3a5b9b4b678dcb4e3ec415e3b69d 0644',
-  'principle-minimize-reader-load/SKILL.md 5ad6854f7824aa73cb517f996c715499ff92989b53076c017ad83737986c0b00 0644',
-  'principle-prove-it-works/SKILL.md 89b9eb71b5d20d258830b31569ec47b7295441ae8e66178dddd0076d02ed8c87 0644',
-  'principle-separate-before-serializing-shared-state/SKILL.md 8b1770a78e89adb0076a30aba568d0a9fe3072048a96d908eff1b20394161d60 0644',
-  'principle-sequence-verifiable-units/SKILL.md 7c7c3563f3886aa7fe19f45947ef5176964b44f9595f0e913a55e05486cf993f 0644',
+  'principle-make-operations-idempotent/SKILL.md 34b1bda3af25110e605180b33969d7b3325c5d4b058f8c46e71c335091c9a657 0644',
+  'principle-migrate-callers-then-delete-legacy-apis/SKILL.md 2ff80e862a031367ac20893b5e301162bb0185fcb062da237f640e10e2dfbb0f 0644',
+  'principle-minimize-reader-load/SKILL.md 9377c44dc5de552a0ac97f5d103f8a15c5eec3b3e25b901bf774febe3ce7ee43 0644',
+  'principle-model-the-domain/SKILL.md c366865864dbc04e1f51c7ad72b3d8b5f5d6527297018a8ccf4b280e0216c99a 0644',
+  'principle-prove-it-works/SKILL.md 9e98946591ea63763d4fca5b095654bb067f37d8b5691835d1d031f8ff3c0f60 0644',
+  'principle-separate-before-serializing-shared-state/SKILL.md 62222707f2a8bef68ddb9fa540cab4fb6c562087999797cc299e44c2f1a3c4f2 0644',
+  'principle-sequence-verifiable-units/SKILL.md 953ee6e690792930a03c1148a752729e232ddd88320536a6af2ef9fee0dab642 0644',
   'principle-subtract-before-you-add/SKILL.md a273e3955fc39223088149d7a1a955b5d44e143fd1d9d4c8e4945353b8b81344 0644',
-  'principle-test-behavior-not-implementation/SKILL.md 0d1092aefb21dbf94a1a0af5534e1679b944c5b6d2b38103fd57d1ed571514a2 0644',
-  'reflect/SKILL.md 4fd4d95f6ace015a297b12beac33fad0973ce828fc83df632b2cf9f5c56516f9 0644',
+  'principle-test-behavior-not-implementation/SKILL.md 1a21cc45de1abb1d16e7b8c2d1e4775afa41d4d0d370ad05fc3424f5a0597bcd 0644',
+  'principle-type-system-discipline/SKILL.md 7882a9db9f51b2bdaf40ef8882eb906817cfde7b93198948bc7cbb9f89656161 0644',
   'reflect/agents/openai.yaml a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94 0644',
-  'reflect/references/reviewer.md ae738095d819767ac1bc4ca22a534820447890eed41746878d8815245efbab6d 0644',
-  'reflect/references/synthesis.md 205554f959c1660a3b155ee08572ac7c7e324754850914bb5b3c0c6037ac8164 0644',
-  'review-addressed-comments/SKILL.md 25283cb89fd71a42553277c6617f14d6b2e382af157450f617414592616b8806 0644',
+  'reflect/SKILL.md 0dd7985618aa22b079f1d4b9b3f14ad9c056a9487e2a93fdaaed844d92855394 0644',
+  'reframe/agents/openai.yaml a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94 0644',
+  'reframe/SKILL.md 031a86c8151da74630ca22bde9f9ec1c65e77c945640f548ec675acc069b0bc3 0644',
   'review-addressed-comments/agents/openai.yaml a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94 0644',
+  'review-addressed-comments/SKILL.md 25283cb89fd71a42553277c6617f14d6b2e382af157450f617414592616b8806 0644',
   'review-code/SKILL.md 97463cdb6e0885fd9c94b3c34773ca8ffb3e3de6daa5ca8c1139b8d540dd9a09 0644',
-  'review-pr/SKILL.md 10d52db42ae2e60a23eff3e7da1d93554b68575e80193ff8e39a6a44e267d81e 0644',
   'review-pr/agents/openai.yaml a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94 0644',
-  'sharpen/SKILL.md 563dfc460c605d311e650726288e2f1cbd61eab817db178d6e7e29643e07e7a2 0644',
+  'review-pr/SKILL.md b3c0c30aeee200454190d6ca58824757a6134d53c5775b8707c39f5e82718da4 0644',
   'sharpen/agents/openai.yaml a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94 0644',
-  'show-me-your-work/SKILL.md 841416b161e178712173cd208fdd49e4150d1456ca25a16d7ce82f50955a98da 0644',
+  'sharpen/SKILL.md aac4f8e6a1ffd70e3763314db37d3c2eb0cfea08bc63e98907aca6dae0343031 0644',
   'show-me-your-work/references/decision-log-template.tsv 6779378006a2f5225e8c06deb84f1d913fb532041ebbb6e50d94600bfe3f4b76 0644',
   'show-me-your-work/scripts/log.sh a65a4bc5fb7cdeadbdb7b7ff1ca4682f4d9c42420942b2977cd17b46c4ac338e 0755',
+  'show-me-your-work/SKILL.md 841416b161e178712173cd208fdd49e4150d1456ca25a16d7ce82f50955a98da 0644',
+  'simple-code/SKILL.md d9ee8cf454b86f0317054b4409fd1ffde329fe02adb4a991acde8be5fe6cdfc1 0644',
   'tdd/SKILL.md c80ccd382d26288085623e307aeafa91e0a23dc36b3f64030e72793ff070037d 0644',
-  'teach/SKILL.md 90640fb2d44a1eb669cd0aee7a164be6ede554282b6c201dd7c9e3f7f57b5206 0644',
   'teach/agents/openai.yaml a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94 0644',
-  'technical-writing/SKILL.md 16eaafb3bc672d6a5c18fbd088b25c1086f63cd434cceaa9435dbb230e4f69d6 0644',
-  'unslop/SKILL.md aba6db26aca62bafc06f93e8e2d45aa5c3962e1a02d7d1ca57b394d711b922e9 0644',
+  'teach/SKILL.md e9a38481991564446af177243f2b8f6cf8aaecccfce4e3ee4570075d28c416e9 0644',
+  'technical-writing/SKILL.md 2a757f06b8b26c87cce4cbe28cbf45d12605b6135d2b4e0d0ae04f49c82aa290 0644',
   'unslop/agents/openai.yaml a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94 0644',
-  'update-skill/SKILL.md f203868fee98ce1c8f7879a48e17f5bf5e1cf86b07b612017731859e9b6f869f 0644',
+  'unslop/SKILL.md f4101be8d91fce4ea2e79ed0137a93a24939f48f33119998774ba910feb93871 0644',
   'update-skill/agents/openai.yaml a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94 0644',
-  'update-sysprompts/SKILL.md 158a32405176f772b929a3e390761e540b53f4522972cec0a60cec4af9113b73 0644',
+  'update-skill/SKILL.md f203868fee98ce1c8f7879a48e17f5bf5e1cf86b07b612017731859e9b6f869f 0644',
   'update-sysprompts/agents/openai.yaml a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94 0644',
-  'why/SKILL.md 140619e7ca1931ed2012932fa06c90c49c2bb7a3f5895b40e830a7d89c80633f 0644',
-  'why/references/epistemics.md fcc0f559c072832c869a5ada72434b4849320a637ae63c09e8ee14f7ad787059 0644',
-  'why/references/investigator-prompt.md 762c970fc74c0de46bda0b6944a335dfa055fd5afdc3a3a508165b0f6588f4a3 0644',
-  'why/references/source-playbook.md 66e640e6943b91ffcf774e5558faaf3659636eee6d4c552ee2b40eb63f19b95d 0644',
-  'why/references/sources/code-archaeology.md 8c14aa382f0de40829b2668d43e3f54814480bb93a486c9282ada4003f6b9dbd 0644',
-  'why/references/sources/incident-postmortem.md 11289668e55190e752eabb5085bdb41d085e1eaecf1c968c252a2a80471bc3b5 0644',
-  'why/references/sources/pippin.md 6068b4add52455585c181e0bf59fd104446a0551e32d00985380ceb608c7c656 0644',
-  'why/references/sources/wiki.md a3a7a019ede6546b960004bffb9e9fcb52ad724f26b3706a6265daaf1ea922b8 0644',
-  'why/references/synthesizer-prompt.md 733a3e9cf897b1aca56aaddeae01a3832e4bfed024c2f602db2d1bf807d7a73b 0644',
+  'update-sysprompts/SKILL.md 158a32405176f772b929a3e390761e540b53f4522972cec0a60cec4af9113b73 0644',
+  'why/SKILL.md 621faf97e6b20448b96ba9ef98db8e55837aac1f84d487b54427446946d2bc3c 0644',
   'write-issue/SKILL.md 13868152ef77a7d3ccec6dfbed7f818998bee9e730ad2d7c49515c6a38f66f1a 0644',
-  'write-pr-comments/SKILL.md 278d895d740dbbd1b45e77ffa479aa0f49a31786411fcfac1f4a71015002a155 0644',
   'write-pr-comments/agents/openai.yaml a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94 0644',
+  'write-pr-comments/SKILL.md 278d895d740dbbd1b45e77ffa479aa0f49a31786411fcfac1f4a71015002a155 0644',
   'write-pr/SKILL.md 3a7d641fb3adade8d487fed37cfaa10263ee6547ec8498e3e2a17458f3c3f054 0644',
 ].map((snapshot) => {
   const [relativePath, hash, mode] = snapshot.split(' ');
@@ -352,7 +360,7 @@ developer_instructions = "Test the fixture."
 `);
   }
 
-  for (let index = 1; index <= 38; index += 1) {
+  for (let index = 1; index <= 45; index += 1) {
     const name = `universal-${String(index).padStart(2, '0')}`;
     await writeFixtureFile(root, `skills/universal/${name}/SKILL.md`, `---
 name: ${name}
@@ -545,7 +553,7 @@ test('production universal skills preserve the complete source snapshot for both
   );
   assert.equal(
     universal.reduce((count, variant) => count + variant.files.length, 0),
-    67,
+    68,
   );
 
   const expectedFiles = UNIVERSAL_SOURCE_SNAPSHOT.map((source) => ({
@@ -602,7 +610,7 @@ test('production universal skills preserve the complete source snapshot for both
       };
     })
     .sort((left, right) => left.source.localeCompare(right.source));
-  assert.equal(claudeFiles.length, 67);
+  assert.equal(claudeFiles.length, 68);
   assert.deepEqual(claudeFiles, expectedInstallFiles);
   assert.deepEqual(claudeFiles, codexFiles);
 
@@ -999,7 +1007,7 @@ test('validation CLI prints the exact success output', async (t) => {
   assert.equal(stderr, '');
   assert.equal(
     stdout,
-    'Catalog valid: 8 agents, 39 skills (39 universal, 0 Claude, 0 Codex)\n',
+    'Catalog valid: 8 agents, 46 skills (46 universal, 0 Claude, 0 Codex)\n',
   );
 });
 

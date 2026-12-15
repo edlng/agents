@@ -454,6 +454,23 @@
       "excerpt": "Blast radius Find what a change breaks somewhere else, before it ships. Use for \"blast radius of X\", \"what could this break\", or reviewing a small diff you don't trust yet. A code review asks whether the diff is correct. Blast radius asks what the diff breaks outside itself. Listing the callers is n"
     },
     {
+      "id": "skill:bro",
+      "type": "skill",
+      "name": "bro",
+      "description": "Restate the last message in plain human language, with no jargon. Use for /bro.",
+      "category": "Other",
+      "platforms": [
+        "claude",
+        "codex"
+      ],
+      "compatibility": "universal",
+      "sources": {
+        "universal": "skills/universal/bro/SKILL.md"
+      },
+      "sourcePath": "skills/universal/bro/SKILL.md",
+      "excerpt": "Bro Restate your last message. Stop using jargon and speak coherently. State it more simply and concisely, like one human talking to another."
+    },
+    {
       "id": "skill:code-review-excellence",
       "type": "skill",
       "name": "code-review-excellence",
@@ -505,6 +522,23 @@
       "excerpt": "Crash Course Research `$ARGUMENTS` and produce a structured crash course. Save to Obsidian and output in chat. Follow each phase in order. Do not skip phases. --- Phase 1: Scope the Topic Parse `$ARGUMENTS` to determine: - **Topic**: the subject to research (e.g. \"DynamoDB DAX\", \"Kubernetes HPA\", \"R"
     },
     {
+      "id": "skill:create-verification-skill",
+      "type": "skill",
+      "name": "create-verification-skill",
+      "description": "Generate a project-local verification skill that drives your app the way a user does, in any language, framework, or platform. Use for /create-verification-skill, \"make a control skill for this repo\", or when a project has no scripted way to prove UI/CLI/service behavior.",
+      "category": "Other",
+      "platforms": [
+        "claude",
+        "codex"
+      ],
+      "compatibility": "universal",
+      "sources": {
+        "universal": "skills/universal/create-verification-skill/SKILL.md"
+      },
+      "sourcePath": "skills/universal/create-verification-skill/SKILL.md",
+      "excerpt": "Create a verification skill Every serious project needs a scripted way to drive the real app and prove behavior: launch it, exercise a feature the way a user would, and capture evidence. This skill generates that as a project-local skill (`<skills-dir>/verify-<app>/`, where `<skills-dir>` is the pro"
+    },
+    {
       "id": "skill:daily-log",
       "type": "skill",
       "name": "daily-log",
@@ -536,7 +570,7 @@
         "universal": "skills/universal/how/SKILL.md"
       },
       "sourcePath": "skills/universal/how/SKILL.md",
-      "excerpt": "How Explore the codebase to answer \"how does X work?\" questions. Produce architectural explanations at the level of a senior engineer onboarding onto a subsystem, enough to build a working mental model, not so much that it reads like annotated source code. Every spawn below uses the read-only `explo"
+      "excerpt": "How Explore the codebase to answer \"how does X work?\" questions. If the scope is ambiguous, state your interpretation and explore. The user can redirect. 1. Explain Spawn one read-only `explore` agent at its catalog model and effort. It explores and explains in one pass. Give it the user's question "
     },
     {
       "id": "skill:implement-task",
@@ -604,7 +638,7 @@
         "universal": "skills/universal/principle-attack-the-premise/SKILL.md"
       },
       "sourcePath": "skills/universal/principle-attack-the-premise/SKILL.md",
-      "excerpt": "Attack the Premise When two or more fixes that share one premise have failed the same gate, suspect the premise, not the fixes. **Why:** Each failed fix is evidence against the belief it assumed. A third fix on the same premise spends effort where the evidence already says the cause is not. **Patter"
+      "excerpt": "Attack the Premise When two or more fixes that share one premise have failed the same gate, suspect the premise, not the fixes. - Write the premise down: the one sentence every failed fix assumed. - Test it before the next fix. Find an observation that would come out differently if the premise were "
     },
     {
       "id": "skill:principle-boundary-discipline",
@@ -621,7 +655,7 @@
         "universal": "skills/universal/principle-boundary-discipline/SKILL.md"
       },
       "sourcePath": "skills/universal/principle-boundary-discipline/SKILL.md",
-      "excerpt": "Boundary Discipline Place validation, type narrowing, and error handling at system boundaries. Trust internal code unconditionally. Business logic lives in pure functions. The shell is thin and mechanical. **Why:** Scattered validation is noisy, redundant, and gives a false sense of safety. Keep log"
+      "excerpt": "Boundary Discipline Validate, narrow types, and handle errors where data crosses a system boundary (CLI args, config files, external APIs, network). Inside, trust the types: no re-validation and no redundant nil checks. Parse raw data into domain types at the boundary, and keep transport and framewo"
     },
     {
       "id": "skill:principle-encode-lessons-in-structure",
@@ -655,7 +689,7 @@
         "universal": "skills/universal/principle-explain-the-number/SKILL.md"
       },
       "sourcePath": "skills/universal/principle-explain-the-number/SKILL.md",
-      "excerpt": "Explain the Number - **Ask \"why not double?\"** Name the resource or code path that bounds the result, such as a core, a lock, the disk, the network, or the load generator itself. Get it from a profile or from system counters taken during a run, then map it to source. A guess from reading the code is"
+      "excerpt": "Explain the Number - **Write the decision before you run.** Name the result that would change it, and the noise floor. Stop when the run-to-run spread is larger than the effect. - **Ask \"why not double?\"** Name the resource or code path that bounds the result, from a profile or counters taken during"
     },
     {
       "id": "skill:principle-fix-root-causes",
@@ -672,7 +706,7 @@
         "universal": "skills/universal/principle-fix-root-causes/SKILL.md"
       },
       "sourcePath": "skills/universal/principle-fix-root-causes/SKILL.md",
-      "excerpt": "Fix Root Causes When debugging, fix the fault, not the place where it surfaced. The symptom is where a wrong state became visible. The root cause is the first place the system did something it should not do, or failed to handle a state it should handle. **Why:** A symptom fix hides the evidence and "
+      "excerpt": "Fix Root Causes Fix the fault, not the place where it surfaced. The root cause is the first place the system did something it should not do, or failed to handle a state it should handle. - Reproduce first. Ask \"why\" until the answer is a wrong decision in the code. When stuck, instrument and read th"
     },
     {
       "id": "skill:principle-guard-the-context-window",
@@ -706,7 +740,24 @@
         "universal": "skills/universal/principle-make-operations-idempotent/SKILL.md"
       },
       "sourcePath": "skills/universal/principle-make-operations-idempotent/SKILL.md",
-      "excerpt": "Make Operations Idempotent Design operations so they converge to the correct state regardless of how many times they run or where the previous run stopped. Every state-mutating operation should answer: \"What happens if this runs twice? What happens if the previous run crashed halfway?\" **Why:** Comm"
+      "excerpt": "Make Operations Idempotent Design every state-changing operation to converge to the correct state however many times it runs and wherever the previous run stopped. Derive each step from the state that exists, not from what the previous run meant to do. Read the current state, compare it to the goal,"
+    },
+    {
+      "id": "skill:principle-migrate-callers-then-delete-legacy-apis",
+      "type": "skill",
+      "name": "principle-migrate-callers-then-delete-legacy-apis",
+      "description": "Apply when introducing a new internal API while old callers still exist. Migrate the callers and delete the old API in the same change instead of keeping compatibility layers.",
+      "category": "Other",
+      "platforms": [
+        "claude",
+        "codex"
+      ],
+      "compatibility": "universal",
+      "sources": {
+        "universal": "skills/universal/principle-migrate-callers-then-delete-legacy-apis/SKILL.md"
+      },
+      "sourcePath": "skills/universal/principle-migrate-callers-then-delete-legacy-apis/SKILL.md",
+      "excerpt": "Migrate Callers Then Delete Legacy APIs When a new internal API replaces an old one, finish the move in one change: - Move every caller to the new API. - Delete the old API, its adapters, and its shims. - Update tests to assert the new contract, and delete tests that only protect the old implementat"
     },
     {
       "id": "skill:principle-minimize-reader-load",
@@ -723,7 +774,24 @@
         "universal": "skills/universal/principle-minimize-reader-load/SKILL.md"
       },
       "sourcePath": "skills/universal/principle-minimize-reader-load/SKILL.md",
-      "excerpt": "Minimize Reader Load Maintainability is the work a reader must do to understand code. Track two axes: **layers to trace** (indirections between the question and the answer) and **state to hold** (hidden or mutable context the reader must keep in their head). LOC, cyclomatic complexity, and \"clean ar"
+      "excerpt": "Minimize Reader Load Reader load is the work a reader must do to understand code. It has two independent axes: layers to trace between the question and the answer, and hidden or mutable state to hold in their head. Guard both. - Collapse layers that only forward: wrappers with one caller, adapters w"
+    },
+    {
+      "id": "skill:principle-model-the-domain",
+      "type": "skill",
+      "name": "principle-model-the-domain",
+      "description": "Apply when writing stateful logic, or when code branches a lot or repeats a shape assumption across files. Encode the domain in a data structure, such as a state machine or a tagged union, instead of scattered conditionals.",
+      "category": "Other",
+      "platforms": [
+        "claude",
+        "codex"
+      ],
+      "compatibility": "universal",
+      "sources": {
+        "universal": "skills/universal/principle-model-the-domain/SKILL.md"
+      },
+      "sourcePath": "skills/universal/principle-model-the-domain/SKILL.md",
+      "excerpt": "Model the Domain Encode the domain in a data structure instead of scattering it across conditionals. The right structure makes invalid states unrepresentable and deletes branches. Reach for a state machine instead of scattered booleans or phase checks, a typed model instead of loose parameters, a ma"
     },
     {
       "id": "skill:principle-prove-it-works",
@@ -740,7 +808,7 @@
         "universal": "skills/universal/principle-prove-it-works/SKILL.md"
       },
       "sourcePath": "skills/universal/principle-prove-it-works/SKILL.md",
-      "excerpt": "Prove It Works Verify every task output by checking the real thing directly. Do not infer from proxies, self-reports, or \"it compiles.\" **Why:** Unverified work has unknown correctness. Indirect verification (file mtimes, output freshness, agent self-reports, cached screenshots) feels cheaper than d"
+      "excerpt": "Prove It Works Verify every output by checking the real thing directly: run the feature, read the actual value, inspect the diff. Proxies (file mtimes, self-reports, cached output, \"it compiles\") do not count. When a check fails, suspect the observation method before the system. Script the check whe"
     },
     {
       "id": "skill:principle-separate-before-serializing-shared-state",
@@ -757,7 +825,7 @@
         "universal": "skills/universal/principle-separate-before-serializing-shared-state/SKILL.md"
       },
       "sourcePath": "skills/universal/principle-separate-before-serializing-shared-state/SKILL.md",
-      "excerpt": "Separate Before Serializing Shared State When concurrent actors might share mutable state, first ask whether they need the same mutable object. If not, eliminate the sharing. When sharing is real, enforce serialization structurally: lockfiles, sequential phases, exclusive ownership. Instructions and"
+      "excerpt": "Separate Before Serializing Shared State When concurrent actors might write the same file, branch, key, or object, first ask whether they need one shared object or are publishing independent facts. Default to giving each actor its own file, key, branch, or state directory, and merge only where the s"
     },
     {
       "id": "skill:principle-sequence-verifiable-units",
@@ -774,7 +842,7 @@
         "universal": "skills/universal/principle-sequence-verifiable-units/SKILL.md"
       },
       "sourcePath": "skills/universal/principle-sequence-verifiable-units/SKILL.md",
-      "excerpt": "Sequence work into verifiable units Order work as a sequence of small units, each ending in a state you can check, and don't advance until the current one is green. **Why:** A break caught at the unit that caused it is cheap to localize. A break caught after a batch is buried, and you have already b"
+      "excerpt": "Sequence work into verifiable units Order work as small units that each end in a state you can check, and do not advance until the current one is green. In a sweep, migration, or run of similar edits, each unit is a bracket: known-good state, one change, run the check, proceed. Run the per-unit chec"
     },
     {
       "id": "skill:principle-subtract-before-you-add",
@@ -808,7 +876,24 @@
         "universal": "skills/universal/principle-test-behavior-not-implementation/SKILL.md"
       },
       "sourcePath": "skills/universal/principle-test-behavior-not-implementation/SKILL.md",
-      "excerpt": "Test Behavior, Not Implementation A test is a claim about what the code does for its users: a caller, an end user, or another service. Behavior is what those users can observe through the interface they use. That includes return values, errors, state they can read back, and effects on systems outsid"
+      "excerpt": "Test Behavior, Not Implementation A test is a claim about what users of the code can observe through its interface: return values, errors, state they can read back, and effects on outside systems. Private helpers, internal call order, and intermediate data are implementation. Judge each test against"
+    },
+    {
+      "id": "skill:principle-type-system-discipline",
+      "type": "skill",
+      "name": "principle-type-system-discipline",
+      "description": "Apply when designing types, reviewing a function signature, or writing code in any statically-typed language. Make illegal states unrepresentable, give semantic primitives their own types, parse external data at boundaries, handle every variant, and derive types from authoritative schemas.",
+      "category": "Other",
+      "platforms": [
+        "claude",
+        "codex"
+      ],
+      "compatibility": "universal",
+      "sources": {
+        "universal": "skills/universal/principle-type-system-discipline/SKILL.md"
+      },
+      "sourcePath": "skills/universal/principle-type-system-discipline/SKILL.md",
+      "excerpt": "Type System Discipline Make the compiler reject impossible states, mismatched primitives, and unhandled variants. - **Make illegal states unrepresentable.** Use an enum, sealed type, or tagged union instead of a set of booleans or nullable fields that must agree. - **Give semantic primitives their o"
     },
     {
       "id": "skill:reflect",
@@ -825,7 +910,24 @@
         "universal": "skills/universal/reflect/SKILL.md"
       },
       "sourcePath": "skills/universal/reflect/SKILL.md",
-      "excerpt": "Reflect Mine the current conversation for durable learnings, then route them into skill edits. Invoke when the user says \"reflect\" or \"/reflect\". Skip when the conversation is trivial, off-topic, or already covered by an existing skill the session followed correctly. One-offs are not learnings. 1. L"
+      "excerpt": "Reflect Mine this conversation for durable learnings and route each to an edit on an existing skill. Read the whole conversation. If the platform stores a transcript for this session, read only that file, from the current project's transcript directory. Look for corrections the user gave, commands a"
+    },
+    {
+      "id": "skill:reframe",
+      "type": "skill",
+      "name": "reframe",
+      "description": "Teach the expert words for what the user is building, borrow words from neighboring fields that solved the same problem, then rewrite their description with them. Use for /reframe.",
+      "category": "Other",
+      "platforms": [
+        "claude",
+        "codex"
+      ],
+      "compatibility": "universal",
+      "sources": {
+        "universal": "skills/universal/reframe/SKILL.md"
+      },
+      "sourcePath": "skills/universal/reframe/SKILL.md",
+      "excerpt": "Reframe Teach the user the expert words for what they are building. Start from their own files, code and description, not a summary. If their description could name more than one problem, first list the two or three problems it could be, each with the one term that names it and the sign that would t"
     },
     {
       "id": "skill:review-addressed-comments",
@@ -913,6 +1015,23 @@
       "excerpt": "Show me your work Keep one canonical log. The format A single TSV file, one row per decision. Cells stay single-line. Evidence is a pointer, not prose. Copy `references/decision-log-template.tsv` (the header row) to start a clean log. Columns: - **ts.** ISO8601 timestamp. - **phase.** The phase or w"
     },
     {
+      "id": "skill:simple-code",
+      "type": "skill",
+      "name": "simple-code",
+      "description": "Keeps code simple and easy to read: the smallest change that works, no abstractions or helpers without a second caller, and names that are short but specific. Use when writing, refactoring, or reviewing code, and before declaring a code change done.",
+      "category": "Other",
+      "platforms": [
+        "claude",
+        "codex"
+      ],
+      "compatibility": "universal",
+      "sources": {
+        "universal": "skills/universal/simple-code/SKILL.md"
+      },
+      "sourcePath": "skills/universal/simple-code/SKILL.md",
+      "excerpt": "Simple code Write the smallest, plainest code that solves the stated problem and fits the codebase. A reader should follow it top to bottom without jumping between files. Start from what exists - When the user gives a reference implementation, file, pattern, pull request, or example, read it first a"
+    },
+    {
       "id": "skill:tdd",
       "type": "skill",
       "name": "tdd",
@@ -961,7 +1080,7 @@
         "universal": "skills/universal/technical-writing/SKILL.md"
       },
       "sourcePath": "skills/universal/technical-writing/SKILL.md",
-      "excerpt": "Technical writing Write so a tired engineer understands on the first read. Apply all four layers. Three rules sit above the layers: - **Cut every word that does no work.** If the sentence survives without a word, the word goes. \"In order to\" is \"to\". \"It is important to note that\" is nothing. - **Us"
+      "excerpt": "Technical writing Write so a tired engineer understands on the first read. - Cut every word that does no work. - Use the short, everyday word: \"use\", not \"utilize\". - When a rule makes a sentence worse, fix the sentence another way or leave it alone. - Write the real symbol, file, flag, or command n"
     },
     {
       "id": "skill:unslop",
@@ -978,7 +1097,7 @@
         "universal": "skills/universal/unslop/SKILL.md"
       },
       "sourcePath": "skills/universal/unslop/SKILL.md",
-      "excerpt": "Unslop Edit text to remove AI patterns. Process 1. Scan for the patterns below. 2. Rewrite. Preserve meaning, match intended tone. Patterns to detect and fix Rule numbers are stable ids that other skills cite. A removed rule leaves a gap. Content 3. **Superficial -ing phrases.** \"highlighting...\", \""
+      "excerpt": "Unslop Edit text to remove AI patterns. Scan for the patterns below, then rewrite. Preserve meaning and match the intended tone. Rule numbers are stable ids that other skills cite. A removed rule leaves a gap. 3. No trailing \"-ing\" phrases that add no fact (\"highlighting...\", \"ensuring...\"). 5. No v"
     },
     {
       "id": "skill:update-skill",
@@ -1018,7 +1137,7 @@
       "id": "skill:why",
       "type": "skill",
       "name": "why",
-      "description": "Use for 'why does X work this way', 'why we picked Y', design rationale, regressions, postmortems, or data-backed thresholds. Queries git and gh, Pippin, and the Amazon internal wiki in parallel, then returns a cited read on decisions and tradeoffs. Use how for runtime behavior.",
+      "description": "Use for 'why does X work this way', 'why we picked Y', design rationale, regressions, postmortems, or data-backed thresholds. Reads git and gh history first, then Pippin and the Amazon internal wiki when the trail is thin, and returns a cited read on decisions and tradeoffs. Use how for runtime behavior.",
       "category": "Other",
       "platforms": [
         "claude",
@@ -1029,7 +1148,7 @@
         "universal": "skills/universal/why/SKILL.md"
       },
       "sourcePath": "skills/universal/why/SKILL.md",
-      "excerpt": "Why Investigate the motivation and intent behind code. Companion to the `how` skill. `how` answers what the code does and how it works. `why` answers what forces led to its shape. Investigators run as the read-only `explore` agent at its catalog model and effort. When the investigator prompt sets an"
+      "excerpt": "Why Answer from the record, not the code. Read the commits and PR discussions that introduced the target and each later change. Cite what the authors wrote, mark your own inferences as inferences, and say what the record does not answer. If the target is vague, state your best reading from the conve"
     },
     {
       "id": "skill:write-issue",
@@ -2034,7 +2153,7 @@
   "stats": {
     "counts": {
       "agents": 8,
-      "skills": 39,
+      "skills": 46,
       "sharedRefs": 5,
       "mcpServers": 5,
       "workflows": 6
@@ -2067,7 +2186,7 @@
       "orchestration": 1
     },
     "skillCategories": {
-      "Other": 30,
+      "Other": 37,
       "Code Review": 4,
       "Development Workflows": 1,
       "Writing & Documentation": 3,
