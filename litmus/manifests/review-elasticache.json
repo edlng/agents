@@ -1,0 +1,48 @@
+{
+  "cases": [
+    {
+      "agent": "code-reviewer",
+      "case": "review-elasticache-pr103"
+    },
+    {
+      "agent": "code-reviewer",
+      "case": "review-elasticache-pr16"
+    },
+    {
+      "agent": "code-reviewer",
+      "case": "review-elasticache-pr212"
+    },
+    {
+      "agent": "code-reviewer",
+      "case": "review-elasticache-pr223"
+    },
+    {
+      "agent": "code-reviewer",
+      "case": "review-elasticache-pr242"
+    },
+    {
+      "agent": "code-reviewer",
+      "case": "review-elasticache-pr318"
+    },
+    {
+      "agent": "code-reviewer",
+      "case": "review-elasticache-pr340"
+    },
+    {
+      "agent": "code-reviewer",
+      "case": "review-elasticache-pr358"
+    },
+    {
+      "agent": "code-reviewer",
+      "case": "review-elasticache-pr70"
+    },
+    {
+      "agent": "code-reviewer",
+      "case": "review-elasticache-pr71"
+    },
+    {
+      "agent": "code-reviewer",
+      "case": "review-elasticache-pr75"
+    }
+  ]
+}

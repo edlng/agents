@@ -1,0 +1,47 @@
+{
+  "agent": "validator",
+  "case_id": "vrun-g10",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "27d0841c-414f-4723-a0ae-fd7c435f22c4",
+  "provider_session_id": "cfb9315e-3885-42e9-a00a-c7637c72d6ed",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 74009,
+      "cacheCreationInputTokens": 74009,
+      "cacheReadInputTokens": 335718,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.020167505,
+      "inputTokens": 12,
+      "maxOutputTokens": 128000,
+      "outputTokens": 15116,
+      "provider": "bedrock",
+      "thinkingTokens": 10746,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "f0403576a09a7f48a7e5d837237513b75ede45b9241e5f3dd5113aaa986a48c4",
+  "output": "```json\n[\n  {\n    \"id\": \"p2s2:windows-support-claim-unverified\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"README.md:49 states that the node does not load on Windows under npm. The workspace has no Windows CI job (every runs-on is ubuntu) and package.json has no os field, so nothing in the source backs the claim. Whether the claim is true cannot be settled from source.\"\n  },\n  {\n    \"id\": \"p2s2:docker-example-uses-latest-tag\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"README.md:199 runs valkey/valkey-bundle:latest, while README.md:53 says CI tests only 8.1.11 and 9.1.4. The example uses an untested tag.\"\n  },\n  {\n    \"id\": \"p1s6:test-name-says-every-prefix-tests-one\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"test/clearIndex.test.ts:52 is titled 'deletes the JSON documents under every prefix of a JSON index', but line 56 passes the single prefix ['doc:']. The title overstates the test.\"\n  },\n  {\n    \"id\": \"p2s6:test-name-claims-untested-prefixes\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"Same defect as the duplicate finding: test/clearIndex.test.ts:52 claims every prefix and line 56 passes only ['doc:']. The claim that multi-prefix behavior is tested elsewhere was not checked.\"\n  },\n  {\n    \"id\": \"p1s4:prefix-overlap-test-covers-default-only\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"test/config.test.ts:95-98 covers only default prefixes for 'kb' and 'kb-archive'. The overlap guard at nodes/ValkeyVectorStore/shared/config.ts:213 runs only when Key Prefix is empty and the index name contains ':', so an explicit prefix that overlaps another index is not rejected anywhere in the source.\"\n  },\n  {\n    \"id\": \"p2s4:overlap-test-asserts-string-prefix-not-guard\",\n    \"verdict\": \"DOWNGRADE\",\n    \"verdict_reason\": \"Stays nit. The first half holds: config.test.ts:95-98 does not reach the ':' guard branch at config.ts:213. The claim that the test at lines 87-93 accepts the explicit-prefix overlap is wrong. That test uses index 'idx:products' with prefix 'product:', which overlaps no other index.\"\n  },\n  {\n    \"id\": \"p1s9:chat-stub-unguarded-json-parse-crashes-process\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"test/e2e/chatModelStub.cjs:31 reads tools[0].function.name with no guard, and line 55 calls JSON.parse with no try/catch inside the req 'end' listener. A malformed body or a tool without function throws in a listener and crashes the stub process.\"\n  },\n  {\n    \"id\": \"p1s9:chat-stub-content-type-mismatch-for-root-health-check\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"chatModelStub.cjs:43 sends 'Content-Type: application/json' for every 200 response, and line 44 returns the plain text 'Ollama is running' for '/'.\"\n  },\n  {\n    \"id\": \"p1s9:tool-mode-no-test-that-model-args-cannot-override-filter\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"chatModelStub.cjs:32 sends only an input argument, and the tool test at workflows.e2e.test.ts:174-184 checks only the configured tenant filter. No test sends a tenant argument from the model. The AC5 text is not in the workspace, so the requirement itself is unverified.\"\n  },\n  {\n    \"id\": \"p2s9:stub-json-parse-uncaught\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"Same defect as the duplicate finding: chatModelStub.cjs:55 parses the body with no try/catch inside the 'end' listener, so a malformed POST crashes the stub process.\"\n  },\n  {\n    \"id\": \"t9:package-install-override\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"package.json sets \\\"files\\\": [\\\"dist\\\"] and depends on file:vendor/langchain-valkey-0.0.1.tgz, and vendor/ is not in the tarball. harness.ts:175 adds an override that hides the missing dependency, so the tests never exercise a plain install of the published package. An npm install of the published tarball should fail to resolve the file: dependency. No install was run, so this rests on npm's file: semantics.\"\n  },\n  {\n    \"id\": \"t9:failed-start-leaks-test-resources\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"harness.ts:135-146 spawns the stub and creates rootFolder, then calls installPackage() and importCredentials() with no try/catch. A throw leaves both behind. workflows.e2e.test.ts:79 calls n8n?.stop() on an unassigned instance, so nothing cleans up.\"\n  },\n  {\n    \"id\": \"t9:released-test-port-race\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"harness.ts:85-88 closes the listening server before resolving the port, and the child process binds that port later through freePort() at lines 126-134. Another process can claim the port in between. The race is real but unlikely.\"\n  },\n  {\n    \"id\": \"p1s9:e2e-credential-plaintext-and-leak-on-start-failure\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"harness.ts:195 writes the Valkey password to credentials.json at line 209, and the file stays until stop(). Start failures leak the stub and rootFolder, as the workflows.e2e.test.ts:79 n8n?.stop() call shows. The 0700 mkdtemp folder limits exposure to the owner.\"\n  },\n  {\n    \"id\": \"p1s9:import-workflows-reimports-accumulated-files\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"harness.ts:213-222 writes each workflow into one shared folder and runs import:workflow --separate on the whole folder. Nothing deletes earlier files. workflows.e2e.test.ts:63 calls importWorkflows([workflow]) before every execute, so each run re-imports all earlier files.\"\n  },\n  {\n    \"id\": \"p1s9:tarball-fallback-hides-pack-failure\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"harness.ts:162-164 splits the npm pack output and calls pop(). For empty output that yields '', and line 172 then builds file:\u003cpackFolder\u003e/, so the failure surfaces later as an install error. A non-zero npm pack exit still throws from execFileSync.\"\n  },\n  {\n    \"id\": \"p2s9:stub-leak-on-setup-failure\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"Same defect as the duplicate finding: harness.ts:135-146 has no cleanup after spawn, and the instance that owns stop() is never returned when installPackage() or importCredentials() throws. afterAll then calls n8n?.stop() on undefined.\"\n  },\n  {\n    \"id\": \"p2s9:credentials-plaintext-on-disk\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"harness.ts:195 and 208-209 write the Valkey password in cleartext to credentials.json, which stays on disk until stop() runs at line 247. The finding is a nit, and the cited lines match.\"\n  },\n  {\n    \"id\": \"p2s9:execute-run-data-parse-brittle\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"harness.ts:232-234 takes the first line exactly equal to '{' and the next exactly equal to '}' as the run data. Whether n8n stdout ever has an earlier brace-only line cannot be settled from source, because no captured n8n execute output is in the workspace. The finding is kept as unverified.\"\n  },\n  {\n    \"id\": \"p2s9:e2e-build-prerequisite-unchecked\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"harness.ts:158-160 runs npm pack with no check that dist exists, and package.json publishes only dist. Only the test:e2e script runs the build first. A direct jest run on test/e2e would pack a package with no node, and e2eEnabled at harness.ts:18 checks only the environment variables.\"\n  }\n]\n```",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 12,
+  "output_tokens": 15116,
+  "cost_usd": 0.020167505,
+  "duration_ms": 70103
+}

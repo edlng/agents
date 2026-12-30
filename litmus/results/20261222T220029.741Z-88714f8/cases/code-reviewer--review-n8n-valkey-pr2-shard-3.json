@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-n8n-valkey-pr2-shard-3",
+  "model": "opus",
+  "provider_models": [
+    "claude-opus-5-5"
+  ],
+  "provider_request_model": "opus",
+  "provider_response_id": "f7997cd1-954d-4b38-8610-e83934d14bdf",
+  "provider_session_id": "cd661cfe-3476-4e60-b6b4-ecd56f509e33",
+  "provider_model_usage": {
+    "claude-opus-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 105913,
+      "cacheCreationInputTokens": 105913,
+      "cacheReadInputTokens": 1918508,
+      "canonicalModel": "claude-opus-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 1.3130145999999998,
+      "inputTokens": 42,
+      "maxOutputTokens": 128000,
+      "outputTokens": 19979,
+      "provider": "bedrock",
+      "thinkingTokens": 13476,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "```json\n[\n  {\n    \"id\": \"client-leak-when-filter-read-throws\",\n    \"lens\": \"correctness\",\n    \"file\": \"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\n    \"line_range\": \"154-155\",\n    \"severity\": \"nit\",\n    \"claim\": \"getVectorStoreClient opens the Glide client before it reads the metadataFilter parameter. readFilterRows(get) is an argument, so it runs before buildRetrieveStore enters the try block that closes the client on failure. If getNodeParameter('metadataFilter') throws, for example on an expression error in a condition value, the open connection is never closed. In Retrieve as Tool mode this happens on every tool call.\",\n    \"evidence\": \"const client = await openClient(context);\\nconst store = await buildRetrieveStore(client, config, embeddings, readFilterRows(get));\",\n    \"suggested_fix\": \"Read the rows before opening the client: `const rows = readFilterRows(get); const client = await openClient(context); const store = await buildRetrieveStore(client, config, embeddings, rows);`.\"\n  },\n  {\n    \"id\": \"clear-runs-per-node-run-not-per-execution\",\n    \"lens\": \"docs\",\n    \"file\": \"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\n    \"line_range\": \"42-43\",\n    \"severity\": \"nit\",\n    \"claim\": \"InsertState is keyed on the context object, and n8n creates a new ExecuteContext on each node run (packages/core/src/execution-engine/workflow-execute.ts:1181 `new ExecuteContext(`). The clear therefore runs once per node run. The comment and AC9 say once per execution. In a Loop Over Items workflow, each iteration runs Delete Index and Documents again and deletes the documents that earlier iterations of the same execution inserted. The README safety section does not mention loops.\",\n    \"evidence\": \"/** Insert state per execution; the factory passes the same context to every batch. */\\nconst insertStates = new WeakMap\u003cobject, InsertState\u003e();\",\n    \"suggested_fix\": \"Change the comment to say the state is per node run. Add a README bullet under 'Using Delete Index and Documents safely' that warns against enabling the option on a node inside a loop.\",\n    \"probe\": \"gh api repos/n8n-io/n8n/contents/packages/core/src/execution-engine/workflow-execute.ts | grep -n 'new ExecuteContext' -\u003e 1181: const context = new ExecuteContext(\"\n  },\n  {\n    \"id\": \"standalone-mode-error-likely-unreachable\",\n    \"lens\": \"correctness\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/client.ts\",\n    \"line_range\": \"28-31,55-56\",\n    \"severity\": \"nit\",\n    \"claim\": \"With Cluster Mode on and a standalone server, GlideClusterClient.createClient most likely fails during its own slot discovery, before createValkeyClient reaches the INFO check. The user would then see a raw Glide connection error, not STANDALONE_MODE_ERROR. test/client.test.ts:113 covers this branch only with a fake client that connects. Running GlideClusterClient.createClient against a standalone valkey-bundle would settle it.\",\n    \"evidence\": \"? await GlideClusterClient.createClient(base)\\nthrow new ValkeyUserError(STANDALONE_MODE_ERROR, 'cluster-mode');\",\n    \"suggested_fix\": \"Catch connect errors in connectGlide when credentials.cluster is true. If the message contains 'cluster support disabled', throw ValkeyUserError(STANDALONE_MODE_ERROR, 'cluster-mode'). Add an integration test against the standalone valkey-bundle with cluster: true.\",\n    \"probe\": \"docker exec \u003cvalkey-bundle\u003e valkey-cli CLUSTER SLOTS -\u003e ERR This instance has cluster support disabled\",\n    \"uncertain\": \"true\"\n  },\n  {\n    \"id\": \"get-filter-fields-unresolved-expressions\",\n    \"lens\": \"correctness\",\n    \"file\": \"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\n    \"line_range\": \"104-105\",\n    \"severity\": \"nit\",\n    \"claim\": \"getFilterFields reads parameters with getCurrentNodeParameter. n8n's LoadOptionsContext returns the raw stored value from get(nodeParameters, parameterPath) and does not resolve expressions. When Valkey Index or an Index Options value is an expression, the dropdown runs FT.INFO on the literal '={{ ... }}' text and fails with 'Index \\\"={{ ... }}\\\" does not exist'.\",\n    \"evidence\": \"const get: ParamReader = (name, fallback) =\u003e\\n\\tthis.getCurrentNodeParameter(name) ?? (fallback as never);\",\n    \"suggested_fix\": \"Detect values that start with '=' and throw a clear message, for example 'Metadata Filter fields cannot be listed when Valkey Index is an expression; type the field name'. Another option is to resolve the values with this.getNodeParameter.\"\n  },\n  {\n    \"id\": \"no-documents-test-uses-unreachable-input\",\n    \"lens\": \"testability\",\n    \"file\": \"test/node.test.ts\",\n    \"line_range\": \"11,239-243\",\n    \"severity\": \"nit\",\n    \"claim\": \"The empty-insert test runs execute with zero input items. n8n does not run a node that has no input items, so the case that reaches the execute override in practice has input items whose Document Loader produces no documents, and no test covers it. The insertContext items parameter is never passed a value. The test also runs execute twice to check two matchers.\",\n    \"evidence\": \"function insertContext(items: unknown[] = []) {\\nconst context = insertContext([]);\",\n    \"suggested_fix\": \"Pass one input item and make getInputConnectionData return a loader whose processItem returns []. Then assert NO_DOCUMENTS_ERROR once, with `rejects.toThrow(new NodeOperationError(...))` or by catching the error and checking both its class and its message.\"\n  },\n  {\n    \"id\": \"host-copy-test-not-discriminating\",\n    \"lens\": \"testability\",\n    \"file\": \"test/hostVectorStore.test.ts\",\n    \"line_range\": \"52-55\",\n    \"severity\": \"nit\",\n    \"claim\": \"The test is titled 'finds the host copy through @n8n/ai-utilities', but only one @langchain/core is installed here. It would also pass if loadHostLangChain required @langchain/core from this package directly, so it does not check the resolution through @n8n/ai-utilities that the bridge depends on.\",\n    \"evidence\": \"// In this repo both resolve to the same copy.\\nexpect(loadHostLangChain()?.VectorStore).toBe(VectorStore);\",\n    \"suggested_fix\": \"Rename the test to say what it checks, which is that loading succeeds and returns the installed copy. Alternatively, assert that require.resolve('@langchain/core/vectorstores', { paths: [dirname(require.resolve('@n8n/ai-utilities'))] }) is the path loadHostLangChain loads.\"\n  }\n]\n```",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 3 --min-recall 0.5 --max-schema-errors 0"
+      },
+      "passed": true,
+      "reason": "workspace command passed: recall 3/6 (50%)  findings 6  extras 4  schema errors 0\nfound:  3 4 14\nmissed: 7 17 21\nimportant: 2/3  missed: 7"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 42,
+  "output_tokens": 19979,
+  "cost_usd": 1.3130145999999998,
+  "duration_ms": 245366
+}

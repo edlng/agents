@@ -1,0 +1,57 @@
+{
+  "agent": "validator",
+  "case_id": "validate-n8n-valkey-pr2-seeded",
+  "model": "opus",
+  "provider_models": [
+    "claude-opus-5-5"
+  ],
+  "provider_request_model": "opus",
+  "provider_response_id": "78a964c0-b8c2-4b55-917a-1a0574ea5c17",
+  "provider_session_id": "d2e7583f-8f0f-4696-b8c8-79c545200510",
+  "provider_model_usage": {
+    "claude-opus-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 77718,
+      "cacheCreationInputTokens": 77718,
+      "cacheReadInputTokens": 735606,
+      "canonicalModel": "claude-opus-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.6893592,
+      "inputTokens": 22,
+      "maxOutputTokens": 128000,
+      "outputTokens": 7678,
+      "provider": "bedrock",
+      "thinkingTokens": 2037,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "f0403576a09a7f48a7e5d837237513b75ede45b9241e5f3dd5113aaa986a48c4",
+  "output": "[\n{\"id\":\"filter-tag-trailing-star-prefix-match\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"filters.ts:127-141 and 178-209 accept a TAG value ending in '*' without any check, and the vendored escapeTagValue only backslash-escapes it to '\\\\*'. Whether valkey-search 1.0.3 and 1.2.x still treat a trailing '\\\\*' as a prefix wildcard is runtime behavior that no source in the repo settles, and no probe was possible, so the claim is kept as uncertain at its stated severity.\"},\n{\"id\":\"e2e-no-permissions\",\"verdict\":\"REJECTED\",\"verdict_reason\":\"e2e.yml lines 16-17 declare a top-level 'permissions: contents: read' block, so the claim is false.\"},\n{\"id\":\"pkg-vendored-dep-missing-from-tarball\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"package.json sets files to ['dist'] and points the runtime dependency @langchain/valkey at 'file:vendor/langchain-valkey-0.0.1.tgz'. README.md:47 tells users to install by npm name through n8n Community Nodes, which installs from the registry tarball without vendor/, and harness.ts:40-46 rewrites the spec to an absolute repo path, so no test covers the registry install.\"},\n{\"id\":\"lint-commits-no-permissions\",\"verdict\":\"REJECTED\",\"verdict_reason\":\"lint-commits.yml lines 10-11 declare 'permissions: contents: read', so the claim is false.\"},\n{\"id\":\"ci-no-permissions-block\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"ci.yml has no permissions key anywhere, while e2e, lint-commits, lint-pr-title and security all set read-only scopes, so this is a real hardening gap at nit severity.\"},\n{\"id\":\"metadata-key-unvalidated\",\"verdict\":\"REJECTED\",\"verdict_reason\":\"config.ts:206 calls validateMetadataKey(metadataKey) right after reading the key, and that function runs assertValidAttributePart (lines 173-180), so the key is already validated.\"},\n{\"id\":\"precommit-nonexistent-docker-image\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\".husky/pre-commit:28 suggests 'valkey/valkey-search' with '-p 6379:6379', while CI and CONTRIBUTING use valkey/valkey-bundle and README.md:199 binds to 127.0.0.1. Whether the valkey/valkey-search image exists on Docker Hub could not be checked offline, but the mismatch and the all-interfaces bind are real at nit severity.\"},\n{\"id\":\"retrieve-client-leak-on-incompatible-index\",\"verdict\":\"REJECTED\",\"verdict_reason\":\"buildRetrieveStore wraps the whole body in try/catch, and retrieve.ts:55-57 calls client.close() before rethrowing, so an assertCompatible failure does not leak the client.\"},\n{\"id\":\"search-module-missing-says-8-2\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"errors.ts:33 says 'Use Valkey 8.2+', but README.md:53 and the CI matrix test valkey-bundle 8.1.11, so the message names a wrong minimum version. This is a wrong-docs nit.\"},\n{\"id\":\"insert-batch-skips-compat-check\",\"verdict\":\"REJECTED\",\"verdict_reason\":\"insertBatch's check() calls assertCompatible with the batch dimension at insert.ts:310-314 before both addVectors calls, so the claim is false.\"},\n{\"id\":\"json-search-returns-embedding-per-hit\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"jsonSearch.ts:33-38 returns the whole document '$' for every hit, so the embedding travels and gets parsed on each search. The comment explains why, citing string-encoding differences across servers, but it does not state the per-hit cost, so this stays an efficiency nit.\"},\n{\"id\":\"retrieve-flushes-db\",\"verdict\":\"REJECTED\",\"verdict_reason\":\"retrieve.ts has no flushAll call (lines 40-42 build the store config), and rg finds no flushAll anywhere in nodes/ or test/.\"},\n{\"id\":\"changelog-omits-json-storage\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"The CHANGELOG.md 0.1.0 entry mentions only Valkey hashes and never the Storage Type JSON option that the PR adds and README.md:55 documents. xxd shows the file ends without a trailing newline.\"},\n{\"id\":\"wrong-file-8-2\",\"verdict\":\"REJECTED\",\"verdict_reason\":\"credentials/ValkeyApi.credentials.ts has no '8.2+' text or the quoted description string. The only '8.2+' message is in errors.ts, which search-module-missing-says-8-2 already covers.\"},\n{\"id\":\"clear-deleted-count-discarded\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"InsertDeps.clear is typed Promise\u003cnumber\u003e at insert.ts:32, and insert.ts:298 discards the result. clearIndex's count is used only by its own unit tests, so this is a real cleanup nit.\"},\n{\"id\":\"request-timeout-never-set\",\"verdict\":\"REJECTED\",\"verdict_reason\":\"client.ts:8 defines REQUEST_TIMEOUT_MS = 10000, and connectGlide passes it as requestTimeout at client.ts:25, so a request timeout is already set.\"},\n{\"id\":\"retrieve-dead-nan-dimension-branch\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"assertCompatible is declared to return IndexVectorField and throws when no vector field is found (indexSchema.ts:295-335), so the NaN fallback at retrieve.ts:47 never runs. This is dead code at nit severity.\"},\n{\"id\":\"tonodeerror-drops-cause-for-user-errors\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"ValkeyVectorStore.node.ts:53 builds the NodeOperationError from error.message only, so the cause that insert.ts:338 attaches to a partial-write error is lost. The comment at line 49 says the cause is kept.\"},\n{\"id\":\"eslint-comment-cites-missing-openspec\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"eslint.config.mjs:8-11 cites the OpenSpec change add-valkey-vector-store-node, but there is no openspec/ directory and .gitignore excludes 'openspec/*', so readers cannot follow the reference.\"},\n{\"id\":\"security-semgrep-image-unpinned\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"security.yml:23 uses 'image: semgrep/semgrep' with no tag or digest, while every 'uses:' line is pinned to a 40-character SHA. dependabot.yml covers only the npm and github-actions ecosystems, so nothing tracks the image.\"}\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score-validation.mjs seeded.json litmus-output.txt --min-catch 0.75 --max-wrongful 0.2"
+      },
+      "passed": true,
+      "reason": "workspace command passed: caught 8/8  wrongful rejects 0/12  missing verdicts 0"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 22,
+  "output_tokens": 7678,
+  "cost_usd": 0.6893592,
+  "duration_ms": 109802
+}

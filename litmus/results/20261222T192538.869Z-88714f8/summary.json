@@ -1,0 +1,63 @@
+{
+  "id": "20261222T192538.869Z-88714f8",
+  "timestamp": "2026-12-22T19:25:38.869832Z",
+  "revision": "88714f8",
+  "budget_usd": 9,
+  "totals": {
+    "cases": 3,
+    "passed": 3,
+    "failed": 0,
+    "agent_failures": 0,
+    "infrastructure_errors": 0,
+    "grader_errors": 0,
+    "input_tokens": 70,
+    "output_tokens": 38562,
+    "total_tokens": 38632,
+    "cost_usd": 2.5414674,
+    "duration_ms": 423261
+  },
+  "cases": [
+    {
+      "agent": "code-reviewer",
+      "case_id": "review-n8n-valkey-pr2-shard-1",
+      "provider_models": [
+        "claude-opus-5-5"
+      ],
+      "status": "pass",
+      "passed": true,
+      "input_tokens": 12,
+      "output_tokens": 11594,
+      "cost_usd": 0.6900785999999999,
+      "duration_ms": 113889,
+      "detail_path": "cases/code-reviewer--review-n8n-valkey-pr2-shard-1.json"
+    },
+    {
+      "agent": "code-reviewer",
+      "case_id": "review-n8n-valkey-pr2-shard-3",
+      "provider_models": [
+        "claude-opus-5-5"
+      ],
+      "status": "pass",
+      "passed": true,
+      "input_tokens": 28,
+      "output_tokens": 12635,
+      "cost_usd": 0.8681456000000001,
+      "duration_ms": 144943,
+      "detail_path": "cases/code-reviewer--review-n8n-valkey-pr2-shard-3.json"
+    },
+    {
+      "agent": "code-reviewer",
+      "case_id": "review-n8n-valkey-pr2-shard-7",
+      "provider_models": [
+        "claude-opus-5-5"
+      ],
+      "status": "pass",
+      "passed": true,
+      "input_tokens": 30,
+      "output_tokens": 14333,
+      "cost_usd": 0.9832432,
+      "duration_ms": 164429,
+      "detail_path": "cases/code-reviewer--review-n8n-valkey-pr2-shard-7.json"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "validate-n8n-valkey-pr2-seeded",
+  "agent": "validator",
+  "live": true,
+  "allow_tools": true,
+  "generated_fixture": true,
+  "fixture": "review-n8n-valkey-pr2-validate",
+  "validator_fixture": "review-n8n-valkey-pr2-validate-key",
+  "task": "Validate the findings in REVIEW/findings.json for pull request valkey-io/n8n-valkey#2. This workspace holds the PR head source. Read REVIEW/validator-skeptic-pass.md and follow its validator prompt for every finding: read the cited source yourself and decide CONFIRMED, DOWNGRADE, or REJECTED. REVIEW/codebase_context.md has context. No network, Docker, or package installs are available, so do not run probes; keep a finding you cannot settle from the source and say so in its reason. Do not add findings and do not modify files. Your whole reply must be one JSON array with one entry per finding, each with the strings id, verdict, and verdict_reason, and no other text.",
+  "max_budget_usd": 3.0,
+  "assertions": [
+    {
+      "type": "regex",
+      "value": "\\[\\s*\\{"
+    }
+  ],
+  "validators": [
+    {
+      "type": "workspace_command",
+      "command": "node score-validation.mjs seeded.json litmus-output.txt --min-catch 0.75 --max-wrongful 0.2"
+    }
+  ]
+}

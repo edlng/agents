@@ -25,6 +25,19 @@ Run deterministic replays without model cost:
 make litmus-replay AGENT=code-reviewer CASE=eval-exec-injection
 ```
 
+## Review recall eval
+
+`evals/review-pr` scores review output against the human comments on a real PR, and runs
+live through litmus with a chosen model:
+
+```bash
+node --test test/review-pr-eval.test.mjs
+node evals/review-pr/build-fixtures.mjs n8n-valkey-pr2
+make litmus-batch MANIFEST=review-pr BUDGET=9 BATCH_ARGS="--model haiku"
+```
+
+See `evals/review-pr/README.md` for the case format and measurements.
+
 ## Runtime Smoke
 
 Runtime smoke is opt-in and uses isolated temporary home/config directories:

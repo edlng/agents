@@ -1,0 +1,47 @@
+{
+  "agent": "validator",
+  "case_id": "vtest-a",
+  "model": "opus",
+  "provider_models": [
+    "claude-opus-5-5"
+  ],
+  "provider_request_model": "opus",
+  "provider_response_id": "dc3bf1d8-aa2d-41a3-9060-2199cb58a789",
+  "provider_session_id": "135aeb0d-ffdc-40f5-810b-9ad07fa74659",
+  "provider_model_usage": {
+    "claude-opus-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 96142,
+      "cacheCreationInputTokens": 96142,
+      "cacheReadInputTokens": 1547083,
+      "canonicalModel": "claude-opus-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 1.0679386,
+      "inputTokens": 38,
+      "maxOutputTokens": 128000,
+      "outputTokens": 13883,
+      "provider": "bedrock",
+      "thinkingTokens": 6590,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "f0403576a09a7f48a7e5d837237513b75ede45b9241e5f3dd5113aaa986a48c4",
+  "output": "[\n  {\"id\": \"t1:precommit-setup-reference\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"CONTRIBUTING.md has no end-to-end, e2e, Ollama, or N8N_E2E_BIN section, yet .husky/pre-commit:44 points contributors to \\\"End-to-end tests\\\" in that file, so this stays a nit.\"},\n  {\"id\": \"t1:ci-token-permissions\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"ci.yml declares no permissions block while security.yml, e2e.yml, lint-commits.yml, and lint-pr-title.yml all do, so this hardening nit is real, but the effective token scope depends on repository settings that the source cannot show, so it stays uncertain.\"},\n  {\"id\": \"t1:packaged-icons\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"Kept as an uncertain nit: package.json ships only dist and the node uses file:../../icons, and settling whether n8n-node build copies icons/ into dist/icons needs @n8n/node-cli, which is not installed here (the n8n starter uses the same layout, so it probably works).\"},\n  {\"id\": \"t1:missing-openspec-reference\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"eslint.config.mjs:10-11 cites the OpenSpec change add-valkey-vector-store-node, but .gitignore excludes openspec/* and no such document exists in the repo, so this stays a nit.\"},\n  {\"id\": \"t2:existing-index-fields-omitted\", \"verdict\": \"DOWNGRADE\", \"severity\": \"nit\", \"verdict_reason\": \"For an existing index with a TAG field `tenant` that lacks the `metadata_` prefix, assertCompatible (indexSchema.ts:395-423) accepts the index and metadataFields (228-233) skips the field, so README.md:144 overclaims, but this only affects indexes this node did not create.\"},\n  {\"id\": \"t2:clear-expression-string\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"config.ts:333 uses `options.clearIndex === true` while the same file's booleanFlag (83-108) exists because expressions such as $env values arrive as the string \\\"true\\\", so an expression-set Delete Index and Documents is silently skipped.\"},\n  {\"id\": \"t2:package-install-vendored-dependency\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"package.json `files` is only [\\\"dist\\\"] while the dependency is `file:vendor/langchain-valkey-0.0.1.tgz`, and .gitignore notes that @langchain/valkey is not published to npm, so a registry install has no tarball to resolve; I could not run an install, but npm cannot resolve a file: spec whose file is missing from the package.\"},\n  {\"id\": \"t4:document-field-collisions\", \"verdict\": \"DOWNGRADE\", \"severity\": \"nit\", \"verdict_reason\": \"readStoreConfig (config.ts:220-225) has no check for equal contentKey, metadataKey, and vectorKey, and buildJsonDocument (jsonWrite.ts:41-45) would overwrite a field, but this needs the user to set two keys to the same name, so it is a validation gap rather than a merge blocker.\"},\n  {\"id\": \"t4:prefix-whitespace-trimmed\", \"verdict\": \"DOWNGRADE\", \"severity\": \"nit\", \"verdict_reason\": \"nonEmpty (config.ts:77-79) does trim keyPrefix and assertCompatible compares prefixes exactly, but only an index created outside this node with a whitespace-edged prefix triggers this, because indexes this node creates use the trimmed value.\"},\n  {\"id\": \"t4:json-path-field-names\", \"verdict\": \"DOWNGRADE\", \"severity\": \"nit\", \"verdict_reason\": \"config.test.ts:338-345 accepts `2024_total` and a`b, and jsonPath joins them unquoted into `$.metadata.\u003cname\u003e`, but whether valkey-json accepts these paths needs a server probe, which was not possible, so this stays uncertain and any rejection would likely fail loudly at FT.CREATE.\"},\n  {\"id\": \"t4:reserved-score-field\", \"verdict\": \"DOWNGRADE\", \"severity\": \"nit\", \"verdict_reason\": \"SCORE_FIELD = 'vector_score' (jsonSearch.ts:7) and Content Key does not reserve that name, but setting a content key to `vector_score` is an unlikely configuration and the server-side result could not be probed, so this stays uncertain.\"},\n  {\"id\": \"t5:vector-data-type-unchecked\", \"verdict\": \"DOWNGRADE\", \"severity\": \"nit\", \"verdict_reason\": \"normalizeIndexInfo (indexSchema.ts:202-208) does not record the vector data type, but ValkeySearch is understood to support only FLOAT32 vectors, which I could not verify without docs or a probe, so this is uncertain hardening with no known trigger today.\"},\n  {\"id\": \"t7:update-numeric-id-field-fill\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"withIdField (filteredStore.ts:87-88) fills the missing ID field with the string `bare`, and addDocuments then runs validateDocumentMetadata against the index fields that retrieve.ts:33-50 passes in, which rejects a non-number for a NUMERIC field, so Update fails for numeric ID fields that Insert accepts.\"},\n  {\"id\": \"t7:json-duplicate-ids\", \"verdict\": \"REJECTED\", \"verdict_reason\": \"Insert deduplicates IDs before either writer runs (insert.ts:143-149 batchIds with state.seenIds), and Update passes one document with one ID, so no node caller can send duplicate IDs to addJsonVectors.\"},\n  {\"id\": \"t8:tag-conditions-cannot-be-anded\", \"verdict\": \"DOWNGRADE\", \"severity\": \"nit\", \"verdict_reason\": \"filters.ts:180-184 rejects a second condition on the same TAG field with a clear error, because the filter is keyed by field name, so nothing fails silently, but README.md:153 says only \\\"Conditions are combined with AND\\\" without stating the limit, which makes this a documentation and feature gap.\"},\n  {\"id\": \"p2s2:windows-support-claim-unverified\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"README.md:49 states as fact that the node does not load on Windows, while package.json has no os field and no CI job runs on Windows, so the claim is untested; whether Glide ships a Windows binary needs a check I could not run, so this stays an uncertain nit.\"},\n  {\"id\": \"p2s7:json-write-config-duplicated\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"filteredStore.ts:127-136 and insert.ts:58-67 build nearly the same JsonWriteConfig literal, differing only in metric fallback, algorithm, createIndex, and ttl source, so this duplication is a real nit.\"},\n  {\"id\": \"p2s9:scankeys-unescaped-glob\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"scanKeys (valkey.int.test.ts:85) builds `${prefix}*` without escapeGlob, unlike clearIndex.ts:36, but RUN_PREFIX and the uniqueIndex labels contain no glob characters, so this test-only nit has no current trigger.\"},\n  {\"id\": \"p1s3:silent-host-langchain-fallback\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"The cited lines are wrong because the file has only 98 lines, but loadHostLangChain (hostVectorStore.ts:37-46) does use a bare `catch { return undefined; }` and toHostVectorStore (line 60) then returns the raw store silently, so this is a real hardening nit.\"},\n  {\"id\": \"p1s3:text-test-checks-ui-only\", \"verdict\": \"REJECTED\", \"verdict_reason\": \"The test is at node.test.ts:234, not 895, and the schema guard the finding asks for already exists: indexSchema.test.ts:665-678 asserts the built schema has no TEXT field and config.test.ts:318 rejects TEXT declarations.\"},\n  {\"id\": \"p2s3:update-ttl-test-existence-only\", \"verdict\": \"REJECTED\", \"verdict_reason\": \"config.test.ts:226-240 already asserts that readUpdateConfig returns the configured ttl (60), treats 0 and blank as no TTL, and ignores insertOptions.ttl, and retrieve.test.ts:73 passes ttl into the Update store, so the behavior is covered.\"}\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 38,
+  "output_tokens": 13883,
+  "cost_usd": 1.0679386,
+  "duration_ms": 181385
+}

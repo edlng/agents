@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-valkey-search-pr1526",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "f553664e-cf9c-47f1-939d-67fea8fc9557",
+  "provider_session_id": "8262b83d-3aea-43b7-b5d1-4ba32ad620d2",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 114105,
+      "cacheCreationInputTokens": 114105,
+      "cacheReadInputTokens": 1480664,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.130708025,
+      "inputTokens": 36,
+      "maxOutputTokens": 128000,
+      "outputTokens": 33549,
+      "provider": "bedrock",
+      "thinkingTokens": 28143,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "[\n  {\n    \"id\": \"hybrid-cluster-arm-revalidation-unqualified\",\n    \"lens\": \"docs-messages\",\n    \"file\": \"docs/topics/search.md\",\n    \"line_range\": \"87-87\",\n    \"severity\": \"nit\",\n    \"claim\": \"The FT.HYBRID paragraph says every arm is revalidated before fusion without saying that the cluster path skips the cross-arm check, which is a consistency limitation the requirements ask to document.\",\n    \"evidence\": \"docs/topics/search.md:87: \\\"[`FT.HYBRID`](../commands/ft.hybrid.md) additionally revalidates each search arm before combining its results.\\\" Code, src/commands/ft_hybrid.cc:764: \\\"// is no ArmGate and no RevalidateArmsBeforeFusion. Both run only on the\\\". The DispatchFanoutAsync comment in the same block says the arms are \\\"never validated as a unit\\\" and \\\"no cross-arm validation happens at the coordinator at all.\\\" Also docs/commands/ft.hybrid.md:142 repeats the unqualified \\\"Before fusion, each arm drops documents that changed and no longer match.\\\"\",\n    \"suggested_fix\": \"Add a cluster qualifier to docs/topics/search.md:87 and docs/commands/ft.hybrid.md:142. Example: \\\"On a local (non-cluster) FT.HYBRID, the arms are gated and revalidated together before fusion. In cluster mode, each shard revalidates its own arm, and the coordinator fuses the arms without a cross-arm check, so a document can appear in one arm and not the other.\\\"\"\n  },\n  {\n    \"id\": \"ft-search-count-removal-cause-incomplete\",\n    \"lens\": \"docs-messages\",\n    \"file\": \"docs/commands/ft.search.md\",\n    \"line_range\": \"54-54\",\n    \"severity\": \"nit\",\n    \"claim\": \"The paragraph ties reduced match counts to concurrent document changes, but content processing also removes candidates for record-size or field-count limits and for keys this node does not own, and each of those removals lowers total_count too.\",\n    \"evidence\": \"docs/commands/ft.search.md:54: \\\"Concurrent document changes can cause candidates to be removed ... Removed candidates reduce the reported match count\\\". src/query/response_generator.cc:665: \\\"++Metrics::GetStats().query_result_record_dropped_cnt;\\\" (field-count limit branch). src/query/response_generator.cc:608: \\\"// Skip this neighbor - we don't own its slot.\\\". src/commands/ft_search.cc:293: \\\"search_result.total_count -= (original_size - search_result.neighbors.size());\\\".\",\n    \"suggested_fix\": \"Rewrite the sentence so it does not present concurrent changes as the only cause. Example: \\\"Content processing can remove candidates, for example after a concurrent change, when a record exceeds the field-count or record-size limit, or when this node does not own the key's slot. Each removal reduces the reported match count and can leave fewer returned keys than requested.\\\"\"\n  },\n  {\n    \"id\": \"ft-hybrid-sync-path-described-as-forced-sync\",\n    \"lens\": \"docs-messages\",\n    \"file\": \"docs/commands/ft.hybrid.md\",\n    \"line_range\": \"141-141\",\n    \"severity\": \"pre-existing\",\n    \"claim\": \"UNCERTAIN: The bullet says the MULTI/EXEC, Lua, and reader-pool-disabled cases \\\"force synchronous execution.\\\" The code refuses the synchronous path with an error, so the wording does not match the behavior.\",\n    \"evidence\": \"docs/commands/ft.hybrid.md:141: \\\"All three force synchronous execution, which cannot revalidate the two arms' results against concurrent writes.\\\" src/commands/ft_hybrid.cc:728: \\\"return absl::InvalidArgumentError(kSyncLocalUnsupportedMsg);\\\" (in MultiSearchParameters::ExecuteSyncLocal, whose comment says \\\"the two situations that would take this path are refused\\\").\",\n    \"suggested_fix\": \"Reword the bullet to say the three cases are rejected with an error, not run synchronously. Confirm first that MULTI/EXEC and Lua calls reach ExecuteSyncLocal, which this review did not trace.\"\n  }\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 1 --max-schema-errors 0"
+      },
+      "passed": true,
+      "reason": "workspace command passed: recall 0/3 (0%)  findings 3  extras 3  schema errors 0\nfound:  \nmissed: 1 2 3"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 36,
+  "output_tokens": 33549,
+  "cost_usd": 0.130708025,
+  "duration_ms": 165039
+}

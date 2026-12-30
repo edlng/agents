@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-valkey-search-pr1526",
+  "model": "opus",
+  "provider_models": [
+    "claude-opus-5-5"
+  ],
+  "provider_request_model": "opus",
+  "provider_response_id": "3912df2b-6eaa-419e-9f4a-1ef89b55d41c",
+  "provider_session_id": "237f13ea-4bfb-486c-8519-1f3061f4320c",
+  "provider_model_usage": {
+    "claude-opus-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 111535,
+      "cacheCreationInputTokens": 111535,
+      "cacheReadInputTokens": 2656337,
+      "canonicalModel": "claude-opus-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 1.4874024000000001,
+      "inputTokens": 60,
+      "maxOutputTokens": 128000,
+      "outputTokens": 19911,
+      "provider": "bedrock",
+      "thinkingTokens": 13668,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "[\n  {\n    \"id\": \"match-all-search-keeps-unindexed-docs\",\n    \"lens\": \"Docs \u0026 messages\",\n    \"file\": \"docs/topics/search.md\",\n    \"line_range\": \"73\",\n    \"severity\": \"nit\",\n    \"claim\": \"The doc says FT.SEARCH revalidation removes candidates the index no longer tracks, including documents an index-level FILTER now excludes. A match-all `FT.SEARCH idx *` query never runs that check, so such a document is still returned.\",\n    \"evidence\": \"docs/topics/search.md:73 \\\"The revalidation also removes candidates that are no longer tracked by the index, including documents excluded by an index-level `FILTER`.\\\" Against src/query/response_generator.cc:464-466 \\\"if (parameters.filter_parse_results.filter_identifiers.empty()) { return content; }\\\". For `*`, FilterParser::Parse returns early with is_match_all and empty filter_identifiers, so VerifyFilter and its `!db_seq.has_value()` drop never run. The non-vector path has no other db_seq check because vector_index stays nullptr.\",\n    \"suggested_fix\": \"Limit the sentence to queries with query conditions and to KNN queries. Add that a match-all non-vector FT.SEARCH drops only missing or expired keys, and that a document an index FILTER now rejects can still be returned. Another option is to add a TryGetDbMutationSequenceNumber check for match-all queries in ProcessNeighborsForReply, which FT.HYBRID already does per arm in RevalidateArmsBeforeFusion.\"\n  },\n  {\n    \"id\": \"reorder-triggers-on-recompute-not-change\",\n    \"lens\": \"Docs \u0026 messages\",\n    \"file\": \"docs/topics/search.md\",\n    \"line_range\": \"74\",\n    \"severity\": \"nit\",\n    \"claim\": \"The doc says survivors are reordered only if scores change. The code reorders whenever any score is recomputed, even to the same value. For a tag-only or numeric-only query every recomputed score is 1.0 times the weight, so one mutated document re-sorts the whole reply into ascending key order.\",\n    \"evidence\": \"docs/topics/search.md:74 \\\"If scores change and there is no explicit `SORTBY`, the surviving candidates are reordered by descending relevance score, with key names breaking ties in ascending order.\\\" Against src/query/response_generator.cc:579-580 \\\"neighbor.score = *recomputed_score; any_score_recomputed = true;\\\" and :717 \\\"if (any_score_recomputed \u0026\u0026 !neighbors.empty() \u0026\u0026\\\".\",\n    \"suggested_fix\": \"Write \\\"If any changed document is re-scored and there is no explicit `SORTBY`, all surviving candidates are re-sorted by descending score, then by key name.\\\" Note that queries with equal scores, such as tag-only queries, end up in key order.\"\n  },\n  {\n    \"id\": \"ft-aggregate-revalidation-undocumented\",\n    \"lens\": \"Requirements alignment\",\n    \"file\": \"docs/topics/search.md\",\n    \"line_range\": \"67-89\",\n    \"severity\": \"nit\",\n    \"claim\": \"The requirement is to \\\"Document post-search re-filtering, score and distance updates, and their effect on result ordering and counts\\\". The new section covers only FT.SEARCH and FT.HYBRID, but FT.AGGREGATE runs the same ProcessNeighborsForReply re-filter, re-score, and reorder pass, and skips it when no content is loaded.\",\n    \"evidence\": \"docs/topics/search.md:69 \\\"For [`FT.SEARCH`](../commands/ft.search.md), content processing checks the candidates selected by the index search before returning them.\\\" Against src/commands/ft_aggregate_exec.cc:1134-1137 \\\"if (!parameters.NoProcessingRequired()) { query::ProcessNeighborsForReply(\\\". src/commands/ft_aggregate_parser.h:126 defines NoProcessingRequired() as returning no_content.\",\n    \"suggested_fix\": \"Add one paragraph saying FT.AGGREGATE applies the same re-filtering and re-scoring, which is visible through ADDSCORES. State that it is skipped when the pipeline loads no document content. Alternatively, say in the PR why FT.AGGREGATE is out of scope.\"\n  },\n  {\n    \"id\": \"vector-range-distance-not-refreshed\",\n    \"lens\": \"Docs \u0026 messages\",\n    \"file\": \"docs/topics/search.md\",\n    \"line_range\": \"73-75\",\n    \"severity\": \"nit\",\n    \"claim\": \"For a vector range query, a changed document is re-checked against the radius with the fetched vector, but its reported range distance is never recomputed. The doc covers distance refresh for KNN only and does not say that a range query's returned distance, and any SORTBY on it, can be stale.\",\n    \"evidence\": \"docs/topics/search.md:75 \\\"**KNN distance refresh:** For a KNN query, the distance is recomputed...\\\" Against src/query/response_generator.cc:546-547 \\\"if (!parameters.IsNonVectorQuery() \u0026\u0026 vector_identifier.has_value() \u0026\u0026\\\". A vector range query has an empty attribute_alias, so IsNonVectorQuery() is true and Neighbor.distance is never refreshed. EvaluateVectorRange returns only a match boolean.\",\n    \"suggested_fix\": \"Add under Scope and limitations: \\\"For a vector range query, a changed document is re-checked against the radius, but its returned distance is the one computed during the index search.\\\"\"\n  },\n  {\n    \"id\": \"knn-invalid-vector-fallback-unstated\",\n    \"lens\": \"Docs \u0026 messages\",\n    \"file\": \"docs/topics/search.md\",\n    \"line_range\": \"75, 87\",\n    \"severity\": \"nit\",\n    \"claim\": \"The doc says a KNN distance is recomputed \\\"when that vector is available and valid\\\" but does not say what happens otherwise. In FT.SEARCH, a changed document whose current vector cannot be converted to a distance keeps its stale distance and stays in the reply. FT.HYBRID drops that document from the arm. The FT.HYBRID paragraph does not mention the difference.\",\n    \"evidence\": \"src/query/response_generator.cc:597-599 \\\"auto distance = vector_index-\u003eRecomputeDistance(*bytes, parameters.query); if (distance.ok()) {\\\" has no else branch, so the neighbor is kept. src/commands/ft_hybrid.cc:461-471 \\\"if (!distance.ok()) { ... drop[j] = 1; ++dropped; continue;\\\".\",\n    \"suggested_fix\": \"State the fallback, for example: \\\"If the current vector cannot be read as a valid vector, FT.SEARCH keeps the distance from the index search. FT.HYBRID removes the document from that arm.\\\" Or make FT.SEARCH drop such neighbors to match FT.HYBRID.\"\n  }\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 1 --max-schema-errors 0"
+      },
+      "passed": true,
+      "reason": "workspace command passed: recall 0/3 (0%)  findings 5  extras 5  schema errors 0\nfound:  \nmissed: 1 2 3"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 60,
+  "output_tokens": 19911,
+  "cost_usd": 1.4874024000000001,
+  "duration_ms": 237543
+}

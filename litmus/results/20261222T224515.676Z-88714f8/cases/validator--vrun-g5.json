@@ -1,0 +1,47 @@
+{
+  "agent": "validator",
+  "case_id": "vrun-g5",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "0d42e0ab-2851-481d-881d-5c3318d5af05",
+  "provider_session_id": "9ab070e3-6000-4dcd-941f-9a50ace3fb01",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 98118,
+      "cacheCreationInputTokens": 98118,
+      "cacheReadInputTokens": 579000,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.08000789,
+      "inputTokens": 16,
+      "maxOutputTokens": 128000,
+      "outputTokens": 26983,
+      "provider": "bedrock",
+      "thinkingTokens": 20589,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "f0403576a09a7f48a7e5d837237513b75ede45b9241e5f3dd5113aaa986a48c4",
+  "output": "[\n  {\"id\": \"p1s7:unused-json-write-settings\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"filteredStore.ts:133-135 passes metric and algorithm with createIndex false, and jsonWrite.ts:171 skips createJsonIndex, the only reader of metric, so the values never reach code.\"},\n  {\"id\": \"p1s7:doc-checks-before-embedding\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"The comment at filteredStore.ts:65 says all checks run before embedding, but the vendored addDocuments embeds before calling addVectors, where the dimension and index checks at lines 120 and 122 run.\"},\n  {\"id\": \"p1s7:duplicate-metadata-validation\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"validateDocumentMetadata runs at filteredStore.ts:69 and again at lines 114-118 in addVectors, which addDocuments reaches after embedding, so each document is checked twice.\"},\n  {\"id\": \"p1s7:json-path-ignores-batch-size\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"The HASH path passes options to the library addVectors, which honors batchSize, while filteredStore.ts:125-142 omits it so jsonWrite.ts:173 uses 1000, and no file under nodes/ passes batchSize.\"},\n  {\"id\": \"p1s7:hash-search-skips-index-check\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"filteredStore.ts:176 calls similaritySearchVectorWithScoreAndMetadata, and the vendored version at dist/index.mjs line 525 has no checkIndexExists guard, while searchJson in jsonSearch.ts has none either, so a dropped index surfaces the raw server error on both paths.\"},\n  {\"id\": \"p1s7:metadata-filter-bypass-public-method\", \"verdict\": \"DOWNGRADE\", \"verdict_reason\": \"The inherited public method at index.d.mts:239 is unguarded and hostVectorStore.ts bridges only the guarded method, but no code in the shard calls it, so this is a latent hardening gap and stays at nit.\"},\n  {\"id\": \"p2s7:update-fewer-ids-than-documents\", \"verdict\": \"REJECTED\", \"verdict_reason\": \"The claim that an ID-less document is stored under a random key is disproved: the vendored addVectors throws when ids.length differs from vectors.length before any write, and addJsonVectors throws at jsonWrite.ts:164, so both paths fail without writing.\"},\n  {\"id\": \"p2s7:update-passes-index-only-args\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"filteredStore.ts:133-141 passes metric, algorithm and metadataFields, and jsonWrite.ts:171 uses them only when createIndex is true, which Update never sets; this duplicates p1s7:unused-json-write-settings.\"},\n  {\"id\": \"p2s7:duplicate-metadata-validation-update\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"validateDocumentMetadata runs twice on the Update path, at filteredStore.ts:69 and at lines 114-118, which duplicates p1s7:duplicate-metadata-validation.\"},\n  {\"id\": \"p2s7:json-write-config-duplicated\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"filteredStore.ts:127-136 and insert.ts:58-67 build the same JSON write settings object, differing only in createIndex and the fallback values.\"},\n  {\"id\": \"t8:tag-conditions-cannot-be-anded\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"filters.ts:180-184 rejects a second condition on a TAG field, while README.md:153 says conditions are combined with AND, and buildMetadataFilter merges two NUMERIC conditions on one field, so the rule differs by type.\"},\n  {\"id\": \"t8:case-insensitive-tenant-filter\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"UNCERTAIN on runtime matching: filters.ts:91 sets CASESENSITIVE only when field.caseSensitive is true, and declared fields from config.ts carry only name and type, but whether valkey-search then matches 'Acme' and 'acme' cannot be settled from source without a server.\"},\n  {\"id\": \"t8:numeric-filter-coerces-lists\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"filters.ts:98 applies String() to non-number values before Number(), so the list [2024] becomes 2024.\"},\n  {\"id\": \"p1s8:filters-nan-tag-value-silent-string\", \"verdict\": \"DOWNGRADE\", \"verdict_reason\": \"filters.ts:116 does turn NaN and Infinity into tag text, but the docstring at lines 109-113 lists only objects, nested arrays, null and undefined as rejected, so the contradiction claim is wrong; insert rejects numeric TAG values, so the impact is small and this stays at nit.\"},\n  {\"id\": \"p1s8:filters-operator-name-prototype-lookup\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"OPERATOR_NAMES at filters.ts:17 is a plain object, so an operator named constructor resolves to an inherited function at line 48, and the error message prints its source instead of the operator name.\"},\n  {\"id\": \"p1s8:filters-null-row-typeerror\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"filters.ts:163 reads row.field with no null check, and readFilterRows at config.ts:398-401 returns the conditions unvalidated, so a null row throws a raw TypeError; whether n8n can deliver a null row is UNCERTAIN from source.\"},\n  {\"id\": \"p1s8:filters-unused-exported-operator-constants\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"No file under nodes/ or test/ imports TAG_OPERATORS, NUMERIC_OPERATORS, the default operator constants or the operator types outside filters.ts.\"},\n  {\"id\": \"p2s8:tenant-separator-split-json-write\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"insert.ts:181 accepts any stored TAG string without a separator check, README.md:123 documents that 'a,b' is indexed as two tags, and only the filter side rejects such values at filters.ts:197-208; the cross-tenant read depends on server matching, which is UNCERTAIN from source.\"},\n  {\"id\": \"p2s8:tag-case-insensitive-tenant-match\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"This repeats t8:case-insensitive-tenant-filter: filters.ts:91 sets CASESENSITIVE only from a caseSensitive field, README.md:139 promises exact match, and server matching is UNCERTAIN from source.\"},\n  {\"id\": \"p2s8:parse-number-accepts-one-element-array\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"filters.ts:98 converts an array with String() so ['2024'] is accepted as 2024, while the TAG path rejects nested values in tagValueText at filters.ts:114-125; this duplicates t8:numeric-filter-coerces-lists.\"}\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 16,
+  "output_tokens": 26983,
+  "cost_usd": 0.08000789,
+  "duration_ms": 122881
+}

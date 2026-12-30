@@ -1,0 +1,44 @@
+[
+  {
+    "id": "config-embedding-key-not-validated",
+    "lens": "Correctness & Security",
+    "file": "nodes/ValkeyVectorStore/shared/config.ts",
+    "line_range": "204-229",
+    "severity": "important",
+    "claim": "readStoreConfig validates Metadata Key with assertValidAttributePart but accepts any Embedding Key, which becomes the VECTOR attribute name. A key with punctuation such as \"content-vector\" fails FT.CREATE only after Delete Index and Documents has already unlinked the documents and dropped the index (insert.ts clears before the compatibility check and the library's FT.CREATE). A key with whitespace such as \"my vec\" is accepted by FT.CREATE, so the index is created and filled but every KNN query on it fails.",
+    "evidence": "vectorKey: nonEmpty('Embedding Key', options.vectorKey, 'content_vector'),  (config.ts:225, no check)  vs  validateMetadataKey(metadataKey);  (config.ts:206) and, in the library, `=> [KNN ${k} @${this.vectorKey} $vector AS ${vectorScoreField}]`",
+    "suggested_fix": "Call assertValidAttributePart('Embedding Key', vectorKey) in readStoreConfig (wrapped as ValkeyUserError like validateMetadataKey), so the check runs before any clear. Add Embedding Key cases ('content-vector', 'my vec', 'a.b') to the Metadata Key rejection test in test/config.test.ts.",
+    "probe": "docker run --rm valkey/valkey-bundle:9.1.4 (rv-s4-ftcheck, rv-s4-knn on 127.0.0.1). FT.CREATE ... SCHEMA content-vector VECTOR HNSW ... -> \"Attribute alias `content-vector` contains invalid character `-`\". FT.CREATE isp ... SCHEMA \"my vec\" VECTOR ... -> OK; FT.SEARCH isp '*=>[KNN 1 @my vec $vector AS s]' ... -> \"Error parsing vector similarity parameters: ... Unexpected argument `$vector`\""
+  },
+  {
+    "id": "config-declared-field-chars-duplicate-library",
+    "lens": "Codebase Alignment & Design Fit",
+    "file": "nodes/ValkeyVectorStore/shared/config.ts",
+    "line_range": "232-271",
+    "severity": "nit",
+    "claim": "readDeclaredFields keeps its own copy of the invalid-character and whitespace lists instead of calling assertValidAttributePart, which config.ts already imports on line 1 and which checks the same two lists in @langchain/valkey; the comment admits the copy must be kept in sync by hand.",
+    "evidence": "const INVALID_FIELD_CHARS = ',.<>{}[]\"\\':;!@#$%^&*()-+=~/\\\\|?';  ... \" * Kept in line with assertValidAttributePart in @langchain/valkey.\"",
+    "suggested_fix": "Replace INVALID_FIELD_CHARS, WHITESPACE_CHARS and the [...name].find loop with a call to assertValidAttributePart(`Metadata Fields to Index: \"${name}\"`, name) wrapped in ValkeyUserError, as validateMetadataKey does. Keep the earlier nested-path check if its clearer message is wanted."
+  },
+  {
+    "id": "config-clear-index-ignores-expression-string",
+    "lens": "Correctness & Security",
+    "file": "nodes/ValkeyVectorStore/shared/config.ts",
+    "line_range": "333",
+    "severity": "nit",
+    "claim": "Delete Index and Documents is read with a strict === true, so an expression that returns the string \"true\" silently skips the clear and the insert adds duplicates, while the same file's booleanFlag exists to accept \"true\"/\"false\" and reject anything else for exactly this case.",
+    "evidence": "clearIndex: options.clearIndex === true,  vs  the booleanFlag doc comment: \"A boolean field set by an expression arrives as a string, for example \\\"true\\\" ... reject anything else instead of treating it as false.\"",
+    "suggested_fix": "clearIndex: booleanFlag('Delete Index and Documents', options.clearIndex, false, 'invalid-parameter'), and add a test for 'true', 'false' and an invalid string."
+  },
+  {
+    "id": "config-explicit-key-prefix-overlap-unchecked",
+    "lens": "Correctness & Security",
+    "file": "nodes/ValkeyVectorStore/shared/config.ts",
+    "line_range": "208-222",
+    "severity": "nit",
+    "claim": "The overlap guard covers only the default prefix of an index name containing \":\". An explicit Key Prefix without a trailing separator, such as \"kb\", also matches another index's keys under \"kb_archive:\", and clearIndex.ts deletes with SCAN MATCH `${prefix}*`, so Delete Index and Documents on the first index unlinks the second index's documents. Search returns them too. This is the risk the comment on lines 209-212 describes.",
+    "evidence": "if (!keyPrefix && indexName.includes(':')) {  (config.ts:213)  and  const match = `${escapeGlob(prefix)}*`;  (clearIndex.ts:36)",
+    "suggested_fix": "Reject or warn when a non-empty Key Prefix does not end in \":\" (or another separator), or say in the Key Prefix description that the prefix is matched as a plain string and should end in \":\".",
+    "uncertain": true
+  }
+]

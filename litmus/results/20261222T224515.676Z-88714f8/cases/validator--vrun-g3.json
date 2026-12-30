@@ -1,0 +1,47 @@
+{
+  "agent": "validator",
+  "case_id": "vrun-g3",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "4476f926-8d9c-4501-9cb0-de0fd1360d36",
+  "provider_session_id": "3af12529-aeb3-48ea-b33a-9bb986901d33",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 78678,
+      "cacheCreationInputTokens": 78678,
+      "cacheReadInputTokens": 262190,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.02204065,
+      "inputTokens": 10,
+      "maxOutputTokens": 128000,
+      "outputTokens": 19166,
+      "provider": "bedrock",
+      "thinkingTokens": 14964,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "f0403576a09a7f48a7e5d837237513b75ede45b9241e5f3dd5113aaa986a48c4",
+  "output": "[\n{\"id\":\"t4:filter-malformed-conditions\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"config.ts:400 returns `raw.conditions ?? []` after only a cast, and filters.ts:155 returns no filter for an empty list, but whether n8n can deliver a non-array or empty value is unsettled from source, so this stays uncertain.\"},\n{\"id\":\"t4:clear-expression-string\",\"verdict\":\"DOWNGRADE\",\"verdict_reason\":\"config.ts:333 reads `clearIndex` with `=== true`, while the booleanFlag comment at config.ts:82-86 says expression booleans arrive as strings, so a \\\"true\\\" value silently skips the clear; the failure leaves data intact, so it is a nit, not important. This duplicates p1s4:clear-index-string-true-silently-ignored.\"},\n{\"id\":\"t4:document-field-collisions\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"jsonWrite.ts:41-45 builds one object literal with vector, content, then metadata keys, so identical configured keys make later entries overwrite earlier ones, and config.ts:223-225 has no collision check.\"},\n{\"id\":\"t4:unchecked-vector-key-before-clear\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"config.ts:225 applies only `nonEmpty` to the Embedding Key with no validation, and insert.ts:297 clears the index before addVectors runs FT.CREATE at insert.ts:324, but whether the server rejects the key is unsettled from source and stays uncertain.\"},\n{\"id\":\"t4:prefix-whitespace-trimmed\",\"verdict\":\"DOWNGRADE\",\"verdict_reason\":\"config.ts:208 trims the Key Prefix and indexSchema.ts:324 requires an exact match, so an existing index with a padded prefix fails with an explicit index-incompatible error, which is real but only reachable for indexes built outside this node, so it is a nit.\"},\n{\"id\":\"t4:malformed-metadata-fields\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"config.ts:242 casts `metadataFields` without a type check and config.ts:247 uses `raw.fields ?? []`, so a non-object value silently yields no declared fields, but whether n8n can deliver such a value is unsettled from source and stays uncertain.\"},\n{\"id\":\"t4:metadata-name-trimmed\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"config.ts:248 trims declared field names, and insert.ts:173 looks up the exact document key, so a padded name is indexed under a different name, while config.ts:385-387 rejects padded names on the update path, which confirms the inconsistency.\"},\n{\"id\":\"t4:json-path-field-names\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"indexSchema.ts:13-14 builds an unquoted `$.${parts}` path and test/config.test.ts:20 accepts `2024_total` and a backtick name, but whether the Valkey JSONPath parser accepts these names needs a JSON index test and stays uncertain.\"},\n{\"id\":\"t4:reserved-score-field\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"config.ts:223 accepts `vector_score` as a Content Key and jsonSearch.ts:7 defines it as the score alias, but the vendored HASH query that would collide is not extracted here, so the collision stays uncertain.\"},\n{\"id\":\"p1s4:key-prefix-overlap-explicit-prefix-data-loss\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"The overlap guard at config.ts:213 runs only when Key Prefix is blank, no other code checks overlap across indexes, and insert.ts:297 clears using the existing index's prefixes, so clearing 'kb' with prefix doc:kb: removes keys under an explicit prefix doc:kb:archive:.\"},\n{\"id\":\"p1s4:error-echoes-raw-field-value\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"config.ts:103 and config.ts:121 interpolate the raw string and JSON value into the error, while text() at config.ts:73-74 reports only the type, so the echo is real but reaches only the user who typed the value, which fits a nit.\"},\n{\"id\":\"p1s4:clear-index-string-true-silently-ignored\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"config.ts:333 uses `options.clearIndex === true`, so the string \\\"true\\\" from an expression is read as false, which conflicts with the booleanFlag documentation at config.ts:82-86.\"},\n{\"id\":\"p1s4:cluster-mode-validates-ignored-database\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"config.ts:156-160 runs wholeNumber on the Database Number with min 0 before the cluster flag is read, and client.ts:9-10 says the database is omitted in cluster mode, so a value such as -1 fails a cluster credential that never uses it.\"},\n{\"id\":\"p1s4:booleanflag-local-shadows-text-helper\",\"verdict\":\"REJECTED\",\"verdict_reason\":\"The local `text` in booleanFlag at config.ts:96 shadows the module helper, but booleanFlag never calls that helper, so this is a naming preference with no correctness effect, and the cited declaration is at config.ts:69, not line 75.\"},\n{\"id\":\"p1s4:field-char-list-duplicates-library-validation\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"config.ts:235-237 hand-copies the punctuation list that validateMetadataKey at config.ts:175 takes from the library, so the duplication is real, but whether the two sets match needs the vendored @langchain/valkey source, which is not extracted here, so this stays uncertain.\"},\n{\"id\":\"p1s4:wholenumber-accepts-hex-and-exponent-strings\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"config.ts:117 converts strings with Number(), which parses 0x18EB as 6379 and 1e3 as 1000, and config.ts:118 accepts any resulting integer, so the port value is read silently.\"},\n{\"id\":\"p2s4:key-prefix-overlap-explicit-prefix-bypass\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"The guard at config.ts:213 is skipped whenever Key Prefix is set, so index kb:archive with prefix doc:kb:archive:, which the error text at config.ts:215 suggests, is accepted, and test/config.test.ts:87 covers only the explicit-prefix case without overlap. This is the same defect as p1s4:key-prefix-overlap-explicit-prefix-data-loss.\"},\n{\"id\":\"p2s4:content-vector-metadata-key-collision\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"readStoreConfig at config.ts:183-229 sets contentKey, metadataKey, and vectorKey with no equality check, so Content Key content_vector with a blank Embedding Key, or Content Key metadata with the default Metadata Key, produces two fields with one name.\"},\n{\"id\":\"p2s4:blank-username-not-trimmed\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"config.ts:133 applies `|| undefined` without trim, unlike the trimmed host at config.ts:129, so a whitespace-only username stays truthy and is passed to the client as the ACL user, which fits a nit.\"},\n{\"id\":\"p2s4:cluster-mode-ignored-database-still-validated\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"config.ts:156-162 validates the Database Number before the cluster flag is applied, even though the comment at config.ts:161-162 says cluster mode ignores it, so a cluster credential with database -1 fails, which is the same defect as p1s4:cluster-mode-validates-ignored-database.\"}\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 10,
+  "output_tokens": 19166,
+  "cost_usd": 0.02204065,
+  "duration_ms": 92361
+}

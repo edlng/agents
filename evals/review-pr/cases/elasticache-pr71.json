@@ -1,0 +1,173 @@
+{
+  "id": "elasticache-pr71",
+  "description": "Inline comments by edlng on awslabs/elasticache-integration-client#71 (Stop trusting a config that has gone too long unconfirmed), written on the commit below. A reference for what this reviewer says, not proof that each comment is right.",
+  "pr": {
+    "repo": "awslabs/elasticache-integration-client",
+    "number": 71,
+    "headSha": "9b834a7d61828f47c55879f5dac54b92e10686ed",
+    "baseSha": "d593aa7ac386bdf5a8c2f88c07af2b529e263d7b",
+    "baseRef": "main"
+  },
+  "fixture": {
+    "exclude": [],
+    "maxFileBytes": 204800
+  },
+  "shards": {
+    "1": [
+      "python/README.md",
+      "python/photon/client.py",
+      "python/photon/config_policy.py",
+      "python/photon/connection_manager.py",
+      "python/photon/exceptions.py",
+      "python/photon/predicates.py",
+      "python/photon/protocol.py",
+      "python/photon/session.py",
+      "python/tests/test_client.py",
+      "python/tests/test_config_policy.py",
+      "python/tests/test_exceptions.py",
+      "python/tests/test_predicates.py",
+      "python/tests/test_protocol.py",
+      "python/tests/test_reconnect.py",
+      "python/tests/test_session.py"
+    ]
+  },
+  "labels": [
+    {
+      "id": 1,
+      "file": "python/photon/config_policy.py",
+      "line": 26,
+      "comment": "let's combine it\n\n```suggestion\n        if type(self.staleness_duration) is not int or self.staleness_duration <= 0:\n            raise PhotonConfigError(\"staleness_duration must be a positive whole number of seconds\")\n```",
+      "files": [
+        "python/README.md",
+        "python/photon/client.py",
+        "python/photon/config_policy.py",
+        "python/photon/connection_manager.py",
+        "python/photon/exceptions.py",
+        "python/photon/predicates.py",
+        "python/photon/protocol.py",
+        "python/photon/session.py",
+        "python/tests/test_client.py",
+        "python/tests/test_config_policy.py",
+        "python/tests/test_exceptions.py",
+        "python/tests/test_predicates.py",
+        "python/tests/test_protocol.py",
+        "python/tests/test_reconnect.py",
+        "python/tests/test_session.py"
+      ],
+      "match": []
+    },
+    {
+      "id": 2,
+      "file": "python/photon/session.py",
+      "line": 161,
+      "comment": "nit: maybe a name like _restart_staleness_window is better",
+      "files": [
+        "python/README.md",
+        "python/photon/client.py",
+        "python/photon/config_policy.py",
+        "python/photon/connection_manager.py",
+        "python/photon/exceptions.py",
+        "python/photon/predicates.py",
+        "python/photon/protocol.py",
+        "python/photon/session.py",
+        "python/tests/test_client.py",
+        "python/tests/test_config_policy.py",
+        "python/tests/test_exceptions.py",
+        "python/tests/test_predicates.py",
+        "python/tests/test_protocol.py",
+        "python/tests/test_reconnect.py",
+        "python/tests/test_session.py"
+      ],
+      "match": []
+    },
+    {
+      "id": 3,
+      "file": "python/photon/session.py",
+      "line": 200,
+      "comment": "```suggestion\n                \"Config refresh rejected (CONFIG_INVALID); user must fix the override. \"\n```",
+      "files": [
+        "python/README.md",
+        "python/photon/client.py",
+        "python/photon/config_policy.py",
+        "python/photon/connection_manager.py",
+        "python/photon/exceptions.py",
+        "python/photon/predicates.py",
+        "python/photon/protocol.py",
+        "python/photon/session.py",
+        "python/tests/test_client.py",
+        "python/tests/test_config_policy.py",
+        "python/tests/test_exceptions.py",
+        "python/tests/test_predicates.py",
+        "python/tests/test_protocol.py",
+        "python/tests/test_reconnect.py",
+        "python/tests/test_session.py"
+      ],
+      "match": []
+    },
+    {
+      "id": 4,
+      "file": "python/photon/session.py",
+      "line": 184,
+      "comment": "This checks the window between ticks, not between failures. If `staleness_duration` is shorter than the server's `refresh_interval` (e.g. 30s vs 60s), every tick finds the config stale and drops a healthy connection. The reconnect confirms a config, the next tick drops it again, and requests fall back to origin each time. Validation only requires `> 0` and the server controls the interval, so we can't rule this out up front.\n\nJava and Node only check after a refresh fails, so a successful refresh always restarts the window. Could we send the refresh and only drop when it fails and the window has passed? That also lines the three clients up.",
+      "files": [
+        "python/README.md",
+        "python/photon/client.py",
+        "python/photon/config_policy.py",
+        "python/photon/connection_manager.py",
+        "python/photon/exceptions.py",
+        "python/photon/predicates.py",
+        "python/photon/protocol.py",
+        "python/photon/session.py",
+        "python/tests/test_client.py",
+        "python/tests/test_config_policy.py",
+        "python/tests/test_exceptions.py",
+        "python/tests/test_predicates.py",
+        "python/tests/test_protocol.py",
+        "python/tests/test_reconnect.py",
+        "python/tests/test_session.py"
+      ],
+      "match": []
+    },
+    {
+      "id": 5,
+      "file": "python/photon/exceptions.py",
+      "line": 27,
+      "comment": "nit: `PhotonConfigInvalid` (server rejected the overrides) and `PhotonConfigError` (bad client arguments) are really close names for unrelated failures. Something like `PhotonOverridesRejected` would be easier to tell apart.\n\nAlso, both new types are currently only used to pick the log level in `_refresh_once`. If we keep them, we should use them for the reconnect ERROR log Alex mentioned too. Otherwise a plain `PhotonError` would do.",
+      "files": [
+        "python/README.md",
+        "python/photon/client.py",
+        "python/photon/config_policy.py",
+        "python/photon/connection_manager.py",
+        "python/photon/exceptions.py",
+        "python/photon/predicates.py",
+        "python/photon/protocol.py",
+        "python/photon/session.py",
+        "python/tests/test_client.py",
+        "python/tests/test_config_policy.py",
+        "python/tests/test_exceptions.py",
+        "python/tests/test_predicates.py",
+        "python/tests/test_protocol.py",
+        "python/tests/test_reconnect.py",
+        "python/tests/test_session.py"
+      ],
+      "match": []
+    }
+  ],
+  "prFiles": [
+    "python/README.md",
+    "python/photon/client.py",
+    "python/photon/config_policy.py",
+    "python/photon/connection_manager.py",
+    "python/photon/exceptions.py",
+    "python/photon/predicates.py",
+    "python/photon/protocol.py",
+    "python/photon/session.py",
+    "python/tests/test_client.py",
+    "python/tests/test_config_policy.py",
+    "python/tests/test_exceptions.py",
+    "python/tests/test_predicates.py",
+    "python/tests/test_protocol.py",
+    "python/tests/test_reconnect.py",
+    "python/tests/test_session.py"
+  ]
+}

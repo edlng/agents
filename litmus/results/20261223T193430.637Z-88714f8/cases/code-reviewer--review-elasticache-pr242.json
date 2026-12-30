@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-elasticache-pr242",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "8d4802a5-d92a-439d-9083-8e49a8426672",
+  "provider_session_id": "d55fb612-80f6-4ebc-8f6a-ec32513007da",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 86877,
+      "cacheCreationInputTokens": 86877,
+      "cacheReadInputTokens": 625929,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.024202215000000003,
+      "inputTokens": 18,
+      "maxOutputTokens": 128000,
+      "outputTokens": 14163,
+      "provider": "bedrock",
+      "thinkingTokens": 9673,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "[\n  {\n    \"id\": \"readme-iam-token-refresh-api-name\",\n    \"lens\": \"docs-and-messages\",\n    \"file\": \"java/README.md\",\n    \"line_range\": \"157-157\",\n    \"severity\": \"important\",\n    \"claim\": \"The configuration table documents a builder method `iamTokenRefreshDelay(Duration)` that does not exist. The public API is `iamTokenRefreshDelaySeconds(long)`, so code copied from the README will not compile. The Authentication section at line 258 repeats the wrong name.\",\n    \"evidence\": \"java/README.md:157: \\\"| `iamTokenRefreshDelay(Duration)` | 300 s | When a replacement IAM token is signed in the background. See [Authentication](#authentication). |\\\". java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsClientConfiguration.java:195: \\\"public Builder iamTokenRefreshDelaySeconds(long iamTokenRefreshDelaySeconds) {\\\". java/README.md:258: \\\"Set [`iamTokenRefreshDelay`](#configuration) to change when the replacement is signed.\\\"\",\n    \"suggested_fix\": \"Change the row at line 157 to `iamTokenRefreshDelaySeconds(long)` with default `300` and a note that the unit is seconds, must be greater than 0 and less than 880. Change the name at line 258 to match. The old README text for this option, removed in diff.patch line 417, already had the correct name.\"\n  },\n  {\n    \"id\": \"readme-dropped-request-body-and-install-behavior\",\n    \"lens\": \"docs-and-messages\",\n    \"file\": \"java/README.md\",\n    \"line_range\": \"128-143\",\n    \"severity\": \"nit\",\n    \"claim\": \"The restructure removes user-visible behavior docs with no replacement. These are the InputStream and File bodies that bypass the cache, the async body size and collector limits, the install conflict error for a builder that already has an httpClient, and the builder restore after install. The Examples section still relies on the builder being reusable after a failed install, and the README no longer says so.\",\n    \"evidence\": \"diff.patch:345 \\\"-`install` puts the builder's override configuration back the way it was and\\\"; diff.patch:353 \\\"-A request whose body comes from an `InputStream` or a file passes through to\\\"; diff.patch:360 \\\"-### Asynchronous clients\\\". The new example at java/README.md (Examples, catch block) contains \\\"ddb = dynamoDb.build();\\\" after a failed install.\",\n    \"suggested_fix\": \"Restore a short Limits or Request bodies subsection with the body pass-through rules and the builder-reuse guarantee, or link to Javadoc that states them. Keep the readability gain, but do not drop facts a user needs to debug a bypassed request.\"\n  },\n  {\n    \"id\": \"readme-cache-policy-allowlist-semantics-dropped\",\n    \"lens\": \"docs-and-messages\",\n    \"file\": \"java/README.md\",\n    \"line_range\": \"143-160\",\n    \"severity\": \"nit\",\n    \"claim\": \"The old text said that `cached_tables` and `cached_operations` intersect and that there is no exclude form. The new table says only \\\"Empty or absent means all tables\\\", so a reader cannot tell that the two allowlists combine as an intersection.\",\n    \"evidence\": \"diff.patch:445 \\\"-`cached_tables` and `cached_operations` are allowlists, and they intersect:\\\"; diff.patch:446-449 \\\"only those operations, on only those tables ... There is no exclude form.\\\"; java/README.md Cache policy overrides table: \\\"| `cached_tables` | The tables to cache. Empty or absent means all tables. |\\\"\",\n    \"suggested_fix\": \"Add one sentence under the Cache policy overrides heading: the two allowlists intersect, so only the listed operations on the listed tables are cached, and there is no exclude form.\"\n  },\n  {\n    \"id\": \"readme-async-executor-default-unverified\",\n    \"lens\": \"docs-and-messages\",\n    \"file\": \"java/README.md\",\n    \"line_range\": \"143-143\",\n    \"severity\": \"nit\",\n    \"uncertain\": \"true\",\n    \"claim\": \"UNCERTAIN: the new README gives the `asyncExecutor` default as \\\"100 daemon threads\\\". The code shown does not set a default, so this number is unverified.\",\n    \"evidence\": \"java/README.md:143: \\\"| `asyncExecutor(Executor)` | 100 daemon threads | Runs the cache requests of `installAsync`, which block, off the SDK's event-loop threads. |\\\". ElastiCacheIntegrationsClient.java:94 \\\"private Executor asyncExecutor;\\\" and :194-195 the setter only assigns the field; no pool size of 100 appears in the grep of that file.\",\n    \"suggested_fix\": \"Trace the default executor creation in the installAsync path (ElastiCacheIntegrationsClient.java around lines 333-370) and the pool sizing constant it uses. If the default is 100 threads, cite the constant in the README. If not, correct the default. Settling this needs reading the default assignment, not a runtime probe.\"\n  },\n  {\n    \"id\": \"readme-errors-sdk-wrapping-unverified\",\n    \"lens\": \"docs-and-messages\",\n    \"file\": \"java/README.md\",\n    \"line_range\": \"248-250\",\n    \"severity\": \"nit\",\n    \"uncertain\": \"true\",\n    \"claim\": \"UNCERTAIN: the Errors section says a retryable request failure reaches the caller as an SdkClientException whose cause is the client's exception. This wrapping was not confirmed in the code read for this review.\",\n    \"evidence\": \"diff.patch:626 \\\"+The client's exceptions all extend `ElastiCacheIntegrationsError`. A failure during a request can reach you in two ways. One the SDK may retry ... arrives after the SDK's retries as an `SdkClientException` with the client's exception as its cause.\\\" ElastiCacheIntegrationsAsyncHttpClient.java:264-265 shows \\\"if (cause instanceof ElastiCacheIntegrationsError) { ElastiCacheIntegrationsError cacheError = ...\\\", which does not show the wrapping.\",\n    \"suggested_fix\": \"Trace how ElastiCacheIntegrationsHttpClient.java (around line 101) and ElastiCacheIntegrationsAsyncHttpClient.java (around line 264) convert a retryable ElastiCacheIntegrationsError into an SDK exception. Keep the sentence only if the wrapping is confirmed, and add a test or a link to the code that proves it.\"\n  }\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 1 --max-schema-errors 0"
+      },
+      "passed": true,
+      "reason": "workspace command passed: recall 0/5 (0%)  findings 5  extras 5  schema errors 0\nfound:  \nmissed: 1 2 3 4 5"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 18,
+  "output_tokens": 14163,
+  "cost_usd": 0.024202215000000003,
+  "duration_ms": 76359
+}

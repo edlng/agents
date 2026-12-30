@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-n8n-valkey-pr2-shard-6",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "34d801d1-d449-4702-904d-bad9fc1d62cf",
+  "provider_session_id": "158c888a-1221-4d7c-be3b-8dd8f7af3ea2",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 116592,
+      "cacheCreationInputTokens": 116592,
+      "cacheReadInputTokens": 924054,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.12754568,
+      "inputTokens": 20,
+      "maxOutputTokens": 128000,
+      "outputTokens": 30011,
+      "provider": "bedrock",
+      "thinkingTokens": 24272,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "[{\"id\":\"insert-tag-separator-validated-after-delete\",\"lens\":\"correctness\",\"file\":\"nodes/ValkeyVectorStore/shared/insert.ts\",\"line_range\":\"162-208, 296-298, 323\",\"severity\":\"important\",\"claim\":\"With Storage Type HASH and Delete Index and Documents on, a declared TAG value containing the separator passes node validation, the index and its documents are deleted, and only then does the vendored library reject the write. Validation that the destructive step depends on runs after it.\",\"evidence\":\"insert.ts:298 `await deps.clear(client, config.indexName, prefixes);` runs before insert.ts:323 `await deps.addVectors(client, config, embeddings, vectors, documents, ids, fields);`. validateDocumentMetadata (insert.ts:162-208) checks only NUMERIC finiteness and TAG type/array elements, with no separator check. Vendored @langchain/valkey dist/index.mjs:437-441 runs `if (this.customSchema) for (...) validateMetadata` and then `await this.createIndex(dimensions);` inside addVectors, and validateMetadata throws \\\"has a TAG value ... that contains the separator\\\" (dist line 81). The node passes `customSchema: fields.length ? toCustomSchema(fields) : undefined` (insert.ts:80), with fields = declaredFields once the index is dropped. Example: Insert, HASH, clearIndex on, declared TAG `author`, value \\\"Smith, John\\\". Documents and index are deleted, then the insert throws. The comment at insert.ts ~278-280 says the design is to fail before Delete Index and Documents deletes anything.\",\"suggested_fix\":\"For Storage Type HASH, reject TAG strings and TAG array elements containing the field separator (default \\\",\\\", or the existing index's separator) inside validateDocumentMetadata, so the check runs before deps.clear. Skip this check for JSON, where a comma-separated string is valid. Add a test in test/insert.test.ts that inserts \\\"Smith, John\\\" into a declared TAG field with clearIndex true and asserts that events is empty and clear is not called.\"},{\"id\":\"read-document-id-inherited-lookup\",\"lens\":\"correctness\",\"file\":\"nodes/ValkeyVectorStore/shared/insert.ts\",\"line_range\":\"110-123\",\"severity\":\"nit\",\"claim\":\"readDocumentId reads the ID with a plain property lookup, but validateDocumentMetadata uses hasOwn. A document without the ID field whose ID field is named constructor or toString gets a function value, so the error says \\\"has value undefined (function)\\\" instead of \\\"is missing\\\".\",\"evidence\":\"insert.ts:111 `const value = (doc.metadata ?? {})[field] as unknown;` and insert.ts:172 `const value = hasOwn(metadata, field.name) ? metadata[field.name] : undefined;`. The comment at insert.ts:236-238 says inherited Object.prototype members must not be read.\",\"suggested_fix\":\"Use `hasOwn(doc.metadata ?? {}, field) ? doc.metadata[field] : undefined` in readDocumentId, matching validateDocumentMetadata, and add a case for ID Metadata Field set to \\\"constructor\\\" on a document without it.\"},{\"id\":\"leftover-task-reference-comment\",\"lens\":\"cleanup\",\"file\":\"nodes/ValkeyVectorStore/shared/insert.ts\",\"line_range\":\"182-186\",\"severity\":\"nit\",\"claim\":\"A comment refers to internal task numbers (\\\"Task 1a/1c\\\"), which mean nothing to a maintainer reading the code later.\",\"evidence\":\"insert.ts:184 `// every valkey-search version tested (Task 1a/1c), so refuse it.`\",\"suggested_fix\":\"Remove \\\"(Task 1a/1c)\\\" and state the observed server behavior, for example: \\\"On valkey-search 1.0.x and 1.2.x a TAG array at a JSON path is stored but never matched by a filter, so refuse it.\\\"\"},{\"id\":\"test-name-says-every-prefix-tests-one\",\"lens\":\"testability\",\"file\":\"test/clearIndex.test.ts\",\"line_range\":\"52-58\",\"severity\":\"nit\",\"claim\":\"The test name says it deletes under every prefix of a JSON index, but the body passes a single prefix, so the name does not match what is tested.\",\"evidence\":\"clearIndex.test.ts:52 `it('deletes the JSON documents under every prefix of a JSON index', async () =\u003e {` and the body calls `clearIndex(client, 'kb', ['doc:'], drop)`.\",\"suggested_fix\":\"Rename it to \\\"deletes the JSON documents under the index prefix\\\", or pass two prefixes such as ['doc:', 'json:'] and assert both are removed.\"},{\"id\":\"per-batch-connection-and-index-reads\",\"lens\":\"efficiency\",\"file\":\"nodes/ValkeyVectorStore/shared/insert.ts\",\"line_range\":\"291-296, 307-310, 341\",\"severity\":\"nit\",\"claim\":\"Every insert batch opens a new client, runs FT.INFO, and closes the client, and the clear path runs FT.INFO twice on its first batch. A run of many batches repeats connection setup and index reads each time.\",\"evidence\":\"insert.ts:291 `const client = await deps.openClient();`, insert.ts:296 `const existing = await deps.readInfo(client, config.indexName);` and insert.ts:307-310 `const check = async (): Promise\u003cMetadataField[]\u003e =\u003e { const info = await deps.readInfo(client, config.indexName);` and insert.ts:341 `openedClient?.close();`.\",\"suggested_fix\":\"Cache the opened client and the last IndexInfo in InsertState for the execution, and close the client once at the end of the execution. Reuse the info that the clear step already read instead of reading FT.INFO again on the same batch.\"},{\"id\":\"seen-ids-recorded-before-write\",\"lens\":\"correctness\",\"file\":\"nodes/ValkeyVectorStore/shared/insert.ts\",\"line_range\":\"132-150, 266, 270-281\",\"severity\":\"nit\",\"claim\":\"batchIds adds IDs to state.seenIds before embedding and writing. If a batch fails after that point, its IDs stay in the execution state, and a later batch that reuses one of them is rejected as a duplicate even though nothing was written. UNCERTAIN: this matters only if the host keeps calling insertBatch after a failed batch, such as with continueOnFail. Resolve by checking how the n8n factory handles a rejected populateVectorStore call.\",\"evidence\":\"insert.ts:149 `state.seenIds.add(bare);` runs in batchIds, called at insert.ts:266 `const ids = config.idField ? batchIds(documents, config, state) : undefined;`, before `const vectors = await embeddings.embedDocuments(...)` at insert.ts:270.\",\"suggested_fix\":\"Collect the batch's IDs in a local set and add them to state.seenIds only after addVectors returns successfully.\"}]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 6 --min-recall 0.3 --max-schema-errors 0"
+      },
+      "passed": false,
+      "reason": "workspace command failed: exit status 1: recall 1/5 (20%)  findings 6  extras 5  schema errors 0\nfound:  34\nmissed: 1 9 20 22"
+    }
+  ],
+  "status": "agent_failure",
+  "passed": false,
+  "input_tokens": 20,
+  "output_tokens": 30011,
+  "cost_usd": 0.12754568,
+  "duration_ms": 147855
+}

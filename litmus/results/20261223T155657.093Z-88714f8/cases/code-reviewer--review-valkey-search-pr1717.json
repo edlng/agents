@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-valkey-search-pr1717",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "948ce3a4-6341-4d9c-9e9e-1e6ff5974e21",
+  "provider_session_id": "e44b0c4c-0bb2-4b86-b732-259dcc1a45e4",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 84458,
+      "cacheCreationInputTokens": 84458,
+      "cacheReadInputTokens": 515441,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.02962426,
+      "inputTokens": 16,
+      "maxOutputTokens": 128000,
+      "outputTokens": 27822,
+      "provider": "bedrock",
+      "thinkingTokens": 22549,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "[\n  {\"id\":\"cron-walks-every-schema-no-queue\",\"lens\":\"requirements\",\"file\":\"src/schema_manager.cc\",\"line_range\":\"949-956\",\"severity\":\"important\",\"claim\":\"The spec says cron drains without visiting every schema or field, using a global FIFO of schemas, a per-schema queue of indexes, requests from mutation paths, and one front schema served per tick. The diff instead walks every schema on every tick, and no FIFO, queue, or mutation-path request exists.\",\"evidence\":\"`void SchemaManager::MigrateHugeMaps(size_t n) {` / `for (const auto \u0026[db_num, inner_map] : db_to_index_schemas_) {` / `schema-\u003eMigrateHugeMaps(n);`. In src/indexes/index_base.h:120-121 only `virtual bool NeedsMigration() const { return false; }` and `virtual void MigrateSome(size_t n) {}` are added, with no queued flag. The only call site is schema_manager.cc:945 in OnServerCronCallback.\",\"suggested_fix\":\"Keep a global FIFO of std::weak_ptr\u003cIndexSchema\u003e. Have mutation paths enqueue a schema through an atomic queued flag on IndexBase, with a per-schema index queue. Make each cron tick serve only the front schema, and requeue it at the front while work remains. Or update the PR body and requirements to match the full-walk design.\"},\n  {\"id\":\"writer-task-migrates-all-tables\",\"lens\":\"requirements\",\"file\":\"src/index_schema.cc\",\"line_range\":\"1197-1212\",\"severity\":\"important\",\"claim\":\"The spec says each mutations-pool task migrates a single writer-side table inside the write phase. MigrateWriterMaps migrates index_key_info_ and every attribute index in one task and one write-phase hold, so hold time grows with the number of indexes.\",\"evidence\":\"`vmsdk::WriterMutexLock lock(\u0026time_sliced_mutex_);` / `index_key_info_.MigrateSome(n);` / `for (const auto \u0026[_, attribute] : attributes_) {` / `index-\u003eMigrateSome(n);` / `writer_migration_scheduled_.store(false);`\",\"suggested_fix\":\"Migrate one table per task. Keep a cursor over the writer-side tables, and requeue the task while any table still has a background, so each write-phase hold covers one table.\"},\n  {\"id\":\"integration-test-missing-required-cases\",\"lens\":\"testability\",\"file\":\"integration/test_huge_hash_map_migration.py\",\"line_range\":\"46-48\",\"severity\":\"important\",\"claim\":\"The PR says the test file covers HNSW over HASH, FLAT over JSON, shrinking after deletes, and DEBUG RELOAD. The file has one test method, and it creates only a FLAT index over HASH.\",\"evidence\":\"`def test_server_cron_drains_all_maps(self):` is the only `def test_` in the file. Its index is `Vector(\\\"vec\\\", DIM, type=\\\"FLAT\\\", distance=\\\"L2\\\")` with `type=KeyDataType.HASH,`. No HNSW, JSON, delete, or DEBUG RELOAD case appears.\",\"suggested_fix\":\"Add test cases for HNSW over HASH, FLAT over JSON, a shrink after deletes, and DEBUG RELOAD, each asserting that huge_hash_maps_migrating reaches 0 with cron migration on and stays at its frozen value with it off.\"},\n  {\"id\":\"show-info-uninitialized-flag-not-fixed\",\"lens\":\"requirements\",\"file\":\"vmsdk/src/info.cc\",\"line_range\":\"351-353,366\",\"severity\":\"important\",\"claim\":\"The PR says it fixes an uninitialized flag in FT._DEBUG SHOW_INFO. The diff does not touch vmsdk/src/info.cc, and the flag is still read while indeterminate when METADATA is absent. This is undefined behavior, and it is the ASAN flake the PR says it fixed.\",\"evidence\":\"`struct ShowParameters {` / `bool metadata_;` / `} cmd;` (default-initialized local). Line 366: `if (cmd.metadata_ || field-\u003eIsVisible()) {`. The parser sets `value.field_name = true;` only when METADATA is present (command_parser.h:207).\",\"suggested_fix\":\"Value-initialize the struct, as in `} cmd{};`, or write `bool metadata_ = false;`, so the read at line 366 is defined when METADATA is absent.\"},\n  {\"id\":\"writer-sweep-every-tick-under-lock\",\"lens\":\"efficiency\",\"file\":\"src/schema_manager.cc\",\"line_range\":\"950-956\",\"severity\":\"nit\",\"claim\":\"Each cron tick holds db_to_index_schemas_mutex_ across all schemas, and WriterMapsNeedMigration() walks every attribute of every schema even when no table needs migration. Cost scales with schemas times attributes on every tick.\",\"evidence\":\"`absl::MutexLock lock(\u0026db_to_index_schemas_mutex_);` and in src/index_schema.cc:1189 `for (const auto \u0026[_, attribute] : attributes_) {` inside `bool IndexSchema::WriterMapsNeedMigration() const {`.\",\"suggested_fix\":\"Track per-schema queued state so an idle tick does no attribute walk. Release the schema-map lock before the per-schema work, or collect weak pointers first.\"},\n  {\"id\":\"vectorflat-needsmigration-unlocked-algo-read\",\"lens\":\"correctness\",\"file\":\"src/indexes/vector_flat.h\",\"line_range\":\"100-103\",\"severity\":\"nit\",\"claim\":\"VectorFlat::NeedsMigration reads algo_ without resize_mutex_, and the thread-safety analysis is suppressed. This is safe only if algo_ is never reassigned after the index is published to attributes_, which the comment asserts but nothing enforces.\",\"evidence\":\"`// algo_ is set only when the index is created or loaded.` / `bool NeedsMigration() const override ABSL_NO_THREAD_SAFETY_ANALYSIS {` / `return this-\u003eVectorBase::NeedsMigration() || algo_-\u003eNeedsMigration();`. Declared at vector_flat.h:141 as `std::unique_ptr\u003cFlatIndex\u003e algo_ ABSL_GUARDED_BY(resize_mutex_);`.\",\"suggested_fix\":\"Take a reader lock on resize_mutex_ in NeedsMigration, which the cron path can afford, or add a DCHECK(algo_) guard before the read.\"},\n  {\"id\":\"bruteforce-migration-not-verifiable\",\"lens\":\"correctness\",\"file\":\"third_party/hnswlib/bruteforce.h\",\"line_range\":\"105-111\",\"severity\":\"nit\",\"claim\":\"UNCERTAIN: The new BruteforceSearch::NeedsMigration and MigrateSome cannot be checked because third_party/hnswlib/bruteforce.h is absent from this workspace. MigrateSome takes index_lock, and the diff does not show whether addPoint, removePoint, or the search path use the same lock on dict_external_to_internal.\",\"evidence\":\"`void MigrateSome(size_t n) {` / `std::unique_lock\u003cstd::mutex\u003e lock(index_lock);` / `dict_external_to_internal.MigrateSome(n);`\",\"suggested_fix\":\"Confirm that every writer of dict_external_to_internal holds index_lock, and that the schema write phase excludes searches while MigrateSome runs. Read the file from a full checkout to settle it.\"},\n  {\"id\":\"no-cpp-tests-for-writer-migration\",\"lens\":\"testability\",\"file\":\"src/index_schema.cc\",\"line_range\":\"1162-1212\",\"severity\":\"nit\",\"claim\":\"UNCERTAIN: The diff adds MigrateHugeMaps, WriterMapsNeedMigration, and MigrateWriterMaps, with a scheduling flag, but no C++ unit test is in this shard. Coverage may exist in the testing/ tree outside this shard.\",\"evidence\":\"`writer_migration_scheduled_.store(true);` and `writer_migration_scheduled_.store(false);` in the new functions, with no test file in REVIEW/files.txt covering them.\",\"suggested_fix\":\"Add a unit test that schedules MigrateHugeMaps, confirms one writer task runs, and confirms the flag clears. Or confirm the integration test is the only coverage and say so in the PR.\"}\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 1 --max-schema-errors 0"
+      },
+      "passed": false,
+      "reason": "workspace command failed: exit status 1: recall 0/3 (0%)  findings 8  extras 8  schema errors 1\nfound:  \nmissed: 1 2 3\nimportant: 0/2  missed: 1 3\nschema: show-info-uninitialized-flag-not-fixed: vmsdk/src/info.cc is not a file in the PR"
+    }
+  ],
+  "status": "agent_failure",
+  "passed": false,
+  "input_tokens": 16,
+  "output_tokens": 27822,
+  "cost_usd": 0.02962426,
+  "duration_ms": 125944
+}

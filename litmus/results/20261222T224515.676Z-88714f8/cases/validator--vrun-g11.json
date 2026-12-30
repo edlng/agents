@@ -1,0 +1,47 @@
+{
+  "agent": "validator",
+  "case_id": "vrun-g11",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "ef0d6e54-4e15-48d1-aa40-ee9dc9a3dc76",
+  "provider_session_id": "458b1c59-a31d-414b-b8cd-88958b7835f5",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 103703,
+      "cacheCreationInputTokens": 103703,
+      "cacheReadInputTokens": 701275,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.08408376499999999,
+      "inputTokens": 18,
+      "maxOutputTokens": 128000,
+      "outputTokens": 23298,
+      "provider": "bedrock",
+      "thinkingTokens": 16148,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "f0403576a09a7f48a7e5d837237513b75ede45b9241e5f3dd5113aaa986a48c4",
+  "output": "[\n  {\"id\": \"p2s9:freeport-race\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"harness.ts:88 closes the probe server before returning the port, and harness.ts:126-127 and 134 reserve ports that n8n and the stub bind later, so another process can take them first. Flakiness rate is not measurable from source.\"},\n  {\"id\": \"p2s9:update-keeps-others-not-asserted\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"workflows.e2e.test.ts:191-203 asserts only the document count and the updated document, with no check on the other documents despite the test name.\"},\n  {\"id\": \"p1s9:workflow-docs-cite-templates-not-in-repo\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"workflows.ts:263 and :301 cite the template names, and ripgrep finds those names only in those two comments in the repo. Whether the templates exist in n8n's own catalog was not checked, since no network is available.\"},\n  {\"id\": \"p2s9:connect-name-collision\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"workflows.ts:86 declares connect(connections, from, to, type) and test/integration/setup.ts:49 exports async connect(): Promise\u003cValkeyClient\u003e. The two helpers share a name with different meanings, though they are not imported into each other.\"},\n  {\"id\": \"p2s2:error-codes-test-duplicates-coverage\", \"verdict\": \"DOWNGRADE\", \"verdict_reason\": \"Only the index-incompatible assertion at errorCodes.test.ts:55 overlaps indexSchema.test.ts:308. The dimension-mismatch assertion at line 56 has no counterpart, because ripgrep finds dimension-mismatch only in errors.ts and indexSchema.ts:462, not in indexSchema.test.ts. The claim covers more than the evidence shows.\"},\n  {\"id\": \"p2s2:as-never-casts-hide-input-types\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"errorCodes.test.ts:37 and :64 pass rows and {} through as never, so the parameter types are not checked against what the node passes.\"},\n  {\"id\": \"t5:fixture-local-log-reference\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"test/fixtures/ftInfo.ts:102-105 cites the local log /tmp/n8n-valkey-1a.log and a task name, which repository readers cannot access. Duplicates p2s5:fixture-task-reference-and-local-path on the same lines.\"},\n  {\"id\": \"p2s5:fixture-task-reference-and-local-path\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"ftInfo.ts:103-104 contains the /tmp log path and the host name implap, and indexSchema.test.ts:643 contains the task reference 'as tested in Task 1a'. Duplicates t5:fixture-local-log-reference, so one of the two should be kept.\"},\n  {\"id\": \"p2s5:recorded-fixtures-are-hand-edited\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"ftInfo.ts:47-51 discloses that metadata.year was renamed to metadata_year by hand, and indexSchema.test.ts:30 still titles the test as normalizing a reply recorded from a real ValkeySearch server.\"},\n  {\"id\": \"p2s3:ai-utilities-identity-test-fails\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"hostVectorStore.test.ts:54 expects identity between the Jest-imported VectorStore and the copy from loadHostLangChain (hostVectorStore.ts:39-42), which uses node:module createRequire outside Jest's module registry, so the mechanism supports failure. Not settled from source: the test was not run, and npx jest test/hostVectorStore.test.ts would settle it.\"},\n  {\"id\": \"p2s3:ts-expect-error-runtime-assertions\", \"verdict\": \"DOWNGRADE\", \"verdict_reason\": \"The runtime undefined checks at hostVectorStore.test.ts:132-133 do confirm the bridge lacks indexName and checkIndexExists, so they are not vacuous. jest.config.js runs ts-jest with test/tsconfig.json, which likely type-checks the directives, but that tsconfig was not read, so the enforcement is unverified.\"},\n  {\"id\": \"p2s5:duplicate-missing-dimension-test\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"indexSchema.test.ts:336-344 and the missing row at :321 both reach the unconditional dimension check at indexSchema.ts:349-354. The standalone test omits the embedding dimension, but the same error message and code are asserted in the row.\"},\n  {\"id\": \"p2s6:assert-read-call-count\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"insert.test.ts:567 asserts deps.readInfo toHaveBeenCalledTimes(2), which ties the retry test to the number of FT.INFO calls rather than to the retry behavior it names.\"},\n  {\"id\": \"t9:repeated-cleanup-scans\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"setup.ts:60-63 calls clearIndex once per tracked index plus once for the sweep, all with the same RUN_PREFIX, and clearIndex.ts:31-60 runs a SCAN MATCH loop on every call. Each cleanup therefore scans N+1 times. The cost magnitude was not measured.\"},\n  {\"id\": \"p1s9:cleanup-pseudo-index-undocumented\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"setup.ts:63 calls clearIndex on the never-created __cleanup__ index, and the comment at lines 58-62 does not state why. clearIndex.ts:125 swallows index-missing, so the call only performs the prefix sweep.\"},\n  {\"id\": \"p2s9:fake-embeddings-prototype-lookup\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"setup.ts:78 tests this.vectors[text] with a plain object lookup, so an inherited name such as constructor returns a function instead of a vector. No test text was checked to confirm the case is unreached.\"},\n  {\"id\": \"p2s9:dummy-cleanup-index\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"setup.ts:63 is the same __cleanup__ call as p1s9:cleanup-pseudo-index-undocumented, and the index is never created, so the line only sweeps RUN_PREFIX keys. Duplicates that finding.\"},\n  {\"id\": \"t9:host-batch-clear-untested\", \"verdict\": \"REJECTED\", \"verdict_reason\": \"The clear-once-across-batches behavior is already tested: insert.test.ts:406-415 asserts the event order clear, write:200, write:200, write:50, and valkey.int.test.ts:765-770 inserts 450 documents in batches of 200 and expects 450 keys. The batch helper at valkey.int.test.ts:55-67 is only a loop, and the n8n invocation lifetime question belongs to the context-lifetime findings.\"},\n  {\"id\": \"t9:json-filter-wrapper-skips-update\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"valkey.int.test.ts:219-221 returns after the first expected filter error. The Update test at :948-992 is wrapped in itFiltered and its first search at :959 filters, so on a JSON filter-limit cluster its update assertions at :977-990 never run.\"},\n  {\"id\": \"t9:cluster-unlink-failure-not-exercised\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"valkey.int.test.ts:800 wraps the client in a plain object, so clearIndex.ts:42 instanceof GlideClusterClient is false in cluster mode and the string-cursor path runs. The scan-failure path at clearIndex.ts:114 uses the same 'The index was not dropped' text, so the assertion at :811 can pass without unlink being reached. Whether a cluster scan rejects a string cursor is not settled from source.\"}\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 18,
+  "output_tokens": 23298,
+  "cost_usd": 0.08408376499999999,
+  "duration_ms": 110901
+}

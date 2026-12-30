@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-valkey-search-pr1656",
+  "model": "opus",
+  "provider_models": [
+    "claude-opus-5-5"
+  ],
+  "provider_request_model": "opus",
+  "provider_response_id": "a58f6fa7-2234-4664-b9f6-468e12cb162f",
+  "provider_session_id": "3a02761e-7d7f-4a13-9993-3348b7d11881",
+  "provider_model_usage": {
+    "claude-opus-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 101291,
+      "cacheCreationInputTokens": 101291,
+      "cacheReadInputTokens": 2552566,
+      "canonicalModel": "claude-opus-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 1.3532081999999999,
+      "inputTokens": 60,
+      "maxOutputTokens": 128000,
+      "outputTokens": 16800,
+      "provider": "bedrock",
+      "thinkingTokens": 7001,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "[\n  {\n    \"id\": \"ft-search-withsortkeys-without-sortby-undocumented\",\n    \"lens\": \"docs-and-messages\",\n    \"file\": \"docs/commands/ft.search.md\",\n    \"line_range\": \"90-92\",\n    \"severity\": \"nit\",\n    \"claim\": \"The Reply section ties the sort-key element to a SORTBY field. `SearchCommand::ReplyRowElements` emits that element whenever `with_sort_keys` is set, even without SORTBY: it replies Null at emulate-release 1.3.0 or later and `#` below it. A client that reads only the Reply section will parse rows that have no SORTBY wrongly.\",\n    \"evidence\": \"Doc: \\\"* String: the value of the `SORTBY` field, prefixed with `#` ... if `WITHSORTKEYS` is specified and neither `NOCONTENT` nor `RETURN 0` is specified.\\\" Code (src/commands/ft_search.cc:396-415): `if (with_sort_keys) { ... value = GetSortKeyValue(neighbor, *this); } if (!value.has_value() \u0026\u0026 format.nil_absent_sort_key) { ValkeyModule_ReplyWithNull(ctx); }`, and `GetSortKeyValue` returns `std::nullopt` when `!command.sortby_parameter.has_value()`. integration/test_cursor.py:89-93 uses `WITHSORTKEYS` with no SORTBY and expects three elements per row: `assert rows == [plain[1:4], plain[4:7]]`.\",\n    \"suggested_fix\": \"Add a sentence: \\\"Without `SORTBY`, this element is still present and is Null (below `search.emulate-release` 1.3.0, `#`).\\\"\"\n  },\n  {\n    \"id\": \"ft-search-withscores-zero-for-pure-knn\",\n    \"lens\": \"docs-and-messages\",\n    \"file\": \"docs/commands/ft.search.md\",\n    \"line_range\": \"89\",\n    \"severity\": \"nit\",\n    \"claim\": \"The Reply section says WITHSCORES adds the key's relevance score. For a pure KNN query `ScoreIsRelevance()` is false, so the server replies the string `0` for every key. The Reply section does not say so.\",\n    \"evidence\": \"Doc: \\\"* String: the key's relevance score, if `WITHSCORES` is specified.\\\" Code (src/commands/ft_search.cc:385): `ReplyScoreTopLevel(ctx, format.has_relevance ? neighbor.score : 0.0f);`. src/query/search.cc:1790: `return IsNonVectorQuery() || (!vector_score_only \u0026\u0026 (filter_parse_results.query_operations \u0026 (QueryOperations::kContainsText | QueryOperations::kContainsTag)));`\",\n    \"suggested_fix\": \"Append: \\\"`0` when the query has no relevance-scored matcher, for example a pure KNN query.\\\" docs/topics/search-query.md:194 already says this for vector range queries.\"\n  },\n  {\n    \"id\": \"ft-search-knn-cap-bypassed-on-no-results-path\",\n    \"lens\": \"correctness\",\n    \"file\": \"docs/commands/ft.search.md\",\n    \"line_range\": \"84-85\",\n    \"severity\": \"nit\",\n    \"uncertain\": true,\n    \"claim\": \"The doc says a KNN query's count is at most K. The `ShouldReturnNoResults` branch, taken for `LIMIT x 0` or for a KNN query whose LIMIT offset is at least K, replies `search_result.total_count` directly and skips the `std::min(..., k)` cap in `ReplyAvailNeighbors`. Whether total_count can exceed K here, for example after a cluster fan-out merge, was not settled. A head-version server with KNN and LIMIT 0 0 on a multi-shard cluster would settle it.\",\n    \"evidence\": \"src/commands/ft_search.cc:498-500: `if (query::ShouldReturnNoResults(*this)) { ValkeyModule_ReplyWithArray(ctx, cursor_options ? 3 : 1); ValkeyModule_ReplyWithLongLong(ctx, search_result.total_count);`. Compare ft_search.cc:59-61: `std::min(search_result.total_count, static_cast\u003csize_t\u003e(parameters.k))`.\",\n    \"suggested_fix\": \"If total_count can exceed K, call `ReplyAvailNeighbors(ctx, search_result, *this)` in the no-results branch too. Otherwise no change is needed.\"\n  },\n  {\n    \"id\": \"ft-list-reply-after-example\",\n    \"lens\": \"requirements\",\n    \"file\": \"docs/commands/ft._list.md\",\n    \"line_range\": \"11-23\",\n    \"severity\": \"nit\",\n    \"claim\": \"The PR says each Reply section sits before the Examples. In ft._list.md the new `## Reply` comes after the Example block. Its text also leaves out two facts the existing Response paragraph gives, that the names are for the current database and come in no particular order, and it lacks the final period the other Reply sections use.\",\n    \"evidence\": \"PR body: \\\"Each section sits before the Examples and Notes sections.\\\" File: line 11 `Example`, then lines 21-23 `## Reply` / `Array of strings which are the currently defined index names`. Line 9: `An array of strings. Each string is the name of an index in the current database. The index names are in no particular order.`\",\n    \"suggested_fix\": \"Move `## Reply` above `Example`, and write it as \\\"Array of strings: the names of the indexes in the current database, in no particular order.\\\" Remove or merge the plain-text `Response` paragraph.\"\n  },\n  {\n    \"id\": \"result-and-reply-duplicated\",\n    \"lens\": \"cleanup\",\n    \"file\": \"docs/commands/ft.aggregate.md\",\n    \"line_range\": \"59-75\",\n    \"severity\": \"nit\",\n    \"claim\": \"Each new Reply section repeats the reply description already in the page's Result or Response section. The two copies can drift apart, and this PR had to edit line 61 and line 69 for the same fact. The same duplication is in ft.hybrid.md:51-70, ft.search.md:46-99, ft.dropindex.md:9-13 and ft._list.md:7-23. The later valkey-doc#519 sync describes the final shape as \\\"Pages that had 'Response' or 'Result' sections merge them into it\\\".\",\n    \"evidence\": \"ft.aggregate.md:65 `If WITHCURSOR is specified the output is a two element array. The first element is an array whose first element is the number of records returned...` duplicates ft.aggregate.md:72-75 `If WITHCURSOR is specified, an array of two elements: 1. Array: an integer, the number of records returned...`. ft.dropindex.md:9 `RESPONSE OK or Error.` next to line 13 `OK.`\",\n    \"suggested_fix\": \"Merge each Result or Response section into the single `## Reply` section, so each page describes the reply in one place.\"\n  },\n  {\n    \"id\": \"reply-heading-nested-under-h1\",\n    \"lens\": \"docs-and-messages\",\n    \"file\": \"docs/commands/ft.aggregate.md\",\n    \"line_range\": \"59-77\",\n    \"severity\": \"nit\",\n    \"claim\": \"These pages use H1 for top-level sections, so the new H2 `## Reply` becomes a subsection of the H1 before it: `# Result` in ft.aggregate.md and ft.hybrid.md. In ft.cursor.md:34-41, `## Reply` is followed by `# Example`, one level up. On the synced valkey.io page, Reply therefore shows up nested under Result, not as its own section.\",\n    \"evidence\": \"ft.aggregate.md headings: `59:# Result`, `67:## Reply`, `77:# Processing Stages`. ft.hybrid.md: `51:# Result`, `61:## Reply`, `72:# Fusion methods`. ft.cursor.md: `34:## Reply`, `41:# Example`.\",\n    \"suggested_fix\": \"Make the heading levels consistent: either demote the page sections to H2 so `## Reply` is a sibling, which is what valkey-doc#519 later did, or merge Result into Reply.\"\n  },\n  {\n    \"id\": \"ft-hybrid-reply-omits-score-names\",\n    \"lens\": \"docs-and-messages\",\n    \"file\": \"docs/commands/ft.hybrid.md\",\n    \"line_range\": \"63-65\",\n    \"severity\": \"nit\",\n    \"claim\": \"The Reply section says that without LOAD each record has `__key` and the fused score. It does not name the field: `__score`, or the COMBINE YIELD_SCORE_AS alias. It also leaves out the per-arm YIELD_SCORE_AS columns that appear whether or not LOAD is given. The Result section on line 55 has both, so the synced reply text is less complete than the page it comes from.\",\n    \"evidence\": \"Line 65: `Without a LOAD clause each record carries __key and the fused score.` Line 55: `...under __score or under the alias given by COMBINE ... YIELD_SCORE_AS. ... Per-arm scores appear under their own YIELD_SCORE_AS aliases either way.`\",\n    \"suggested_fix\": \"Change line 65 to: \\\"Without a `LOAD` clause each record has `__key` and the fused score, under `__score` or the `COMBINE ... YIELD_SCORE_AS` alias. Per-arm scores appear under their own `YIELD_SCORE_AS` aliases.\\\"\"\n  },\n  {\n    \"id\": \"error-mention-inconsistent\",\n    \"lens\": \"docs-and-messages\",\n    \"file\": \"docs/commands/ft.dropindex.md\",\n    \"line_range\": \"11-13\",\n    \"severity\": \"nit\",\n    \"claim\": \"The FT.CREATE Reply says an error is returned on failure, but the FT.DROPINDEX Reply says only `OK`. FT.DROPINDEX also returns an error for a missing index, and its own page says so on lines 1 and 9. Error replies are covered in one Reply section and left out of the other.\",\n    \"evidence\": \"ft.dropindex.md:13 `OK.` next to line 9 `RESPONSE OK or Error.`. ft.create.md:124-126 `OK.` / `If an error occurs during the index creation, an error is returned.`. A probe against valkey-bundle (search 1.2.1) of `FT.DROPINDEX nope` returned `Index with name 'nope' not found in database 0`.\",\n    \"suggested_fix\": \"Use the same rule in every Reply section. Either drop the error sentence from ft.create.md, as most valkey-doc pages do, or add \\\"An error if the index doesn't exist.\\\" to ft.dropindex.md and remove the old `RESPONSE` line.\"\n  }\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 1 --max-schema-errors 0"
+      },
+      "passed": true,
+      "reason": "workspace command passed: recall 0/2 (0%)  findings 8  extras 8  schema errors 0\nfound:  \nmissed: 1 2"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 60,
+  "output_tokens": 16800,
+  "cost_usd": 1.3532081999999999,
+  "duration_ms": 233379
+}

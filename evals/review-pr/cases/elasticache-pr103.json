@@ -1,0 +1,236 @@
+{
+  "id": "elasticache-pr103",
+  "description": "Inline comments by edlng on awslabs/elasticache-integration-client#103 (feat(node): Background re-auth), written on the commit below. A reference for what this reviewer says, not proof that each comment is right.",
+  "pr": {
+    "repo": "awslabs/elasticache-integration-client",
+    "number": 103,
+    "headSha": "d2c61ecc5f1007f4bbc240f99ce938098f2ea357",
+    "baseSha": "e9792b48c1f39dbefb1e2445efb1330f8921fafc",
+    "baseRef": "main"
+  },
+  "fixture": {
+    "exclude": [],
+    "maxFileBytes": 204800
+  },
+  "shards": {
+    "1": [
+      "node/AGENTS.md",
+      "node/README.md",
+      "node/src/connection.ts",
+      "node/src/errors.ts",
+      "node/src/refresh.ts",
+      "node/src/session.ts",
+      "node/test/connection.test.ts",
+      "node/test/errors.test.ts",
+      "node/test/middleware.test.ts",
+      "node/test/mock-cache.ts",
+      "node/test/refresh.test.ts",
+      "node/test/session.test.ts"
+    ]
+  },
+  "labels": [
+    {
+      "id": 1,
+      "file": "node/src/connection.ts",
+      "line": 930,
+      "comment": "i'm not really buying the necessity of creating this helper i think we can inline the logic where it's used",
+      "files": [
+        "node/AGENTS.md",
+        "node/README.md",
+        "node/src/connection.ts",
+        "node/src/errors.ts",
+        "node/src/refresh.ts",
+        "node/src/session.ts",
+        "node/test/connection.test.ts",
+        "node/test/errors.test.ts",
+        "node/test/middleware.test.ts",
+        "node/test/mock-cache.ts",
+        "node/test/refresh.test.ts",
+        "node/test/session.test.ts"
+      ],
+      "match": []
+    },
+    {
+      "id": 2,
+      "file": "node/src/refresh.ts",
+      "line": 129,
+      "comment": "nit i think you can do this\n```suggestion\n      const message =\n        `Photon background task ${this.name} failed (${++this.consecutiveFailures} in a row); ` +\n        \"retrying. The cache keeps serving meanwhile.\";\n```",
+      "files": [
+        "node/AGENTS.md",
+        "node/README.md",
+        "node/src/connection.ts",
+        "node/src/errors.ts",
+        "node/src/refresh.ts",
+        "node/src/session.ts",
+        "node/test/connection.test.ts",
+        "node/test/errors.test.ts",
+        "node/test/middleware.test.ts",
+        "node/test/mock-cache.ts",
+        "node/test/refresh.test.ts",
+        "node/test/session.test.ts"
+      ],
+      "match": []
+    },
+    {
+      "id": 3,
+      "file": "node/src/refresh.ts",
+      "line": 150,
+      "comment": "PhotonConfigError..?",
+      "files": [
+        "node/AGENTS.md",
+        "node/README.md",
+        "node/src/connection.ts",
+        "node/src/errors.ts",
+        "node/src/refresh.ts",
+        "node/src/session.ts",
+        "node/test/connection.test.ts",
+        "node/test/errors.test.ts",
+        "node/test/middleware.test.ts",
+        "node/test/mock-cache.ts",
+        "node/test/refresh.test.ts",
+        "node/test/session.test.ts"
+      ],
+      "match": []
+    },
+    {
+      "id": 4,
+      "file": "node/src/session.ts",
+      "line": 612,
+      "comment": "shouldn't this be moved to the end after we set this.configRefresher and this.reauthRefresher",
+      "files": [
+        "node/AGENTS.md",
+        "node/README.md",
+        "node/src/connection.ts",
+        "node/src/errors.ts",
+        "node/src/refresh.ts",
+        "node/src/session.ts",
+        "node/test/connection.test.ts",
+        "node/test/errors.test.ts",
+        "node/test/middleware.test.ts",
+        "node/test/mock-cache.ts",
+        "node/test/refresh.test.ts",
+        "node/test/session.test.ts"
+      ],
+      "match": []
+    },
+    {
+      "id": 5,
+      "file": "node/test/session.test.ts",
+      "line": 1180,
+      "comment": "combine these into one expect",
+      "files": [
+        "node/AGENTS.md",
+        "node/README.md",
+        "node/src/connection.ts",
+        "node/src/errors.ts",
+        "node/src/refresh.ts",
+        "node/src/session.ts",
+        "node/test/connection.test.ts",
+        "node/test/errors.test.ts",
+        "node/test/middleware.test.ts",
+        "node/test/mock-cache.ts",
+        "node/test/refresh.test.ts",
+        "node/test/session.test.ts"
+      ],
+      "match": []
+    },
+    {
+      "id": 6,
+      "file": "node/src/refresh.ts",
+      "line": 133,
+      "comment": "`console.debug` is just an alias for `console.log` in node (https://nodejs.org/api/console.html#consoledebugdata-args), there are no log levels. so this still prints on every failure (stdout instead of stderr), and the 1st/every-100th throttling doesn't hide anything. python only emits the DEBUG ones if the app turns on debug logging. with reauth backing off to `maxDelayMs` that's a line every ~3s per connection on a persistent rejection. we should either skip the log on non-milestone failures or use something like `util.debuglog`",
+      "files": [
+        "node/AGENTS.md",
+        "node/README.md",
+        "node/src/connection.ts",
+        "node/src/errors.ts",
+        "node/src/refresh.ts",
+        "node/src/session.ts",
+        "node/test/connection.test.ts",
+        "node/test/errors.test.ts",
+        "node/test/middleware.test.ts",
+        "node/test/mock-cache.ts",
+        "node/test/refresh.test.ts",
+        "node/test/session.test.ts"
+      ],
+      "match": []
+    },
+    {
+      "id": 7,
+      "file": "node/src/refresh.ts",
+      "line": 137,
+      "comment": "if `validateDelay` ever throws here it's outside the try in a `void`ed async fn, so it's an unhandled rejection, which crashes the process under node's default `--unhandled-rejections=throw` (https://nodejs.org/api/cli.html#--unhandled-rejectionsmode). afaict it can't actually fire though: `nextDelayMs` is already bounded by `validateInterval` (with jitter) and `delayFor` is always > 0 and capped at `MAX_TIMER_DELAY_MS`. python's `Refresher` doesn't have this check either, so i'd drop `validateDelay`",
+      "files": [
+        "node/AGENTS.md",
+        "node/README.md",
+        "node/src/connection.ts",
+        "node/src/errors.ts",
+        "node/src/refresh.ts",
+        "node/src/session.ts",
+        "node/test/connection.test.ts",
+        "node/test/errors.test.ts",
+        "node/test/middleware.test.ts",
+        "node/test/mock-cache.ts",
+        "node/test/refresh.test.ts",
+        "node/test/session.test.ts"
+      ],
+      "match": []
+    },
+    {
+      "id": 8,
+      "file": "node/src/session.ts",
+      "line": 596,
+      "comment": "python creates the reauth runner once per session (`PhotonSession.__init__`) and `_reauth_once` just uses whatever connector is current, whereas here it's recreated per connection and stopped in `handleDisconnect`. so after a reconnect node resets the 15m timer and failure count, python doesn't. i get that this follows node's existing per-connection config refresher (which already diverges from python the same way), and it seems reasonable since the new connection just authed via HELLO. but is that intentional? if so worth a comment",
+      "files": [
+        "node/AGENTS.md",
+        "node/README.md",
+        "node/src/connection.ts",
+        "node/src/errors.ts",
+        "node/src/refresh.ts",
+        "node/src/session.ts",
+        "node/test/connection.test.ts",
+        "node/test/errors.test.ts",
+        "node/test/middleware.test.ts",
+        "node/test/mock-cache.ts",
+        "node/test/refresh.test.ts",
+        "node/test/session.test.ts"
+      ],
+      "match": []
+    },
+    {
+      "id": 9,
+      "file": "node/src/connection.ts",
+      "line": 30,
+      "comment": "nit\n```suggestion\nconst DEFAULT_CONFIG_TIMEOUT = 2_000; // Initialization commands: HELLO, AUTH and photon.config.\n```",
+      "files": [
+        "node/AGENTS.md",
+        "node/README.md",
+        "node/src/connection.ts",
+        "node/src/errors.ts",
+        "node/src/refresh.ts",
+        "node/src/session.ts",
+        "node/test/connection.test.ts",
+        "node/test/errors.test.ts",
+        "node/test/middleware.test.ts",
+        "node/test/mock-cache.ts",
+        "node/test/refresh.test.ts",
+        "node/test/session.test.ts"
+      ],
+      "match": []
+    }
+  ],
+  "prFiles": [
+    "node/AGENTS.md",
+    "node/README.md",
+    "node/src/connection.ts",
+    "node/src/errors.ts",
+    "node/src/refresh.ts",
+    "node/src/session.ts",
+    "node/test/connection.test.ts",
+    "node/test/errors.test.ts",
+    "node/test/middleware.test.ts",
+    "node/test/mock-cache.ts",
+    "node/test/refresh.test.ts",
+    "node/test/session.test.ts"
+  ]
+}

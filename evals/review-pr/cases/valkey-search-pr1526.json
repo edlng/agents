@@ -1,0 +1,72 @@
+{
+  "id": "valkey-search-pr1526",
+  "description": "Human review comments by allenss-amazon on valkey-io/valkey-search#1526 (Documentation describe post-search re-filtering and re-scoring), written on the commit below.",
+  "pr": {
+    "repo": "valkey-io/valkey-search",
+    "number": 1526,
+    "headSha": "f374040806cfe6ef44b2807636b9418c79b1cc09",
+    "baseSha": "73dbb80710b62a3847b7a5a0d0ad12951bd3a4c1",
+    "baseRef": "main"
+  },
+  "fixture": {
+    "exclude": [
+      "third_party"
+    ],
+    "maxFileBytes": 204800
+  },
+  "shards": {
+    "1": [
+      "docs/commands/ft.hybrid.md",
+      "docs/commands/ft.search.md",
+      "docs/topics/search-scoring.md",
+      "docs/topics/search.md"
+    ]
+  },
+  "labels": [
+    {
+      "id": 1,
+      "file": "docs/topics/search.md",
+      "line": 73,
+      "comment": "The index-level FILTER is confusing, these keys were never in the index to start with...",
+      "files": [
+        "docs/commands/ft.hybrid.md",
+        "docs/commands/ft.search.md",
+        "docs/topics/search-scoring.md",
+        "docs/topics/search.md"
+      ],
+      "match": []
+    },
+    {
+      "id": 2,
+      "file": "docs/topics/search.md",
+      "line": 77,
+      "comment": "Not sure why this is here. SORTBY always happens after the result set is finalized.",
+      "files": [
+        "docs/commands/ft.hybrid.md",
+        "docs/commands/ft.search.md",
+        "docs/topics/search-scoring.md",
+        "docs/topics/search.md"
+      ],
+      "match": []
+    },
+    {
+      "id": 3,
+      "file": "docs/topics/search.md",
+      "line": 89,
+      "comment": "The CONSISTENT option refers to the state of the cluster, not the processing of documents with each shard.",
+      "files": [
+        "docs/commands/ft.hybrid.md",
+        "docs/commands/ft.search.md",
+        "docs/topics/search-scoring.md",
+        "docs/topics/search.md"
+      ],
+      "match": []
+    }
+  ],
+  "prFiles": [
+    "docs/commands/ft.hybrid.md",
+    "docs/commands/ft.search.md",
+    "docs/topics/search-scoring.md",
+    "docs/topics/search.md"
+  ]
+}

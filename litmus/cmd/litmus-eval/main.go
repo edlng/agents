@@ -19,8 +19,8 @@ import (
 const usage = `usage:
   litmus-eval list
   litmus-eval replay <agent> <case>
-  litmus-eval probe <agent> <case> --budget <usd>
-  litmus-eval batch <manifest> --budget <usd> [--include-replay-only] [--jobs <count>]
+  litmus-eval probe <agent> <case> --budget <usd> [--model <name>]
+  litmus-eval batch <manifest> --budget <usd> [--include-replay-only] [--jobs <count>] [--model <name>]
   litmus-eval grade <run-directory> --budget <usd> [--jobs 1]
   litmus-eval compare <baseline-run> <current-run>`
 
@@ -38,6 +38,7 @@ type command struct {
 	BudgetUSD         float64
 	IncludeReplayOnly bool
 	Jobs              int
+	Model             string
 }
 
 type application struct {
@@ -115,14 +116,24 @@ func parseArgs(args []string) (command, error) {
 		}
 		return command{Name: "replay", Agent: args[1], CaseID: args[2]}, nil
 	case "probe":
-		agent, caseID, budget, err := parseBudgetCaseArgs(args, "probe <agent> <case> --budget <usd>")
+		const probeUsage = "probe <agent> <case> --budget <usd> [--model <name>]"
+		model := ""
+		if len(args) == 7 && args[5] == "--model" {
+			model = args[6]
+			args = args[:5]
+		}
+		agent, caseID, budget, err := parseBudgetCaseArgs(args, probeUsage)
 		if err != nil {
 			return command{}, err
 		}
-		return command{Name: "probe", Agent: agent, CaseID: caseID, BudgetUSD: budget}, nil
+		if err := litmus.ValidateModel(model); err != nil {
+			return command{}, err
+		}
+		return command{Name: "probe", Agent: agent, CaseID: caseID, BudgetUSD: budget, Model: model}, nil
 	case "batch":
+		const batchUsage = "batch <manifest> --budget <usd> [--include-replay-only] [--jobs <count>] [--model <name>]"
 		if len(args) < 4 || args[2] != "--budget" {
-			return command{}, usageError("batch <manifest> --budget <usd> [--include-replay-only] [--jobs <count>]")
+			return command{}, usageError(batchUsage)
 		}
 		budget, err := parseBudget(args[3])
 		if err != nil {
@@ -139,12 +150,12 @@ func parseArgs(args []string) (command, error) {
 			switch args[index] {
 			case "--include-replay-only":
 				if parsed.IncludeReplayOnly {
-					return command{}, usageError("batch <manifest> --budget <usd> [--include-replay-only] [--jobs <count>]")
+					return command{}, usageError(batchUsage)
 				}
 				parsed.IncludeReplayOnly = true
 			case "--jobs":
 				if jobsSet || index+1 >= len(args) {
-					return command{}, usageError("batch <manifest> --budget <usd> [--include-replay-only] [--jobs <count>]")
+					return command{}, usageError(batchUsage)
 				}
 				jobs, err := parseJobs(args[index+1])
 				if err != nil {
@@ -153,8 +164,17 @@ func parseArgs(args []string) (command, error) {
 				parsed.Jobs = jobs
 				jobsSet = true
 				index++
+			case "--model":
+				if parsed.Model != "" || index+1 >= len(args) {
+					return command{}, usageError(batchUsage)
+				}
+				if err := litmus.ValidateModel(args[index+1]); err != nil {
+					return command{}, err
+				}
+				parsed.Model = args[index+1]
+				index++
 			default:
-				return command{}, usageError("batch <manifest> --budget <usd> [--include-replay-only] [--jobs <count>]")
+				return command{}, usageError(batchUsage)
 			}
 		}
 		return parsed, nil
@@ -302,6 +322,9 @@ func (app application) runProbe(parsed command, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "load case: %v\n", err)
 		return 1
 	}
+	if parsed.Model != "" {
+		testCase.Model = parsed.Model
+	}
 	result, probeErr := app.litmusRunner().Probe(context.Background(), testCase, parsed.BudgetUSD, 0)
 	if result.Agent == "" {
 		fmt.Fprintf(stderr, "probe: %v\n", probeErr)
@@ -339,6 +362,9 @@ func (app application) runBatch(parsed command, stdout, stderr io.Writer) int {
 		}
 		if parsed.IncludeReplayOnly {
 			testCase.Live = true
+		}
+		if parsed.Model != "" {
+			testCase.Model = parsed.Model
 		}
 		if !testCase.Live {
 			fmt.Fprintf(stderr, "load case %s/%s: case is not enabled for live probes\n", item.Agent, item.CaseID)

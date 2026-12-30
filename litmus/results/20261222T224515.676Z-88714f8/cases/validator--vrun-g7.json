@@ -1,0 +1,47 @@
+{
+  "agent": "validator",
+  "case_id": "vrun-g7",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "68df9e5c-2a13-4a4e-8e54-860811d57844",
+  "provider_session_id": "928a0521-8475-48d5-8f08-4c05673e88db",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 74971,
+      "cacheCreationInputTokens": 74971,
+      "cacheReadInputTokens": 348740,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.022460975,
+      "inputTokens": 12,
+      "maxOutputTokens": 128000,
+      "outputTokens": 19202,
+      "provider": "bedrock",
+      "thinkingTokens": 14988,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "f0403576a09a7f48a7e5d837237513b75ede45b9241e5f3dd5113aaa986a48c4",
+  "output": "[\n{\"id\":\"t6:json-tag-separator-message\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"insert.ts:186 hardcodes comma-separated advice, but indexSchema.ts:238 carries a non-default separator of an existing index into the library, so the advice is wrong for those indexes. Nit as stated.\"},\n{\"id\":\"t6:embedding-float32-overflow\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"insert.ts:282 tests raw finiteness only, and vendored dist/index.mjs:11 converts with Float32Array, which turns 1e100 into Infinity. Whether valkey-search rejects an Infinity vector after Delete Index and Documents cannot be settled from source. UNCERTAIN.\"},\n{\"id\":\"t6:connection-per-insert-batch\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"insert.ts:291 opens a client on every insertBatch call and insert.ts:341 closes it in finally. Duplicate of p2s6:connection-per-batch.\"},\n{\"id\":\"p1s6:insert-tag-separator-validated-after-delete\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"insert.ts:298 clears the index before insert.ts:323 calls addVectors. validateDocumentMetadata at insert.ts:162-208 has no separator check. With customSchema from insert.ts:80, vendored dist/index.mjs:437-441 runs validateMetadata before createIndex, and dist line 81 throws on a TAG value containing the separator.\"},\n{\"id\":\"p1s6:read-document-id-inherited-lookup\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"insert.ts:111 reads the ID with a plain property lookup, and batchIds at insert.ts:266 passes raw documents, not withOwnMetadata output. An inherited constructor value reaches the describe() message at insert.ts:155 as undefined (function) instead of missing.\"},\n{\"id\":\"p1s6:per-batch-connection-and-index-reads\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"insert.ts:291 opens a client, insert.ts:296 and insert.ts:308 both call readInfo on a clearing batch, and insert.ts:341 closes the client. The reads and connection setup repeat per batch as stated.\"},\n{\"id\":\"p1s6:seen-ids-recorded-before-write\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"insert.ts:149 adds IDs to state.seenIds before embedding at insert.ts:270 and writing at insert.ts:323, so a failed batch keeps its IDs. Whether the host calls insertBatch again after a rejection is not settled from source. UNCERTAIN.\"},\n{\"id\":\"p2s6:id-field-inherited-lookup\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"insert.ts:111 uses a plain lookup where insert.ts:172 uses hasOwn. Duplicate of p1s6:read-document-id-inherited-lookup.\"},\n{\"id\":\"p2s6:task-reference-in-comment\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"insert.ts:184 cites Task 1a/1c in a code comment, and no document in this workspace resolves that reference.\"},\n{\"id\":\"p2s6:connection-per-batch\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"insert.ts:291 and insert.ts:341 open and close a client per batch, and ValkeyVectorStore.node.ts:142 passes openClient into defaultInsertDeps. Duplicate of t6:connection-per-insert-batch.\"},\n{\"id\":\"p2s6:redundant-ft-info-after-clear\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"insert.ts:296 and insert.ts:308 both call readInfo in one clearing batch. clearIndex.ts:120 drops the index before the second read, so check() falls back to declaredFields as stated.\"},\n{\"id\":\"p2s6:clear-fallback-deletes-by-configured-prefix\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"insert.ts:220 uses the configured prefix when no index exists, and clearIndex.ts deletes every key under each prefix before dropping the index. descriptions.ts:156 warns about this, so the risk is documented but reachable.\"},\n{\"id\":\"p2s6:numeric-string-rejected\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"insert.ts:174 rejects any non-number NUMERIC value, so the string 2024 fails. requirements.md is not in this workspace, and whether n8n passes strings cannot be settled from source. UNCERTAIN.\"},\n{\"id\":\"t7:json-search-returns-embedding\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"jsonSearch.ts:33-37 returns the whole document, and parseJsonSearchResults reads only content and metadata, so each embedding is transferred and discarded. Reply size on a live server was not probed, so the cost is UNCERTAIN. Duplicate of p1s7:json-search-returns-whole-document.\"},\n{\"id\":\"p1s7:json-search-returns-whole-document\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"jsonSearch.ts:33 and jsonSearch.ts:37 request the whole document, and jsonWrite.ts:42 stores the vector inside it, so each hit carries its full embedding.\"},\n{\"id\":\"p1s7:nan-score-keeps-server-order\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"jsonSearch.ts:88 maps a non-numeric score to NaN, and the jsonSearch.ts:102 comparator returns NaN || index difference, so the order for that pair falls back to input index. test/jsonSearch.test.ts has no NaN case.\"},\n{\"id\":\"p1s7:live-check-claim-unverified\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"jsonSearch.ts:28-31 says both server versions were checked live. test/jsonSearch.test.ts:42 repeats the claim above a mocked reply, so no test here shows server behavior. Whether test/integration covers it was not checked. UNCERTAIN.\"},\n{\"id\":\"p2s7:score-coercion-nan-sort\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"jsonSearch.ts:62 skips only undefined scores. Number of an empty string is 0, and non-numeric text becomes NaN at jsonSearch.ts:88, so the sort at jsonSearch.ts:102 falls back to input order. Whether the server returns an empty vector_score is not settled from source. UNCERTAIN.\"},\n{\"id\":\"t7:json-replacement-can-delete-document\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"jsonWrite.ts:176-180 queues DEL before JSON.SET in one non-atomic Batch(false), executed at jsonWrite.ts:186 without a transaction. A rejected JSON.SET leaves the DEL committed. The failure needs a write error or a lost connection, which was not probed.\"},\n{\"id\":\"t7:json-index-creation-race\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"jsonWrite.ts:126 returns early when the index exists, without comparing fields. insert.ts:307-318 checks compatibility before addVectors, and insert.ts:327 retries only when createJsonIndex throws, so writes to a concurrently created index are not checked. The requirement wording is not in this workspace. UNCERTAIN.\"}\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 12,
+  "output_tokens": 19202,
+  "cost_usd": 0.022460975,
+  "duration_ms": 83539
+}

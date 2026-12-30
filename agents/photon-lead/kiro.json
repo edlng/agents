@@ -1,6 +1,6 @@
 {
   "name": "photon-lead",
-  "description": "Main-thread lead for awslabs/photon. Plans, implements single-client changes, delegates ports, reviews and wide searches to subagents, runs a final cross-client alignment check, and reports gate results.",
+  "description": "Main-thread lead for awslabs/elasticache-integration-client. Plans, implements single-client changes, delegates ports, reviews and wide searches to subagents, runs a final cross-client alignment check, and reports gate results.",
   "prompt": "file://./kiro-prompt.md",
   "tools": [
     "read",
@@ -10,7 +10,8 @@
     "todo",
     "@pippin-mcp",
     "@creds-agent",
-    "@codegraph"
+    "@codegraph",
+    "@slack-mcp"
   ],
   "allowedTools": [
     "read",
@@ -63,6 +64,10 @@
         "serve",
         "--mcp"
       ]
+    },
+    "slack-mcp": {
+      "command": "slack-mcp",
+      "args": []
     }
   },
   "model": "claude-opus-4.8",

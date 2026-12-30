@@ -1,0 +1,35 @@
+{
+  "id": "20261223T151228.196Z-88714f8",
+  "timestamp": "2026-12-23T15:12:28.196267Z",
+  "revision": "88714f8",
+  "budget_usd": 3,
+  "totals": {
+    "cases": 1,
+    "passed": 1,
+    "failed": 0,
+    "agent_failures": 0,
+    "infrastructure_errors": 0,
+    "grader_errors": 0,
+    "input_tokens": 38,
+    "output_tokens": 13883,
+    "total_tokens": 13921,
+    "cost_usd": 1.0679386,
+    "duration_ms": 181385
+  },
+  "cases": [
+    {
+      "agent": "validator",
+      "case_id": "vtest-a",
+      "provider_models": [
+        "claude-opus-5-5"
+      ],
+      "status": "pass",
+      "passed": true,
+      "input_tokens": 38,
+      "output_tokens": 13883,
+      "cost_usd": 1.0679386,
+      "duration_ms": 181385,
+      "detail_path": "cases/validator--vtest-a.json"
+    }
+  ]
+}

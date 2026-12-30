@@ -1,6 +1,6 @@
 ---
 name: review-pr
-description: "Reviews a pull request against its description and the existing codebase. Parallel reviewers per discipline, findings merged and checked by a skeptic validator pass. Output is local only: printed in chat, rendered as a temporary self-contained HTML report, and saved as a findings JSON file. Nothing is posted to GitHub. Use when asked to review someone else's PR by URL or owner/repo#number."
+description: "Reviews a pull request against its description and the existing codebase. Parallel reviewers per discipline plus a second reviewer from another model family, findings merged and checked by a skeptic validator pass. Output is local only: printed in chat, rendered as a temporary self-contained HTML report, and saved as a findings JSON file. Nothing is posted to GitHub. Use when asked to review someone else's PR by URL or owner/repo#number."
 ---
 
 # Review PR (senior-dev grade)
@@ -21,8 +21,10 @@ All phases share files in `/tmp/agent-runs/<RUNID>/`, where `RUNID` is `<owner>-
 - `metadata.json`: PR title, body, branches, author, file list, additions and deletions
 - `requirements.md`: Requirements Document (from the PR description)
 - `codebase_context.md`: patterns and conventions of the touched files
-- `photon_client_consistency.json`: evidence-backed comparisons with other clients, written only for `awslabs/photon`
-- `findings_v<n>.json`: findings, versioned per validator pass
+- `photon_client_consistency.json`: evidence-backed comparisons with other clients, written only for `awslabs/elasticache-integration-client`
+- `findings_v1_main.json`: findings from the discipline reviewers
+- `second/`: workspace for the second reviewer, and `second_findings.json`, its reply
+- `findings_v<n>.json`: findings, versioned per validator pass. `findings_v1.json` merges `findings_v1_main.json` with `second_findings.json`
 
 ---
 
@@ -44,13 +46,13 @@ Jira lookup is disabled for now. Do not search for or fetch a Jira ticket. Use t
 ### 1d. Build Codebase Context
 Follow `../_shared/codebase-context-checklist.md`. For each touched file, fetch its current state from the PR's head ref with `gh api repos/<owner>/<repo>/contents/<path>?ref=<head_ref> --jq .content | base64 -d`. For bulk reads, use `gh pr checkout <number> --detach` in a temp worktree. Do not modify the user's working tree. Write to `codebase_context.md`.
 
-### 1e. Build Photon Cross-Client Context (only `awslabs/photon`)
-Normalize `<owner/repo>` to lowercase. Run this phase only when it equals `awslabs/photon`. Skip it for every downstream repository.
+### 1e. Build Photon Cross-Client Context (only `awslabs/elasticache-integration-client`)
+Normalize `<owner/repo>` to lowercase. Run this phase only when it equals `awslabs/elasticache-integration-client` or its former name `awslabs/photon`, which GitHub still redirects. Skip it for every downstream repository.
 
 Identify the changed client and each externally observable behavior affected by the diff. For every behavior:
 
-1. Resolve the current `main` commit with `gh api repos/awslabs/photon/commits/main --jq .sha`. Inspect other client implementations on that commit with `gh api`. Record an exact source snippet, path, line or line range, observed behavior, and an immutable link of the form `https://github.com/awslabs/photon/blob/<main_sha>/<path>#L<start>-L<end>`.
-2. List open PR metadata with `gh pr list --repo awslabs/photon --state open --json number,title,body,headRefName`. Shortlist only PRs whose stated purpose plausibly concerns the same behavior. For each plausible candidate, use `gh pr view <number> --repo awslabs/photon --json files,headRefOid` to check its changed paths. Fetch its diff only when the purpose and changed paths establish relevance. Do not inspect unrelated PR diffs, and do not treat a shared keyword alone as relevance.
+1. Resolve the current `main` commit with `gh api repos/awslabs/elasticache-integration-client/commits/main --jq .sha`. Inspect other client implementations on that commit with `gh api`. Record an exact source snippet, path, line or line range, observed behavior, and an immutable link of the form `https://github.com/awslabs/elasticache-integration-client/blob/<main_sha>/<path>#L<start>-L<end>`.
+2. List open PR metadata with `gh pr list --repo awslabs/elasticache-integration-client --state open --json number,title,body,headRefName`. Shortlist only PRs whose stated purpose plausibly concerns the same behavior. For each plausible candidate, use `gh pr view <number> --repo awslabs/elasticache-integration-client --json files,headRefOid` to check its changed paths. Fetch its diff only when the purpose and changed paths establish relevance. Do not inspect unrelated PR diffs, and do not treat a shared keyword alone as relevance.
 3. Record one verdict per compared client and behavior: `ALIGNS`, `DIVERGES`, `MIXED`, or `INSUFFICIENT_EVIDENCE`.
 4. Include a stable evidence ID, compared client, behavior or contract, source type (`main` or relevant PR), commit SHA or PR number and head SHA, path and lines, exact source snippet, immutable GitHub URL, observed behavior, verdict, and reasoning.
 5. When the changed client is not Python, compare each name the diff adds or changes for a shared behavior with Python's name for the same behavior: log message text, option names, test names, and README terms. Python is the reference client. A name may differ only where the language's naming style requires it, such as camelCase or a check named for the bodies it declines instead of the ones it accepts. Record an unexplained mismatch as `DIVERGES` with both names in the reasoning.
@@ -65,25 +67,41 @@ Absence of an implementation is not divergence unless the shared contract requir
 - `<= 500`: spawn ONE `code-reviewer` agent, all lenses in one pass.
 - `> 500`: spawn 4 agents in parallel, one per lens (see below). Each reads the same run-directory files. Use this tier only when a single agent would lose the thread across 500+ lines.
 
-**Photon context for both size paths:** For an `awslabs/photon` review, every agent that emits findings also reads `photon_client_consistency.json`. After each finding's normal evidence and reasoning, append a `client_consistency` object with `verdict`, `reasoning`, and the exact comparison-record evidence IDs. Cross-client behavior is supporting context and does not prove the underlying finding. Use `INSUFFICIENT_EVIDENCE` when the records do not establish alignment or divergence.
+**Photon context for both size paths:** For an `awslabs/elasticache-integration-client` review, every agent that emits findings also reads `photon_client_consistency.json`. After each finding's normal evidence and reasoning, append a `client_consistency` object with `verdict`, `reasoning`, and the exact comparison-record evidence IDs. Cross-client behavior is supporting context and does not prove the underlying finding. Use `INSUFFICIENT_EVIDENCE` when the records do not establish alignment or divergence.
 
-**Blast radius for both size paths:** When the diff changes a shared contract (for `awslabs/photon`: `shared/`, RESP or wire encoding, auth, or the connection, session, or config-refresh lifecycle; elsewhere: a public API, serialized format, or schema), the agent that reviews correctness (the single agent, or Agent B) also follows steps 1-4 of the `blast-radius` skill against the PR head. Breakage it confirms goes into the findings JSON as normal findings. It writes `blast_radius.md` with the one fact the change is safe because of and the evidence level it reached (1 to 3; this review runs no code), plus the risks it checked and cleared. Skip steps 5 and 6. Skip the whole check when no shared contract changed.
+**Blast radius for both size paths:** When the diff changes a shared contract (for `awslabs/elasticache-integration-client`: `shared/`, RESP or wire encoding, auth, or the connection, session, or config-refresh lifecycle; elsewhere: a public API, serialized format, or schema), the agent that reviews correctness (the single agent, or Agent B) also follows steps 1-4 of the `blast-radius` skill against the PR head. Breakage it confirms goes into the findings JSON as normal findings. It writes `blast_radius.md` with the one fact the change is safe because of and the evidence level it reached (1 to 3; this review runs no code), plus the risks it checked and cleared. Skip steps 5 and 6. Skip the whole check when no shared contract changed.
 
 **Retry and shared state for both size paths:** When the diff changes retry, reconnect, restart, or refresh logic, or state that more than one actor writes, the correctness reviewer also applies the `principle-make-operations-idempotent` and `principle-separate-before-serializing-shared-state` skills and reports violations as normal findings. When the PR claims a performance change, it checks the claimed numbers against the `benchmark-checklist` skill and reports missing run counts, spread, or limiter as a finding.
 
 **Prompt for the single-agent path (`<= 500`):**
 > Read `/tmp/agent-runs/<RUNID>/diff.patch`, `requirements.md`, `codebase_context.md`, and `photon_client_consistency.json` when present. If you need a file beyond the codebase context, use `gh api repos/<owner>/<repo>/contents/<path>?ref=<head_ref> --jq .content | base64 -d`. Do not invent file contents.
 >
-> Use the `code-review-excellence` skill as your reasoning frame. Apply the four lenses in `../_shared/review-findings-schema.md` in order: Codebase Alignment first (primary lens), then Correctness & Security, then Requirements, then Testability. Only flag codebase-alignment issues that conflict with patterns visible in `codebase_context.md`. Write the findings JSON to `findings_v1.json`.
+> Use the `code-review-excellence` skill as your reasoning frame. Apply the four lenses in `../_shared/review-findings-schema.md` in order: Codebase Alignment first (primary lens), then Correctness & Security, then Requirements, then Testability. Only flag codebase-alignment issues that conflict with patterns visible in `codebase_context.md`. Write the findings JSON to `findings_v1_main.json`.
 
 **For `> 500` line diffs, spawn 4 parallel agents:**
 
-- **Agent A, `code-reviewer`, Codebase Alignment & Software Principles (primary):** Does the code fit this codebase? Flag reimplemented utilities, naming/casing/error-handling deviations, layering violations, premature abstraction, duplication of adjacent code, and violations of SOLID/DRY/YAGNI where the codebase visibly follows them. Only flag what conflicts with patterns visible in `codebase_context.md`, not general preferences.
+- **Agent A, `code-reviewer`, Codebase Alignment & Software Principles (primary):** Does the code fit this codebase? Flag reimplemented utilities, naming/casing/error-handling deviations, layering violations, premature abstraction, duplication of adjacent code, and violations of SOLID/DRY/YAGNI where the codebase visibly follows them. Compare each name, constant, accepted value, error class, and the place a type has in the error hierarchy with the same item in the other clients. A difference with no language-style reason is a finding. Only flag what conflicts with patterns visible in `codebase_context.md`, not general preferences.
 - **Agent B, `code-reviewer`, Correctness & Requirements:** Logic bugs, off-by-ones, race conditions, unhandled errors, broken invariants, boundary and edge cases. Also check whether the implementation satisfies every acceptance criterion in `requirements.md`. Quote each criterion and mark MET or MISSING. Skip requirements if `requirements.md` is absent.
 - **Agent C, `code-reviewer`, Security:** CWE-anchored threat model covering injection, broken access control, secrets and credential logging, crypto misuse, SSRF, path traversal, unsafe deserialization, and trust-boundary violations. Receives `diff.patch` and `codebase_context.md` only, not requirements.
-- **Agent D, `tester`, Testability:** New behavior without tests, untested error paths, tests that do not assert behavior, mocks hiding real bugs, flaky patterns, missing edge cases. Only flag code that is new in this diff.
+- **Agent D, `tester`, Testability:** New behavior without tests, untested error paths, tests that do not assert behavior, mocks hiding real bugs, flaky patterns, missing edge cases. Also flag randomness with no fixed seed, tests of compiler-generated code, assertions on a buffer's capacity or a prefix instead of the full output, and paths or limits that no test input reaches. Name the exact input to add and the result it must assert. Only flag code that is new in this diff.
 
-After all 4 agents complete, merge their JSON arrays, deduplicate findings on the same file and line (keep the highest severity: important, then nit, then pre-existing), and write to `findings_v1.json`.
+After all 4 agents complete, merge their JSON arrays, deduplicate findings on the same file and line (keep the highest severity: important, then nit, then pre-existing), and write to `findings_v1_main.json`.
+
+### Second reviewer
+
+Run a second reviewer from another model family next to the discipline reviewers. It reads the whole diff once, with all lenses. On the recorded eval the two families found different issues, so the second reviewer adds findings the first set misses. Start it at the same time as the discipline reviewers.
+
+1. Build the workspace. Clone the repository without checking out files, fetch the PR head, and check it out detached: `gh repo clone <owner>/<repo> /tmp/agent-runs/<RUNID>/second -- --filter=blob:none --no-checkout`, then `git -C /tmp/agent-runs/<RUNID>/second fetch origin pull/<number>/head`, then `git -C /tmp/agent-runs/<RUNID>/second checkout --detach FETCH_HEAD`. Create `second/REVIEW/` and copy `diff.patch`, `requirements.md`, `codebase_context.md`, `../_shared/review-findings-schema.md`, and, for `awslabs/elasticache-integration-client`, `photon_client_consistency.json` into it.
+2. Run it with the prompt below on standard input: `node ../_shared/second-review.mjs /tmp/agent-runs/<RUNID>/second /tmp/agent-runs/<RUNID>/second_findings.json`. The script runs Codex read-only on the Terra model, which has no network, so the prompt tells it not to probe. It exits 1 when Codex is missing, fails, or does not reply with a JSON array.
+3. Merge. Run `node ../_shared/merge-findings.mjs /tmp/agent-runs/<RUNID>/findings_v1.json main=/tmp/agent-runs/<RUNID>/findings_v1_main.json second=/tmp/agent-runs/<RUNID>/second_findings.json`. The script merges findings that cite the same file, overlap in lines, and describe the same problem, and records the dropped ids in `also_found_by`.
+4. If the script exits 1, copy `findings_v1_main.json` to `findings_v1.json`, continue, and say in the Summary that the second reviewer did not run.
+
+**Prompt for the second reviewer:**
+> Review the pull request in this workspace. Read `REVIEW/diff.patch`, `REVIEW/requirements.md`, and `REVIEW/codebase_context.md`, plus `REVIEW/photon_client_consistency.json` when present. Read any other file in the workspace when a finding needs it. Cite lines as they appear in the workspace files.
+>
+> Apply every lens and file every suspicious pattern you can quote evidence for. A validator checks your findings afterwards, so grade a small issue as a nit instead of leaving it out. Lenses: design fit with the existing code, correctness and security (trace concrete inputs, failure paths, races, leaks), requirements, tests that fail when the behavior breaks, docs and messages that contradict the code (treat each checkable statement as a claim to verify), CI and packaging, repeated work, and dead code or duplication. Leave out formatting and naming preferences that no codebase pattern supports. `important` means the defect happens in normal use with realistic inputs. Anything else is a `nit`.
+>
+> No network, Docker, or package installs are available, so do not use probes. Mark a claim `uncertain` when it needs a runtime fact. Do not modify files. Your whole reply must be one JSON array of findings in the schema in `REVIEW/review-findings-schema.md`, with no other text. Each finding needs id, lens, file, line_range, severity, claim, evidence, and suggested_fix as strings.
 
 ---
 
@@ -93,7 +111,9 @@ Spawn ONE `validator` agent. Pass it the path to `findings_v1.json` and do not h
 
 Follow the self-challenge rubric in `../_shared/validator-skeptic-pass.md`. The validator reads only the findings list and `codebase_context.md` to verify claims. It does not re-read the full diff. Write the validated findings to `findings_v2.json`.
 
-For `awslabs/photon`, the validator also reads `photon_client_consistency.json`. It verifies that every client-consistency statement follows from its cited path, lines, and source snippet; that cited open PRs concern the same behavior; that links use the recorded immutable commit SHA; and that one client's behavior is not generalized to all clients. It replaces an unsupported consistency conclusion with `INSUFFICIENT_EVIDENCE`. The normal reject and downgrade rules apply to the underlying finding independently.
+Findings with a `second:` id come from the second reviewer. Its severity labels run high: on the recorded eval, a large-model judge confirmed 3 of the 11 findings it marked important, and called 4 of 15 invalid. The validator sets severity for these findings itself and gives `important` only when the defect happens in normal use with realistic inputs. A finding whose `also_found_by` lists the other reviewer was found twice, which supports it but does not replace the checks above.
+
+For `awslabs/elasticache-integration-client`, the validator also reads `photon_client_consistency.json`. It verifies that every client-consistency statement follows from its cited path, lines, and source snippet; that cited open PRs concern the same behavior; that links use the recorded immutable commit SHA; and that one client's behavior is not generalized to all clients. It replaces an unsupported consistency conclusion with `INSUFFICIENT_EVIDENCE`. The normal reject and downgrade rules apply to the underlying finding independently.
 
 When `blast_radius.md` exists, the validator also checks that its cited lines support the safety fact and lowers the stated evidence level when they don't.
 
@@ -147,6 +167,8 @@ For each important finding:
 
 For non-Photon repositories, omit the Photon consistency and client evidence lines. For Photon findings, state the normal evidence and reasoning before the consistency verdict. Do not use another client's behavior as the sole proof of a finding. If there are no accepted findings, say so explicitly and still summarize the PR and residual test risk.
 
+Add `(second reviewer only)` after the claim of any finding whose id starts with `second:` and has no `also_found_by`, so the reader can see which findings only the second family produced.
+
 Choose the action consistently:
 - Any `important` finding: `Request changes`
 - Otherwise: `Approve`. List the nits and pre-existing items in the report.
@@ -167,7 +189,7 @@ Lay the page out in this order:
 5. **Requirements and tests.** A checklist grid with one row per acceptance criterion from `requirements.md`: a check or cross icon for MET or MISSING, the criterion in at most ten words, and a test-coverage icon (covered, partial, none). Put residual risk in one sentence under the grid.
 6. **Photon client matrix** when `photon_client_consistency.json` exists. Rows are behaviors, columns are clients, and each cell is a colored verdict badge (green `ALIGNS`, red `DIVERGES`, amber `MIXED`, gray `INSUFFICIENT_EVIDENCE`). Clicking a cell's `<details>` shows the source type, reasoning, exact source snippet, and immutable `main` or relevant-PR link. A link without path-and-line evidence is not sufficient.
 7. **Blast radius** when `blast_radius.md` exists: the safety fact as one sentence and the evidence level as a 1-to-3 meter. Cleared risks go in a closed `<details>`.
-8. **Methodology and sources** in one closed `<details>` at the bottom.
+8. **Methodology and sources** in one closed `<details>` at the bottom. State which reviewers ran, including whether the second reviewer ran, and how many findings only it produced.
 
 Condense each finding for the page. Do not paste the findings JSON fields verbatim. The JSON and the chat report keep the full text.
 - Claim: one sentence, at most 25 words.
@@ -210,6 +232,7 @@ Write the findings file next to the HTML report, with the same basename: `/tmp/p
 `findings` holds the final accepted findings: `REJECTED` dropped, post-downgrade severity, using the schema in `../_shared/review-findings-schema.md` (`file`, `line_range`, `severity`, `claim`, `evidence`, `suggested_fix`, and `client_consistency` when present). Take `head_sha` from `headRefOid` in `metadata.json`. Verify the file parses with `python3 -m json.tool <file>` (or `jq empty <file>`). `write-pr-comments` reads this file.
 
 ### 4d. Failure behavior
+- Second reviewer failure: continue with the discipline reviewers' findings and say so in the Summary.
 - Photon evidence fetch failure: continue the review and use `INSUFFICIENT_EVIDENCE`.
 - Relevant PR read failure: identify that PR and state that its behavior could not be verified.
 - Browser launch failure: keep the generated HTML file and report its path.

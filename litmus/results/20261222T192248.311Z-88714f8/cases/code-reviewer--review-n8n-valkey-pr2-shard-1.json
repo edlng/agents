@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-n8n-valkey-pr2-shard-1",
+  "model": "sonnet",
+  "provider_models": [
+    "claude-sonnet-5"
+  ],
+  "provider_request_model": "claude-sonnet-5",
+  "provider_response_id": "99e4ddcf-fd36-44a5-8f72-198a274fa567",
+  "provider_session_id": "35f7110b-72f5-470d-93c5-e6dfa29d14fb",
+  "provider_model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 95617,
+      "cacheCreationInputTokens": 95617,
+      "cacheReadInputTokens": 617660,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.45795050000000004,
+      "inputTokens": 18,
+      "maxOutputTokens": 64000,
+      "outputTokens": 9534,
+      "provider": "bedrock",
+      "thinkingTokens": 5362,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "My task requires the reply itself to be the JSON array (per review-findings-schema.md), not a tool call. Here it is:\n\n[{\"id\": \"pkg-files-excludes-vendor-dep\", \"lens\": \"repo_tooling\", \"file\": \"package.json\", \"line_range\": \"34-36,68-70\", \"severity\": \"important\", \"claim\": \"The published npm package cannot install, because \\\"files\\\" ships only \\\"dist\\\" while a runtime dependency points at a vendor/ file that is excluded from the published tarball.\", \"evidence\": \"\\\"files\\\": [\\n    \\\"dist\\\"\\n  ],\\n ... \\\"dependencies\\\": {\\n    \\\"@langchain/valkey\\\": \\\"file:vendor/langchain-valkey-0.0.1.tgz\\\",\", \"suggested_fix\": \"Add \\\"vendor\\\" to the \\\"files\\\" array (or inline/bundle @langchain/valkey into dist at build/prepublish time) so the file: dependency resolves after `npm install n8n-nodes-valkey-vector-store`, as README.md's Installation section (\\\"In n8n, go to Settings \u003e Community Nodes \u003e Install and enter n8n-nodes-valkey-vector-store\\\") requires.\"},\n{\"id\": \"eslint-comment-references-missing-openspec-doc\", \"lens\": \"cleanup\", \"file\": \"eslint.config.mjs\", \"line_range\": \"10-13\", \"severity\": \"nit\", \"claim\": \"A code comment cites an OpenSpec proposal document as the rationale for disabling a lint rule, but that document is gitignored and not present in the repository.\", \"evidence\": \"// Glide ships a native binary per platform, so it cannot be bundled into\\n\\t\\t\\t// dist. The package is self-hosted only (see the OpenSpec change\\n\\t\\t\\t// add-valkey-vector-store-node, proposal \\\"Dependencies\\\").\\n ... .gitignore: \\\"# OpenSpec working files\\\\nopenspec/*\\\"\", \"suggested_fix\": \"Either commit the referenced OpenSpec proposal (or the relevant excerpt) so the rationale is verifiable, or inline the rationale directly in the comment instead of pointing at a file nobody else can read.\"},\n{\"id\": \"gitignore-unrelated-agent-tooling-entries\", \"lens\": \"design_fit\", \"file\": \".gitignore\", \"line_range\": \"637-648\", \"severity\": \"nit\", \"claim\": \"The .gitignore adds entries for local AI-agent tooling (.claude/, .kiro/, .agents, openspec working files, ts-review output) that are unrelated to the Valkey Vector Store node feature this PR implements.\", \"evidence\": \"+# Local agent tooling\\n+.claude/\\n+.kiro/\\n+.agents\\n+\\n+# OpenSpec working files\\n+openspec/*\\n+\\n+# ts-review output (see .claude/skills/ts-review)\\n+**/review/*.review.md\\n+*.repro.ts\\n+**/review/*.md\", \"suggested_fix\": \"Move these contributor-tooling ignore entries to a separate commit/PR, or note in the PR description why they ship alongside the feature.\"},\n{\"id\": \"changelog-missing-trailing-newline\", \"lens\": \"docs\", \"file\": \"CHANGELOG.md\", \"line_range\": \"10-10\", \"severity\": \"nit\", \"claim\": \"CHANGELOG.md has no trailing newline at end of file.\", \"evidence\": \"\\\\ No newline at end of file\", \"suggested_fix\": \"Add a trailing newline so the file ends cleanly, matching the other new files in this diff.\"},\n{\"id\": \"semgrep-secret-rule-excluded-without-rationale\", \"lens\": \"correctness_security\", \"file\": \".github/workflows/security.yml\", \"line_range\": \"532-533\", \"severity\": \"nit\", \"claim\": \"The Semgrep job excludes the private-key secret-detection rule with no comment explaining why, which could mask a genuine leaked key if one is ever committed.\", \"evidence\": \"run: semgrep scan --config auto --error --exclude-rule generic.secrets.security.detected-private-key.detected-private-key\", \"suggested_fix\": \"Add a comment stating what triggers the false positive (for example, a test fixture TLS certificate) so the exclusion's scope and justification are reviewable, or scope the exclusion to the specific test-fixture path instead of disabling it repo-wide.\"}]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 1 --min-recall 0.5 --max-schema-errors 0"
+      },
+      "passed": false,
+      "reason": "workspace command failed: exit status 1: recall 2/10 (20%)  findings 5  extras 3  schema errors 0\nfound:  36 42\nmissed: 8 27 28 29 30 31 32 33"
+    }
+  ],
+  "status": "agent_failure",
+  "passed": false,
+  "input_tokens": 18,
+  "output_tokens": 9534,
+  "cost_usd": 0.45795050000000004,
+  "duration_ms": 118041
+}

@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-elasticache-pr103",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "e6ab03ee-25ff-4f1b-9cbb-742581372f6f",
+  "provider_session_id": "d55aef9a-0db5-49c5-ae92-9712d9a640c2",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 135491,
+      "cacheCreationInputTokens": 135491,
+      "cacheReadInputTokens": 1844980,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.214793655,
+      "inputTokens": 40,
+      "maxOutputTokens": 128000,
+      "outputTokens": 47714,
+      "provider": "bedrock",
+      "thinkingTokens": 39327,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "[\n  {\n    \"id\": \"reauth-retry-capped-never-stops\",\n    \"lens\": \"efficiency\",\n    \"file\": \"node/src/session.ts\",\n    \"line_range\": \"600-602, 705-707\",\n    \"severity\": \"nit\",\n    \"claim\": \"After repeated re-AUTH rejections the retry delay is capped at maxDelayMs (3,200 ms by default) and the Refresher never gives up, so a permanently rejected credential retries about every 3.2 s for the life of the connection and calls refreshAuth on each attempt.\",\n    \"evidence\": \"`failureDelayMs: (failures) =\u003e this.delayFor(failures),` and `const capped = Math.min(this.reconnectPolicy.maxDelayMs, exponential);`\",\n    \"suggested_fix\": \"After a few consecutive failures, delay the next re-AUTH by the steady authRefreshIntervalMs, or add a separate failure ceiling, so a rejected credential does not trigger a retry every few seconds.\"\n  },\n  {\n    \"id\": \"cache-serving-message-wrong-on-timeout\",\n    \"lens\": \"docs-messages\",\n    \"file\": \"node/src/refresh.ts\",\n    \"line_range\": \"127-129\",\n    \"severity\": \"nit\",\n    \"claim\": \"The failure message says the cache keeps serving for every failed background task, but a re-AUTH timeout closes the connection, after which requests fall back to origin.\",\n    \"evidence\": \"`retrying. The cache keeps serving meanwhile.` and in node/src/connection.ts: `await this.close();` followed by `throw new PhotonConnectionError(\\\"IAM AUTH timed out\\\", { cause: error });` (lines 456-458)\",\n    \"suggested_fix\": \"Remove the clause, or have the caller pass a task-specific message that describes the actual fallback behavior.\"\n  },\n  {\n    \"id\": \"warn-logged-after-stop\",\n    \"lens\": \"correctness\",\n    \"file\": \"node/src/refresh.ts\",\n    \"line_range\": \"120-135\",\n    \"severity\": \"nit\",\n    \"claim\": \"runCycle logs a warning for a failed callback without checking this.stopped. When handleDisconnect stops the refreshers while a re-AUTH is in flight, the rejected call still prints a photon-reauth warning that says the cache keeps serving.\",\n    \"evidence\": \"`if (this.consecutiveFailures === 1 || this.consecutiveFailures % 100 === 0) {` with `console.warn(message, error);`, and node/src/session.ts handleDisconnect: `reauthRefresher?.stop();`\",\n    \"suggested_fix\": \"In the catch block, return before logging when this.stopped is true, so a cycle that ends because the refresher was stopped logs nothing.\"\n  },\n  {\n    \"id\": \"console-debug-throttle-still-prints\",\n    \"lens\": \"correctness\",\n    \"file\": \"node/src/refresh.ts\",\n    \"line_range\": \"130-134\",\n    \"severity\": \"nit\",\n    \"claim\": \"The throttle assumes console.debug is hidden by default. Node's console.debug is an alias of console.log, so every failure after the first 99 still prints to stdout.\",\n    \"evidence\": \"`console.debug(message, error);` in the else branch of `if (this.consecutiveFailures === 1 || this.consecutiveFailures % 100 === 0)`\",\n    \"suggested_fix\": \"Log one warning per failure streak and drop the debug line, or gate the extra logging behind an explicit option.\"\n  },\n  {\n    \"id\": \"readme-parity-claim-false-for-java\",\n    \"lens\": \"docs-messages\",\n    \"file\": \"node/README.md\",\n    \"line_range\": \"168-170\",\n    \"severity\": \"nit\",\n    \"claim\": \"The README says the reconnect jitter applies to config and re-AUTH schedules for parity with the other clients. Java's config refresher uses its own fixed jitter and has no re-AUTH schedule, so the parity claim does not hold for Java.\",\n    \"evidence\": \"README: `to config-refresh and re-AUTH intervals for parity with the other clients;`. java/src/main/java/software/amazon/photon/session/ConfigRefresher.java:17: `* own \u0026plusmn;20% jitter; jitter is disabled via the constructor flag.` and PhotonSession.java:352: `return new ConfigRefresher(intervalSeconds, refreshOnce);`\",\n    \"suggested_fix\": \"Remove the parity clause, or state that the behavior applies to the Node and Python clients only.\"\n  },\n  {\n    \"id\": \"config-refresh-jitter-can-reject-server-interval\",\n    \"lens\": \"correctness\",\n    \"file\": \"node/src/session.ts\",\n    \"line_range\": \"591-595\",\n    \"severity\": \"nit\",\n    \"claim\": \"Config refresh now uses reconnectPolicy.jitter instead of the fixed 0.2, so a server refresh_interval that works under default jitter can make the Refresher constructor throw during connection setup. With jitter 0.5 and refresh_interval 1500000, the longest delay is 1.5e6 s times 1.5, which is 2.25e9 ms, above 2^31-1. validateInterval throws and the connection never opens.\",\n    \"evidence\": \"`{ jitter: this.reconnectPolicy.jitter, name: \\\"photon-refresher\\\" },`; node/src/refresh.ts:80: `if (maxDelayMs \u003e MAX_TIMEOUT_MS) {`; node/src/protocol.ts:306 checks only positivity: `must be positive, got ${value}`\",\n    \"suggested_fix\": \"Clamp the config refresh delay to MAX_TIMEOUT_MS as delayFor does, or validate refresh_interval against the jitter ceiling in parseRefreshInterval.\"\n  },\n  {\n    \"id\": \"refresh-auth-failure-swallowed\",\n    \"lens\": \"correctness\",\n    \"file\": \"node/src/connection.ts\",\n    \"line_range\": \"460-465\",\n    \"severity\": \"nit\",\n    \"claim\": \"A failing refreshAuth after a re-AUTH rejection is discarded by an empty catch, so an IAM or toolkit failure leaves no trace. Only the cache rejection surfaces, and the cause of the failed refresh is lost.\",\n    \"evidence\": \"`await this.authProvider.refreshAuth?.();` followed by `} catch {` and `// Preserve the cache's rejection; the next backoff attempt retries credential refresh.`\",\n    \"suggested_fix\": \"Attach the refresh error to the thrown PhotonAuthError as cause, or log it at debug level, while keeping the cache rejection as the primary error.\"\n  },\n  {\n    \"id\": \"in-flight-timer-count-assertion-weak\",\n    \"lens\": \"testability\",\n    \"file\": \"node/test/session.test.ts\",\n    \"line_range\": \"628-629\",\n    \"severity\": \"nit\",\n    \"claim\": \"The in-flight refresh test now asserts only that one timer exists. It passes if the config refresher reschedules during the in-flight callback and the re-AUTH timer is missing, so it does not check which refresher holds the timer.\",\n    \"evidence\": \"`// The config callback is still in flight; only the independent re-AUTH timer remains.` and `expect(vi.getTimerCount()).toBe(1);`\",\n    \"suggested_fix\": \"Assert that configRefresherOf(session) has no pending timer and reauthRefresherOf(session) has one, instead of counting all timers.\"\n  },\n  {\n    \"id\": \"backoff-test-name-without-backoff-assertion\",\n    \"lens\": \"testability\",\n    \"file\": \"node/test/session.test.ts\",\n    \"line_range\": \"467-477\",\n    \"severity\": \"nit\",\n    \"claim\": \"The test name says the refresher applies backoff, but the only assertion checks that the rejection propagates. No assertion covers the retry delay or the next AUTH attempt.\",\n    \"evidence\": \"`it(\\\"propagates a re-AUTH rejection so the refresher applies backoff\\\", async () =\u003e {` and `await expect(reauthenticateOnce(session)).rejects.toBe(rejection);`\",\n    \"suggested_fix\": \"Advance fake timers after the rejection and assert the next reauthenticate call happens after the failureDelayMs delay, or rename the test to match what it checks.\"\n  },\n  {\n    \"id\": \"reauth-cadence-asserts-delay-not-behavior\",\n    \"lens\": \"testability\",\n    \"file\": \"node/test/session.test.ts\",\n    \"line_range\": \"417-435\",\n    \"severity\": \"nit\",\n    \"claim\": \"The jitter test asserts that a setTimeout delay of 900000 was scheduled. It never advances time to check that re-AUTH runs on that cadence, so a refresher that never calls reauthenticate would still pass.\",\n    \"evidence\": \"`expect(delays).toContain(900_000);`\",\n    \"suggested_fix\": \"Use fake timers, advance by authRefreshIntervalMs, and assert that fakeConnector's reauthenticate mock was called once.\"\n  },\n  {\n    \"id\": \"refresher-task-name-ambiguous-and-default-duplicated\",\n    \"lens\": \"cleanup\",\n    \"file\": \"node/src/session.ts\",\n    \"line_range\": \"591-595\",\n    \"severity\": \"nit\",\n    \"claim\": \"The config refresher logs as photon-refresher, which does not say it refreshes config. The constructor default in refresh.ts repeats the same string the session passes, so the default is dead for production callers.\",\n    \"evidence\": \"`{ jitter: this.reconnectPolicy.jitter, name: \\\"photon-refresher\\\" },` and node/src/refresh.ts:59: `this.name = options.name ?? \\\"photon-refresher\\\";`\",\n    \"suggested_fix\": \"Pass a config-specific name such as config refresh from session.ts, and make name required in RefresherOptions instead of defaulting it.\"\n  },\n  {\n    \"id\": \"reauth-may-reuse-token-past-900s-expiry\",\n    \"lens\": \"correctness\",\n    \"file\": \"node/src/connection.ts\",\n    \"line_range\": \"444-447\",\n    \"severity\": \"nit\",\n    \"claim\": \"UNCERTAIN: re-AUTH calls the cached getAuth() on a jittered 15-minute base, up to 1,080 s, but the SigV4 token lifetime is 900 s. Re-AUTH does not force a fresh signature, so a cached token older than 900 s would be rejected on each cycle until refreshAuth runs. This is settled by whether the toolkit's getCredentials returns a token signed less than 900 s ago.\",\n    \"evidence\": \"node/src/auth.ts:20: `export const TOKEN_EXPIRY_SECONDS = 900;` and connection.ts:447: `const credentials = await this.authCredentials();`\",\n    \"suggested_fix\": \"Refresh the token before re-AUTH when its age nears 900 s, as the AGENTS.md safe path requires, or cap the jittered interval at the token lifetime.\"\n  }\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 1 --max-schema-errors 0"
+      },
+      "passed": true,
+      "reason": "workspace command passed: recall 0/9 (0%)  findings 12  extras 12  schema errors 0\nfound:  \nmissed: 1 2 3 4 5 6 7 8 9"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 40,
+  "output_tokens": 47714,
+  "cost_usd": 0.214793655,
+  "duration_ms": 225606
+}

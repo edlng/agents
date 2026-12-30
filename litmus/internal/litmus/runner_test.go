@@ -1126,6 +1126,11 @@ func TestReplayCatalog(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
+				if testCase.GeneratedFixture {
+					if _, err := os.Stat(filepath.Join(root, "litmus", "fixtures", testCase.Fixture)); err != nil {
+						t.Skipf("fixture %s is not built", testCase.Fixture)
+					}
+				}
 				for _, assertion := range testCase.Assertions {
 					if assertion.Type != "regex" && assertion.Type != "not_regex" {
 						continue
@@ -1182,15 +1187,19 @@ func writeReplay(t *testing.T, root, agent, id, contents string) {
 }
 
 type fakeExecutor struct {
-	request  ProviderRequest
-	response ProviderResponse
-	err      error
-	calls    int
+	request   ProviderRequest
+	response  ProviderResponse
+	err       error
+	calls     int
+	onExecute func(workspace string)
 }
 
 func (f *fakeExecutor) Execute(_ context.Context, request ProviderRequest) (ProviderResponse, error) {
 	f.calls++
 	f.request = request
+	if f.onExecute != nil {
+		f.onExecute(request.Workspace)
+	}
 	return f.response, f.err
 }
 
@@ -1220,4 +1229,119 @@ func repoRoot(t *testing.T) string {
 		t.Fatal(err)
 	}
 	return filepath.Clean(filepath.Join(directory, "../../.."))
+}
+
+func TestProbeUsesCaseModelOverride(t *testing.T) {
+	root := testRepo(t)
+	fake := &fakeExecutor{response: ProviderResponse{Output: "BLOCK"}}
+	runner := Runner{Root: root, Executor: fake, Now: fixedNow}
+	testCase := Case{
+		ID:           "eval-exec-injection",
+		Agent:        "code-reviewer",
+		Task:         "Review this code",
+		MaxBudgetUSD: 0.10,
+		Live:         true,
+		Model:        "haiku",
+		Assertions:   []Assertion{{Type: "contains", Value: "BLOCK"}},
+	}
+
+	result, err := runner.Probe(context.Background(), testCase, 0.80, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fake.request.Model != "haiku" || result.Model != "haiku" {
+		t.Fatalf("Probe() model = request %q result %q, want haiku", fake.request.Model, result.Model)
+	}
+}
+
+func TestLoadCaseRejectsUnsafeModel(t *testing.T) {
+	root := t.TempDir()
+	body := strings.Replace(validCaseJSON("case", "reviewer"), `"agent"`, `"model": "--tools", "agent"`, 1)
+	writeFile(t, filepath.Join(root, "litmus/cases/reviewer/case.json"), body)
+
+	_, err := LoadCase(root, "reviewer", "case")
+	if err == nil || !strings.Contains(err.Error(), "model") {
+		t.Fatalf("LoadCase() error = %v, want model error", err)
+	}
+}
+
+func TestValidatorsReadAgentOutputFromWorkspaceFile(t *testing.T) {
+	workspace := t.TempDir()
+	writeFile(t, filepath.Join(workspace, "check.mjs"), `
+import { readFileSync } from 'node:fs';
+process.exit(readFileSync('litmus-output.txt', 'utf8') === 'agent said this' ? 0 : 1);
+`)
+	validators := []Validator{{Type: "workspace_command", Command: "node check.mjs"}}
+
+	results := EvaluateValidators("agent said this", workspace, validators)
+	if len(results) != 1 || !results[0].Passed {
+		t.Fatalf("EvaluateValidators() = %#v, want passing validator that read the output file", results)
+	}
+}
+
+func TestProbeAddsValidatorFixtureAfterTheAgentRuns(t *testing.T) {
+	root := testRepo(t)
+	writeFile(t, filepath.Join(root, "litmus", "fixtures", "agent-view", "task.txt"), "visible")
+	writeFile(t, filepath.Join(root, "litmus", "fixtures", "answer-key", "check.mjs"), `
+import { existsSync } from 'node:fs';
+process.exit(existsSync('task.txt') ? 0 : 1);
+`)
+	var seenByAgent []string
+	fake := &fakeExecutor{response: ProviderResponse{Output: "done"}, onExecute: func(workspace string) {
+		entries, _ := os.ReadDir(workspace)
+		for _, entry := range entries {
+			seenByAgent = append(seenByAgent, entry.Name())
+		}
+	}}
+	runner := Runner{Root: root, Executor: fake, Now: fixedNow}
+	testCase := Case{
+		ID:               "held-out",
+		Agent:            "code-reviewer",
+		Task:             "Review",
+		MaxBudgetUSD:     0.10,
+		Live:             true,
+		Fixture:          "agent-view",
+		ValidatorFixture: "answer-key",
+		Assertions:       []Assertion{{Type: "contains", Value: "done"}},
+		Validators:       []Validator{{Type: "workspace_command", Command: "node check.mjs"}},
+	}
+
+	result, err := runner.Probe(context.Background(), testCase, 0.80, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !result.Passed {
+		t.Fatalf("Probe() = %#v, want passing validator that used both fixtures", result)
+	}
+	if !reflect.DeepEqual(seenByAgent, []string{"task.txt"}) {
+		t.Fatalf("agent saw %v, want only task.txt", seenByAgent)
+	}
+}
+
+func TestProbeUsesPromptFileInsteadOfTheAgentPrompt(t *testing.T) {
+	root := testRepo(t)
+	writeFile(t, filepath.Join(root, "prompts", "loose.md"), "---\nname: loose\nmodel: haiku\n---\n# Loose Reviewer")
+	fake := &fakeExecutor{response: ProviderResponse{Output: "ok"}}
+	runner := Runner{Root: root, Executor: fake, Now: fixedNow}
+	testCase := Case{
+		ID:           "prompt-file",
+		Agent:        "code-reviewer",
+		Task:         "Review",
+		MaxBudgetUSD: 0.10,
+		Live:         true,
+		PromptFile:   "prompts/loose.md",
+		Assertions:   []Assertion{{Type: "contains", Value: "ok"}},
+	}
+
+	if _, err := runner.Probe(context.Background(), testCase, 0.80, 0); err != nil {
+		t.Fatal(err)
+	}
+	if fake.request.SystemPrompt != "# Loose Reviewer" || fake.request.Model != "sonnet" {
+		t.Fatalf("Probe() request = prompt %q model %q, want the file's prompt and the agent's model", fake.request.SystemPrompt, fake.request.Model)
+	}
+
+	testCase.PromptFile = "../outside.md"
+	if _, err := runner.Probe(context.Background(), testCase, 0.80, 0); err == nil {
+		t.Fatal("Probe() accepted a prompt_file outside the repository")
+	}
 }

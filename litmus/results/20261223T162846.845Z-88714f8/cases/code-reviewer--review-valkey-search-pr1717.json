@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-valkey-search-pr1717",
+  "model": "opus",
+  "provider_models": [
+    "claude-opus-5-5"
+  ],
+  "provider_request_model": "opus",
+  "provider_response_id": "0dd0d50d-425e-410b-8b91-9bb3488cc8f0",
+  "provider_session_id": "1ffd5431-5a8b-47e9-a331-99648553faac",
+  "provider_model_usage": {
+    "claude-opus-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 92452,
+      "cacheCreationInputTokens": 92452,
+      "cacheReadInputTokens": 1765255,
+      "canonicalModel": "claude-opus-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 1.0990069999999998,
+      "inputTokens": 44,
+      "maxOutputTokens": 128000,
+      "outputTokens": 14176,
+      "provider": "bedrock",
+      "thinkingTokens": 8056,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "[\n  {\n    \"id\": \"cron-scans-every-schema-not-fifo\",\n    \"lens\": \"requirements\",\n    \"file\": \"src/schema_manager.cc\",\n    \"line_range\": \"949-956\",\n    \"severity\": \"important\",\n    \"claim\": \"The PR body says cron drains maps \\\"without visiting every schema or field\\\" by using a global FIFO of weak pointers and serving \\\"only the front schema with the whole cron batch\\\". SchemaManager::MigrateHugeMaps instead walks every schema in every db on each cron tick under db_to_index_schemas_mutex_, and no FIFO, per-schema index queue or requeue-at-front exists anywhere in the change.\",\n    \"evidence\": \"for (const auto \u0026[db_num, inner_map] : db_to_index_schemas_) {\\n    for (const auto \u0026[name, schema] : inner_map) {\\n      schema-\u003eMigrateHugeMaps(n);\",\n    \"suggested_fix\": \"Two options. Implement the design the PR body describes: a global FIFO of std::weak_ptr\u003cIndexSchema\u003e fed from the mutation paths, a per-schema queue of indexes, and one front schema served per tick that requeues at the front while work is left. Or rewrite the PR body to describe the full-scan approach the code takes.\"\n  },\n  {\n    \"id\": \"writer-task-migrates-all-tables\",\n    \"lens\": \"requirements\",\n    \"file\": \"src/index_schema.cc\",\n    \"line_range\": \"1197-1212\",\n    \"severity\": \"important\",\n    \"claim\": \"The PR body says each low-priority task \\\"migrates a single writer-side table inside the write phase\\\" and that \\\"old tables are freed one at a time\\\". MigrateWriterMaps instead migrates index_key_info_ and every attribute's maps in one write-phase hold. That holds the write phase longer than the measured ~0.15ms figure assumes, and the per-tick work grows with the number of fields.\",\n    \"evidence\": \"index_key_info_.MigrateSome(n);\\n    }\\n    for (const auto \u0026[_, attribute] : attributes_) {\",\n    \"suggested_fix\": \"Migrate one table per task: index_key_info_ or the first index whose NeedsMigration() is true. Requeue the schema while work remains. Or correct the PR description.\"\n  },\n  {\n    \"id\": \"indexbase-queued-flag-missing\",\n    \"lens\": \"requirements\",\n    \"file\": \"src/indexes/index_base.h\",\n    \"line_range\": \"118-121\",\n    \"severity\": \"important\",\n    \"claim\": \"The PR body says \\\"IndexBase also carries an atomic \\\\\\\"queued\\\\\\\" flag so writers dedupe requests\\\". IndexBase gains only the two virtuals, and the only dedupe flag is the schema-level writer_migration_scheduled_. Mutation paths make no migration requests.\",\n    \"evidence\": \"virtual bool NeedsMigration() const { return false; }\\n  virtual void MigrateSome(size_t n) {}\",\n    \"suggested_fix\": \"Add the atomic queued flag to IndexBase and enqueue from the mutation paths as the PR body describes, or remove that claim from the description.\"\n  },\n  {\n    \"id\": \"show-info-uninitialized-flag-not-fixed\",\n    \"lens\": \"requirements\",\n    \"file\": \"vmsdk/src/info.cc\",\n    \"line_range\": \"351-353\",\n    \"severity\": \"important\",\n    \"claim\": \"The PR body says the change \\\"also fixes an uninitialized flag in FT._DEBUG SHOW_INFO\\\", but at the PR head ShowParameters::metadata_ is still uninitialized. When that garbage reads true, each reply entry carries Units, Application and Cumulative fields. _maps_migrating then reads entry[5] as the Units value instead of Value, and int() of a units string makes the test flaky.\",\n    \"evidence\": \"struct ShowParameters {\\n    bool metadata_;\\n  } cmd;\",\n    \"suggested_fix\": \"Initialize the flag with `bool metadata_{false};` or `ShowParameters cmd{};`, and include vmsdk/src/info.cc in the change.\"\n  },\n  {\n    \"id\": \"test-coverage-missing-claimed-cases\",\n    \"lens\": \"testability\",\n    \"file\": \"integration/test_huge_hash_map_migration.py\",\n    \"line_range\": \"46-90\",\n    \"severity\": \"important\",\n    \"claim\": \"The PR body says test_huge_hash_map_migration \\\"covers FLAT and HNSW over HASH, FLAT over JSON, shrinking after deletes, and DEBUG RELOAD\\\". The file has one test, and it covers only FLAT over HASH. HNSW, JSON, the erase-triggered shrink path and the RDB reload path have no test, so a regression in any of them would pass.\",\n    \"evidence\": \"def test_server_cron_drains_all_maps(self):\\n...\\n                [Vector(\\\"vec\\\", DIM, type=\\\"FLAT\\\", distance=\\\"L2\\\")],\\n...\\n                type=KeyDataType.HASH,\",\n    \"suggested_fix\": \"Add parameterized cases for HNSW over HASH and FLAT over JSON. Add a shrink case that deletes most keys and then waits for huge_hash_maps_migrating to reach 0. Add a case that runs DEBUG RELOAD with migration off and then asserts the count drains after migration is turned back on.\"\n  },\n  {\n    \"id\": \"cron-work-unbounded-per-tick\",\n    \"lens\": \"efficiency\",\n    \"file\": \"src/index_schema.cc\",\n    \"line_range\": \"1162-1182\",\n    \"severity\": \"nit\",\n    \"claim\": \"The cron batch n is applied once per table per schema per tick, and each schema with pending work queues its own write-phase task. With K schemas, one tick moves up to n times (tables times K) entries and blocks searches on K schemas. The batch is never split across schemas, which breaks the \\\"whole cron batch\\\" budget the PR body claims.\",\n    \"evidence\": \"db_key_info.MigrateSome(n);\\n...\\n  bool scheduled = mutations_thread_pool_-\u003eSchedule(\\n      [weak_index_schema = GetWeakPtr(), n]() {\",\n    \"suggested_fix\": \"Give the tick one budget and spend it on one schema or table, decrementing it the way PerformBackfill tracks remaining_count, so the cost per tick does not depend on the number of schemas.\"\n  },\n  {\n    \"id\": \"unguarded-migratesome-lock-contention\",\n    \"lens\": \"efficiency\",\n    \"file\": \"src/index_schema.cc\",\n    \"line_range\": \"1200-1203\",\n    \"severity\": \"nit\",\n    \"claim\": \"MigrateWriterMaps takes mutated_records_mutex_ and calls index_key_info_.MigrateSome(n) even when index_key_info_ has no background. Every task then contends with each writer's records lock. VectorFlat::MigrateSome likewise takes key_to_metadata_mutex_ and index_lock without checking NeedsMigration(). The other call sites in the same change guard with NeedsMigration().\",\n    \"evidence\": \"absl::MutexLock records_lock(\u0026mutated_records_mutex_);\\n      index_key_info_.MigrateSome(n);\",\n    \"suggested_fix\": \"Wrap the call in `if (index_key_info_.NeedsMigration())`. In VectorFlat::MigrateSome, call VectorBase::MigrateSome and algo_-\u003eMigrateSome only when their own NeedsMigration() is true.\"\n  }\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 1 --max-schema-errors 0"
+      },
+      "passed": false,
+      "reason": "workspace command failed: exit status 1: recall 0/3 (0%)  findings 7  extras 7  schema errors 1\nfound:  \nmissed: 1 2 3\nimportant: 0/2  missed: 1 3\nschema: show-info-uninitialized-flag-not-fixed: vmsdk/src/info.cc is not a file in the PR"
+    }
+  ],
+  "status": "agent_failure",
+  "passed": false,
+  "input_tokens": 44,
+  "output_tokens": 14176,
+  "cost_usd": 1.0990069999999998,
+  "duration_ms": 177861
+}

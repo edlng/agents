@@ -1,0 +1,91 @@
+{
+  "id": "20261223T155657.093Z-88714f8",
+  "timestamp": "2026-12-23T15:56:57.093941Z",
+  "revision": "88714f8",
+  "budget_usd": 12,
+  "totals": {
+    "cases": 5,
+    "passed": 4,
+    "failed": 1,
+    "agent_failures": 1,
+    "infrastructure_errors": 0,
+    "grader_errors": 0,
+    "input_tokens": 136,
+    "output_tokens": 165672,
+    "total_tokens": 165808,
+    "cost_usd": 0.516255905,
+    "duration_ms": 822722
+  },
+  "cases": [
+    {
+      "agent": "code-reviewer",
+      "case_id": "review-valkey-search-pr1395",
+      "provider_models": [
+        "claude-haiku-5-5"
+      ],
+      "status": "pass",
+      "passed": true,
+      "input_tokens": 18,
+      "output_tokens": 36672,
+      "cost_usd": 0.12134156,
+      "duration_ms": 173655,
+      "detail_path": "cases/code-reviewer--review-valkey-search-pr1395.json"
+    },
+    {
+      "agent": "code-reviewer",
+      "case_id": "review-valkey-search-pr1526",
+      "provider_models": [
+        "claude-haiku-5-5"
+      ],
+      "status": "pass",
+      "passed": true,
+      "input_tokens": 36,
+      "output_tokens": 33549,
+      "cost_usd": 0.130708025,
+      "duration_ms": 165039,
+      "detail_path": "cases/code-reviewer--review-valkey-search-pr1526.json"
+    },
+    {
+      "agent": "code-reviewer",
+      "case_id": "review-valkey-search-pr1656",
+      "provider_models": [
+        "claude-haiku-5-5"
+      ],
+      "status": "pass",
+      "passed": true,
+      "input_tokens": 46,
+      "output_tokens": 39752,
+      "cost_usd": 0.20333928499999998,
+      "duration_ms": 220513,
+      "detail_path": "cases/code-reviewer--review-valkey-search-pr1656.json"
+    },
+    {
+      "agent": "code-reviewer",
+      "case_id": "review-valkey-search-pr1717",
+      "provider_models": [
+        "claude-haiku-5-5"
+      ],
+      "status": "agent_failure",
+      "passed": false,
+      "input_tokens": 16,
+      "output_tokens": 27822,
+      "cost_usd": 0.02962426,
+      "duration_ms": 125944,
+      "detail_path": "cases/code-reviewer--review-valkey-search-pr1717.json"
+    },
+    {
+      "agent": "code-reviewer",
+      "case_id": "review-valkey-search-pr1746",
+      "provider_models": [
+        "claude-haiku-5-5"
+      ],
+      "status": "pass",
+      "passed": true,
+      "input_tokens": 20,
+      "output_tokens": 27877,
+      "cost_usd": 0.031242775,
+      "duration_ms": 137571,
+      "detail_path": "cases/code-reviewer--review-valkey-search-pr1746.json"
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-valkey-search-pr1746",
+  "model": "opus",
+  "provider_models": [
+    "claude-opus-5-5"
+  ],
+  "provider_request_model": "opus",
+  "provider_response_id": "b46304a1-4bac-414d-a462-53aeb14bc1dc",
+  "provider_session_id": "f97ebf2b-bd25-4e09-9532-6229c5a26796",
+  "provider_model_usage": {
+    "claude-opus-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 68439,
+      "cacheCreationInputTokens": 68439,
+      "cacheReadInputTokens": 915127,
+      "canonicalModel": "claude-opus-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.7307123999999999,
+      "inputTokens": 28,
+      "maxOutputTokens": 128000,
+      "outputTokens": 10269,
+      "provider": "bedrock",
+      "thinkingTokens": 5274,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "[\n  {\n    \"id\": \"decode-not-hardened-parsedbtag-missing\",\n    \"lens\": \"requirements\",\n    \"file\": \"src/coordinator/metadata_manager.cc\",\n    \"line_range\": \"884-911\",\n    \"severity\": \"important\",\n    \"claim\": \"The PR body says `Encode` and `Decode` now share one rule, `vmsdk::ParseDbTag`, which accepts a tag of digits only that fits in an `int32_t`. The diff adds no `ParseDbTag` and leaves `ObjName::Decode` unchanged. `Decode` still reads only the leading digits of a tag such as `{2024-x}idx`, still throws an uncaught `std::out_of_range` from `std::stoul` on a 30-digit tag (CWE-248), and still wraps `{4294967297}idx` to DB 1 (CWE-190). The PR body criterion \\\"`Decode` reads any other tag, including a tag later in the name, as part of a DB 0 name\\\" is MISSING. An id like that still terminates a fixed node, or maps it to the wrong DB, when the id arrives from a peer on the build without this PR or from an RDB that build wrote. That is the mixed-version state the PR body describes.\",\n    \"evidence\": \"while (!front_tag.empty() \u0026\u0026 std::isdigit(front_tag.front())) { ... return {static_cast\u003cuint32_t\u003e(std::stoul(db_num_str)), encoded.substr(hash_tag-\u003esize() + 2)};\",\n    \"suggested_fix\": \"Add the `ParseDbTag` helper that the PR body describes. It returns a DB number only when the whole front tag is digits and the value is at most `INT32_MAX`, using `absl::SimpleAtoi` into an `int32_t`. Use it in both `Decode` and `Encode`, and return `{0, encoded}` otherwise. Otherwise, rewrite the PR body so it describes the `StartsWithDbTag` change and no longer claims the `Decode` fixes.\"\n  },\n  {\n    \"id\": \"pr-table-contradicts-encode\",\n    \"lens\": \"docs\",\n    \"file\": \"src/coordinator/metadata_manager.cc\",\n    \"line_range\": \"913-920\",\n    \"severity\": \"nit\",\n    \"claim\": \"The PR body table says DB 0 `{2024-x}idx`, `{4294967297}idx` and the 30-digit name keep their bare ids. The \\\"Failure cases that remain\\\" section warns that a fixed node stores these names under the bare id. The code does the opposite. `StartsWithDbTag` matches any tag whose first character is a digit, so `Encode` prefixes `{0}` to all of these names. The new unit test asserts `{0}{12-x}idx`. The rollback and mixed-version guidance in the PR description is therefore wrong for these names.\",\n    \"evidence\": \"if (db_num_ == 0 \u0026\u0026 !vmsdk::StartsWithDbTag(name_)) {   /   for (std::string name : {\\\"{1}idx\\\", \\\"{0}idx\\\", \\\"{12-x}idx\\\"}) { ... EXPECT_EQ(\\\"{0}\\\" + name, encoded);\",\n    \"suggested_fix\": \"Update the PR body table and the failure-case list so they match the implemented rule, which is that a leading tag whose first character is a digit gets `{0}`. Otherwise, implement the digits-only, `int32_t` rule that the body describes.\"\n  },\n  {\n    \"id\": \"old-test-pins-partial-tag-decode\",\n    \"lens\": \"testability\",\n    \"file\": \"testing/coordinator/metadata_manager_test.cc\",\n    \"line_range\": \"2253-2255\",\n    \"severity\": \"nit\",\n    \"claim\": \"The PR body says the new unit tests failed before the fix because `Decode` read `{1abc}def` as DB 1 `def` and `{4294967297}idx` as DB 1 `idx`. The diff has no `Decode` test for either id. The existing `IndexName` test still asserts the old reading of `{1abc}def` as DB 1, so the suite pins the behavior the PR says it removes. No test covers a tag that overflows `std::stoul`.\",\n    \"evidence\": \"auto obj_name = ObjName::Decode(\\\"{1abc}def\\\");\\n  EXPECT_EQ(\\\"def\\\", obj_name.GetName());\\n  EXPECT_EQ(1, obj_name.GetDbNum());\",\n    \"suggested_fix\": \"If `Decode` is hardened, add `Decode` cases for `{1abc}def`, `{4294967297}idx` and a 30-digit tag that expect DB 0 with the full name, and update this assertion. If `Decode` is not hardened, correct the PR body's evidence section.\"\n  },\n  {\n    \"id\": \"integration-missing-30-digit-case\",\n    \"lens\": \"testability\",\n    \"file\": \"integration/test_hash_tag_index_name.py\",\n    \"line_range\": \"12\",\n    \"severity\": \"nit\",\n    \"claim\": \"The PR body says `integration/test_hash_tag_index_name.py` has 5 tests and creates a name whose tag has 30 digits. `NAMES` holds only 3 names, so the file has 4 tests: 3 parametrized cases and the restart test. The `std::stoul` overflow case that the body cites has no cluster test.\",\n    \"evidence\": \"NAMES = [\\\"{1}idx\\\", \\\"{2024-x}idx\\\", \\\"{0}idx\\\"]\",\n    \"suggested_fix\": \"Add `\\\"{\\\" + \\\"9\\\" * 30 + \\\"}idx\\\"` to `NAMES`, or correct the test count in the PR body.\"\n  },\n  {\n    \"id\": \"db-tag-rule-duplicated\",\n    \"lens\": \"design-fit\",\n    \"file\": \"vmsdk/src/utils.cc\",\n    \"line_range\": \"200-204\",\n    \"severity\": \"nit\",\n    \"claim\": \"`StartsWithDbTag` copies the condition that `ObjName::Decode` writes inline, a front tag whose first character is a digit, instead of sharing one function with `Decode`. The comment in `utils.h` says the two must agree. A later change to either copy, such as the digits-only hardening that the PR body describes, can make `Encode` and `Decode` disagree again. That disagreement is the bug this PR fixes.\",\n    \"evidence\": \"return hash_tag \u0026\u0026 hash_tag-\u003edata() == name.data() + 1 \u0026\u0026\\n         std::isdigit(static_cast\u003cunsigned char\u003e(hash_tag-\u003efront()));\",\n    \"suggested_fix\": \"Have `ObjName::Decode` call the same vmsdk helper to decide whether the front tag is a DB tag. For example, a `ParseDbTag` that returns `std::optional\u003cint32_t\u003e` could serve both `Decode` and `Encode`.\"\n  },\n  {\n    \"id\": \"decode-isdigit-signed-char\",\n    \"lens\": \"correctness\",\n    \"file\": \"src/coordinator/metadata_manager.cc\",\n    \"line_range\": \"891\",\n    \"severity\": \"pre-existing\",\n    \"claim\": \"`Decode` passes a plain `char` to `std::isdigit`. An index name that holds a UTF-8 or other high-bit byte right after `{` gives a negative value, which is undefined behavior (CWE-704). The new `StartsWithDbTag` casts to `unsigned char`, so the two checks also differ in form.\",\n    \"evidence\": \"while (!front_tag.empty() \u0026\u0026 std::isdigit(front_tag.front())) {\",\n    \"suggested_fix\": \"Use `absl::ascii_isdigit(front_tag.front())`, or cast to `unsigned char`, or reuse the shared helper.\"\n  },\n  {\n    \"id\": \"minversion-raised-in-standalone\",\n    \"lens\": \"correctness\",\n    \"file\": \"src/index_schema.cc\",\n    \"line_range\": \"2515-2519\",\n    \"severity\": \"nit\",\n    \"uncertain\": \"true\",\n    \"claim\": \"`IndexSchema::GetMinVersion` also feeds the RDB `minimum_semantic_version` when the coordinator is off (`src/schema_manager.cc:132`). In that mode no `ObjName` id is written, yet a standalone RDB with a DB 0 index named `{1}idx` now requires 1.1.0, which blocks a downgrade to 1.0 that would load it correctly. To settle it, confirm that the standalone RDB path never stores an encoded `ObjName` id.\",\n    \"evidence\": \"} else if ((unpacked-\u003ehas_db_num() \u0026\u0026 unpacked-\u003edb_num() != 0) ||\\n             vmsdk::StartsWithDbTag(unpacked-\u003ename())) {\",\n    \"suggested_fix\": \"Apply the `StartsWithDbTag` bump only when the coordinator is enabled, for example in the metadata-manager min-version callback. Otherwise, document that standalone RDBs with such names also require 1.1.0.\"\n  }\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 1 --max-schema-errors 0"
+      },
+      "passed": true,
+      "reason": "workspace command passed: recall 0/2 (0%)  findings 7  extras 7  schema errors 0\nfound:  \nmissed: 1 2\nimportant: 0/1  missed: 1"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 28,
+  "output_tokens": 10269,
+  "cost_usd": 0.7307123999999999,
+  "duration_ms": 250840
+}

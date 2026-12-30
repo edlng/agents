@@ -1,0 +1,75 @@
+[
+  {
+    "id": "filter-tag-trailing-star-prefix-match",
+    "lens": "correctness-security",
+    "file": "nodes/ValkeyVectorStore/shared/filters.ts",
+    "line_range": "127-141,178-210",
+    "severity": "important",
+    "claim": "A TAG filter value that ends in `*` matches every tag with that prefix, so a tenant filter whose value comes from an expression (README: `{{ $json.customerId }}`) and ends in `*` returns other tenants' documents. buildMetadataFilter accepts the value, and the library's escapeTagValue turns `acme*` into `{acme\\*}`, which valkey-search 1.0.3 and 1.2.x both still run as a prefix wildcard.",
+    "evidence": "filters.ts:209 `filter[name] = operator === 'is' ? values[0] : values;` (no check for `*`); vendored @langchain/valkey escapeTagValue: `return value.replace(/[,.<>{}[\\]\"':;!@#$%^&*()\\-+=~|\\\\ ]/g, \"\\\\$&\");`",
+    "suggested_fix": "In parseTagValues or the TAG branch of buildMetadataFilter, reject a value that ends in `*` with a ValkeyUserError ('invalid-filter'), because valkey-search has no literal form of a trailing `*`. `a*b` in the middle is literal and can stay. Add a unit test, and an integration test where tenant `acme*` must not return `acme` or `acmecorp` documents. Also correct README line 139 ('exact match').",
+    "probe": "docker run --rm -p 127.0.0.1:24711:6379 valkey/valkey-bundle:9.1.4 and valkey/valkey-bundle:8.1.11; HSET doc:1 tenant Acme, doc:2 acme, doc:9 acmecorp, doc:21 'acme*'; FT.SEARCH kb '@metadata_tenant:{acme\\*} => [KNN 30 @v $vec AS s]' ... DIALECT 2 -> both versions: `4 doc:1 ... Acme doc:2 ... acme doc:9 ... acmecorp doc:21 ... acme*`. On 9.1.4, `{a\\*}` returned 8 docs, all tenants starting with 'a'. `{a\\*b}` returned only `a*b`, so only a trailing `*` acts as a wildcard."
+  },
+  {
+    "id": "filter-tag-case-insensitive-tenant",
+    "lens": "correctness-security",
+    "file": "nodes/ValkeyVectorStore/shared/filters.ts",
+    "line_range": "178-210",
+    "severity": "nit",
+    "claim": "On a TAG field created without CASESENSITIVE, which is the default, a filter value matches tags of any case. Tenant `Acme` therefore also returns tenant `acme`'s documents. The filter code reads `caseSensitive` from the index but neither warns about this nor documents it, and README line 139 calls TAG an 'exact match'.",
+    "evidence": "filters.ts:91 `if (field.caseSensitive) tag.CASESENSITIVE = true;` is the only use of caseSensitive; README.md:139 `- **TAG**: exact match on strings or arrays of strings, for example `source`, `tenant`.`",
+    "suggested_fix": "Document in the README filter and tenant-isolation text that TAG matching ignores case unless the index field has CASESENSITIVE. Either create TAG fields with CASESENSITIVE from Insert, or tell users to normalize tenant IDs to one case.",
+    "probe": "valkey/valkey-bundle:9.1.4 and 8.1.11: HSET doc:1 metadata_tenant Acme, doc:2 metadata_tenant acme; FT.SEARCH kb '@metadata_tenant:{acme} => [KNN 20 @v $vec AS s]' -> `2 doc:1 metadata_tenant Acme doc:2 metadata_tenant acme` (same for `{Acme}`)."
+  },
+  {
+    "id": "filter-numeric-exponent-format-rejected-by-search-1-0",
+    "lens": "correctness-security",
+    "file": "nodes/ValkeyVectorStore/shared/filters.ts",
+    "line_range": "97-107,215-225",
+    "severity": "nit",
+    "claim": "parseNumber accepts numbers that JavaScript prints in exponent form, below 1e-6 or at least 1e21 in magnitude, such as `0.0000001`. The library writes the bound as `${min}`, so the query becomes `[1e-7 +inf]`. valkey-search 1.0.x, the 8.1.x line that CI supports, rejects that query with a parse error at search time instead of a clear filter error.",
+    "evidence": "filters.ts:98-99 `const text = typeof value === 'number' ? String(value) : String(value ?? '').trim(); const number = Number(text);`; library: filterClauses.push(`@${indexedFieldName}:[${min} +inf]`)",
+    "suggested_fix": "In parseNumber, reject finite values whose String() form contains 'e', with a ValkeyUserError that names the supported range. The other option is to format bounds in the library without exponent notation.",
+    "probe": "valkey/valkey-bundle:8.1.11: FT.SEARCH kb '@metadata_year:[1e-7 +inf] => [KNN 30 @v $vec AS s]' -> `Invalid filter expression: ... Expected space or `|` between start and end values of a numeric field. Position: 17`; `[1e+21 +inf]` gives the same error. On 9.1.4 both queries succeed."
+  },
+  {
+    "id": "filter-operator-name-prototype-lookup",
+    "lens": "correctness-security",
+    "file": "nodes/ValkeyVectorStore/shared/filters.ts",
+    "line_range": "17-24,48",
+    "severity": "nit",
+    "claim": "readOperator looks up an operator from an expression in a plain object literal. An operator such as `constructor` or `toString` therefore resolves to an Object.prototype function, and the error text shows `function Object() { [native code] }` instead of the typed name. The same file guards field names against this with hasOwn.",
+    "evidence": "filters.ts:48 `const shown = OPERATOR_NAMES[operator as TagOperator | NumericOperator] ?? operator;`",
+    "suggested_fix": "Use `hasOwn(OPERATOR_NAMES, operator) ? OPERATOR_NAMES[...] : operator`, or build OPERATOR_NAMES with Object.create(null)."
+  },
+  {
+    "id": "filter-no-special-char-match-test",
+    "lens": "testability",
+    "file": "test/filters.test.ts",
+    "line_range": "36-256",
+    "severity": "nit",
+    "claim": "No unit or integration test checks that a TAG filter value containing query-special characters, a trailing `*` in particular, matches only that literal tenant on a real server. The prefix-match bug above passes every existing test.",
+    "evidence": "test/filters.test.ts covers separators (`'rejects \"Is\" with a comma on a field with the default separator'`) but has no case with `*`, `-`, space or `|` in the value.",
+    "suggested_fix": "Add an integration test in test/integration/valkey.int.test.ts. It inserts tenants `acme`, `acmecorp` and `a-b`, filters on `acme*`, `a-b` and `acme`, and asserts that each filter returns only its literal match or fails as invalid-filter."
+  },
+  {
+    "id": "retrieve-dead-nan-dimension-branch",
+    "lens": "cleanup",
+    "file": "nodes/ValkeyVectorStore/shared/retrieve.ts",
+    "line_range": "32,47",
+    "severity": "nit",
+    "claim": "assertCompatible always returns an IndexVectorField or throws, so the `vector ? vector.dim : NaN` fallback never runs.",
+    "evidence": "retrieve.ts:47 `indexDimension: vector ? vector.dim : NaN,`; indexSchema.ts assertCompatible signature `): IndexVectorField {` with `if (!vector) { ... throw new ValkeyUserError(`",
+    "suggested_fix": "Write `indexDimension: vector.dim`."
+  },
+  {
+    "id": "retrieve-test-history-comment",
+    "lens": "cleanup",
+    "file": "test/retrieve.test.ts",
+    "line_range": "42,69",
+    "severity": "nit",
+    "claim": "The test comments and names refer to a read-mode guard that this PR's code never had. That history means nothing to someone reading the new file.",
+    "evidence": "retrieve.test.ts:42 `// Was a test of the removed read-mode guard; now tests that JSON is built for reading.`; :69 `it('Update mode with Storage Type JSON is not blocked and writes a JSON document'`",
+    "suggested_fix": "Delete the comment on line 42 and rename the test on line 69 to 'Update mode with Storage Type JSON writes a JSON document'."
+  }
+]

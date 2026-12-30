@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-n8n-valkey-pr2-shard-3",
+  "model": "sonnet",
+  "provider_models": [
+    "claude-sonnet-5"
+  ],
+  "provider_request_model": "claude-sonnet-5",
+  "provider_response_id": "6a8b8c69-81ff-45cd-838a-942572b1be73",
+  "provider_session_id": "b88ec3cf-2871-426b-8c39-eb2934e6fbe1",
+  "provider_model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 122141,
+      "cacheCreationInputTokens": 122141,
+      "cacheReadInputTokens": 1726174,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.8297233000000002,
+      "inputTokens": 38,
+      "maxOutputTokens": 64000,
+      "outputTokens": 17906,
+      "provider": "bedrock",
+      "thinkingTokens": 12842,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "```json\n[\n  {\n    \"id\": \"insert-state-weakmap-context-assumption\",\n    \"lens\": \"correctness\",\n    \"file\": \"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\n    \"line_range\": \"43-134\",\n    \"severity\": \"important\",\n    \"claim\": \"The per-execution clear-once and cross-batch ID dedup behavior (AC9: \\\"the clear runs once per execution, across all batches\\\") depends entirely on `@n8n/ai-utilities`'s `createVectorStoreNode` factory calling `populateVectorStore` with the exact same `context` object for every batch of one execution; if the factory instead passes a fresh context (or a per-batch wrapper) per batch, each batch gets a new `InsertState` and Delete Index and Documents would run again on every batch, and `seenIds` would no longer catch a duplicate ID across batches.\",\n    \"evidence\": \"const insertStates = new WeakMap\u003cobject, InsertState\u003e();\\n...\\nasync populateVectorStore(context, embeddings, documents, itemIndex) {\\n\\tlet state = insertStates.get(context);\\n\\tif (!state) {\\n\\t\\tstate = newInsertState();\\n\\t\\tinsertStates.set(context, state);\\n\\t}\",\n    \"suggested_fix\": \"Verify (via the @n8n/ai-utilities source/docs or a local integration test with multiple batches) that the same context instance is reused per execution; if not guaranteed, thread the InsertState explicitly from a per-execution key the host exposes (e.g. execution id) rather than relying on object identity of `context`.\",\n    \"uncertain\": \"true, needs the @n8n/ai-utilities factory source or a runtime test showing whether `context` is stable across populateVectorStore calls within one execution\"\n  },\n  {\n    \"id\": \"insert-state-wiring-untested\",\n    \"lens\": \"testability\",\n    \"file\": \"test/node.test.ts\",\n    \"line_range\": \"671-905\",\n    \"severity\": \"nit\",\n    \"claim\": \"No test in this shard exercises `populateVectorStore` being called twice with the same context to confirm the WeakMap in ValkeyVectorStore.node.ts actually threads one InsertState across batches; InsertState reuse is only unit-tested in test/insert.test.ts by passing the same state object directly to insertBatch, which never goes through the node's WeakMap wiring.\",\n    \"evidence\": \"function insertContext(items: unknown[] = []) { ... }\\n...\\nit('fails an insert that received no documents', async () =\u003e {\\n\\tconst context = insertContext([]);\\n\\tawait expect(node.execute.call(context as never)).rejects.toThrow(NodeOperationError);\",\n    \"suggested_fix\": \"Add a node.test.ts case that calls node.methods's populateVectorStore (or triggers two batches through execute) with the same context object and asserts clearIndex only happens once and a repeated ID across the two calls is rejected.\",\n    \"uncertain\": \"false\"\n  },\n  {\n    \"id\": \"request-timeout-applies-to-writes\",\n    \"lens\": \"correctness\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/client.ts\",\n    \"line_range\": \"6-8\",\n    \"severity\": \"nit\",\n    \"claim\": \"`REQUEST_TIMEOUT_MS` (10000ms) is passed into the Glide client config and therefore bounds every command issued on that client for its lifetime (FT.CREATE, batched HSET/JSON.SET writes during insert, FT.SEARCH), not just the PING/INFO calls the comment is framed around; a large batch (embeddingBatchSize defaults to 200 per test/node.test.ts) or a slow server could hit this timeout mid-write, which insert.ts's own partial-write handling suggests is a real concern.\",\n    \"evidence\": \"/** Fail fast instead of hanging, e.g. when TLS is required but disabled. */\\nexport const CONNECTION_TIMEOUT_MS = 5000;\\nexport const REQUEST_TIMEOUT_MS = 10000;\\n...\\nrequestTimeout: REQUEST_TIMEOUT_MS,\",\n    \"suggested_fix\": \"Document that REQUEST_TIMEOUT_MS bounds every command, not only connection health checks, and confirm (with a large-batch integration test) that it is high enough for the largest supported Insert batch, or make it configurable.\",\n    \"uncertain\": \"true, needs a measurement of actual insert latency for a full-size batch against a real server to know whether 10s is ever hit\"\n  },\n  {\n    \"id\": \"host-vectorstore-class-recreated-per-call\",\n    \"lens\": \"efficiency\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/hostVectorStore.ts\",\n    \"line_range\": \"55-90\",\n    \"severity\": \"nit\",\n    \"claim\": \"`toHostVectorStore` declares `class HostValkeyVectorStore extends host.VectorStore { ... }` inside the function body, so a brand-new class is defined every time the function runs (once per getVectorStoreClient call) instead of being created once and reused across calls with the same `host`.\",\n    \"evidence\": \"export function toHostVectorStore(\\n\\tstore: N8nValkeyVectorStore,\\n\\tembeddings: EmbeddingsInterface,\\n\\thost: HostLangChain | undefined = loadHostLangChain(),\\n): ValkeyStoreHandle {\\n\\tif (!host || host.VectorStore === VectorStore || store instanceof host.VectorStore) return store;\\n\\tconst HostDocument = host.Document;\\n\\n\\tclass HostValkeyVectorStore extends host.VectorStore {\",\n    \"suggested_fix\": \"Cache the generated bridge class per `host.VectorStore` reference (e.g. a WeakMap\u003ctypeof VectorStore, ClassCtor\u003e) and reuse it across calls instead of redefining the class each time.\",\n    \"uncertain\": \"false\"\n  }\n]\n```",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 3 --min-recall 0.5 --max-schema-errors 0"
+      },
+      "passed": false,
+      "reason": "workspace command failed: exit status 1: recall 0/6 (0%)  findings 4  extras 4  schema errors 0\nfound:  \nmissed: 3 4 7 14 17 21"
+    }
+  ],
+  "status": "agent_failure",
+  "passed": false,
+  "input_tokens": 38,
+  "output_tokens": 17906,
+  "cost_usd": 0.8297233000000002,
+  "duration_ms": 259778
+}

@@ -1,0 +1,35 @@
+{
+  "id": "20261222T190857.701Z-88714f8",
+  "timestamp": "2026-12-22T19:08:57.701982Z",
+  "revision": "88714f8",
+  "budget_usd": 3,
+  "totals": {
+    "cases": 1,
+    "passed": 1,
+    "failed": 0,
+    "agent_failures": 0,
+    "infrastructure_errors": 0,
+    "grader_errors": 0,
+    "input_tokens": 40,
+    "output_tokens": 23963,
+    "total_tokens": 24003,
+    "cost_usd": 0.9891821000000001,
+    "duration_ms": 425009
+  },
+  "cases": [
+    {
+      "agent": "code-reviewer",
+      "case_id": "review-n8n-valkey-pr2-shard-3",
+      "provider_models": [
+        "claude-sonnet-5"
+      ],
+      "status": "pass",
+      "passed": true,
+      "input_tokens": 40,
+      "output_tokens": 23963,
+      "cost_usd": 0.9891821000000001,
+      "duration_ms": 425009,
+      "detail_path": "cases/code-reviewer--review-n8n-valkey-pr2-shard-3.json"
+    }
+  ]
+}

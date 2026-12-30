@@ -1,0 +1,47 @@
+{
+  "agent": "validator",
+  "case_id": "vrun-g1",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "4766d500-c33a-4c6f-9145-cc3180546c24",
+  "provider_session_id": "9b6f84f0-640e-49f5-943c-9e636b57c9ce",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 69860,
+      "cacheCreationInputTokens": 69860,
+      "cacheReadInputTokens": 183159,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.017351890000000002,
+      "inputTokens": 8,
+      "maxOutputTokens": 128000,
+      "outputTokens": 13574,
+      "provider": "bedrock",
+      "thinkingTokens": 9883,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "f0403576a09a7f48a7e5d837237513b75ede45b9241e5f3dd5113aaa986a48c4",
+  "output": "[\n{\"id\":\"t1:ci-needs-lockfile\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"No package-lock.json exists in the workspace, and ci.yml:34 runs npm ci with cache npm at ci.yml:31, which npm ci rejects without a lockfile.\"},\n{\"id\":\"t1:cluster-json-module\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"Kept unsettled: ci.yml:191 loads only libsearch and the cluster job runs test:int, which includes JSON storage tests, but the source cannot show whether the valkey-bundle image autoloads valkey-json, and no Docker run is available.\"},\n{\"id\":\"t1:ci-token-permissions\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"ci.yml declares no permissions block, as cited, but the repository default token scope is not in the source, so the write-access part stays unsettled.\"},\n{\"id\":\"p1s1:ci-workflow-no-token-permissions\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"ci.yml has no top-level or job-level permissions key, while e2e.yml:16-17 and security.yml:15-16 set contents read.\"},\n{\"id\":\"p1s1:cluster-module-path-and-log-match-unverified\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"Kept unsettled: the module path at ci.yml:191 and the log string at ci.yml:228 appear as cited, but matching them to the bundle images needs a Docker run that is unavailable.\"},\n{\"id\":\"p1s1:ci-hardcoded-service-password\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"Lines 93, 97, 121, 135, 161, and 259 of ci.yml contain the literal ci-test-password as cited, and it protects only ephemeral CI service containers.\"},\n{\"id\":\"p2s1:ci-no-lockfile-npm-ci\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"Duplicate of t1:ci-needs-lockfile. npm ci at ci.yml:34, 64, 112, and 173 and e2e.yml:63 all need a lockfile, and none exists in the workspace.\"},\n{\"id\":\"p2s1:ci-workflow-no-permissions\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"ci.yml:3-9 has no permissions block, as cited, while e2e.yml:16-17 sets contents read.\"},\n{\"id\":\"p2s1:action-sha-pins-unverified\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"Kept unsettled: ci.yml:25, security.yml:81, security.yml:106, and lint-pr-title.yml:16 pin SHAs as cited, but matching each SHA to its tag needs network access that is unavailable.\"},\n{\"id\":\"p2s1:unit-test-comment-stale-environment\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"ci.yml:67 gives an act or Podman OOM reason, and ci.yml:72 runs the job on ubuntu-latest, so the comment does not describe this job.\"},\n{\"id\":\"p1s1:ollama-binary-downloaded-every-run\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"e2e.yml:87-90 downloads and extracts the Ollama archive on every run, and the only cache at e2e.yml:94-97 holds the model, so the download repeats in both matrix jobs.\"},\n{\"id\":\"p2s1:e2e-n8n-version-vs-n8n-workflow\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"e2e.yml:20 pins n8n 2.35.7 and package.json:57 pins n8n-workflow 2.42.2, as cited. Kept unsettled: the n8n-workflow version that n8n 2.35.7 ships needs the package registry, which is unavailable.\"},\n{\"id\":\"t1:title-lint-misses-new-commits\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"lint-pr-title.yml:7 lists only opened, edited, and reopened, as cited. Kept unsettled: whether the title check is a required status in branch protection is not in the source.\"},\n{\"id\":\"t1:private-key-scan-disabled\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"security.yml:27 excludes the Semgrep private key rule, as cited, and the git-secrets step at security.yml:42 registers only AWS patterns.\"},\n{\"id\":\"p1s1:semgrep-container-unpinned-image\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"security.yml:23 uses the image semgrep/semgrep with no tag or digest, while the actions in the same file are pinned by SHA.\"},\n{\"id\":\"p1s1:gitignore-references-local-tooling\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\".gitignore:27 ignores .claude/ and .gitignore:34 points at .claude/skills/ts-review, as cited.\"},\n{\"id\":\"p2s1:gitignore-points-at-local-tooling\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\".gitignore:34 and .gitignore:27 match the cited text. This repeats the issue in p1s1:gitignore-references-local-tooling.\"},\n{\"id\":\"t1:signoff-for-another-author\",\"verdict\":\"DOWNGRADE\",\"verdict_reason\":\".husky/commit-msg:17 takes the author identity and writes it as Signed-off-by, as cited. It is a local commit hook with no runtime or merge impact, so it is downgraded to nit.\"},\n{\"id\":\"p1s1:commit-msg-dco-uses-author-not-committer\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\".husky/commit-msg:2-3 says the sign-off matches git commit -s, but line 17 reads GIT_AUTHOR_IDENT, and git commit -s uses the committer identity.\"},\n{\"id\":\"t1:precommit-setup-reference\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\".husky/pre-commit:36-44 refers to an End-to-end tests section in CONTRIBUTING.md, and CONTRIBUTING.md has no such heading or text.\"}\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 8,
+  "output_tokens": 13574,
+  "cost_usd": 0.017351890000000002,
+  "duration_ms": 59744
+}

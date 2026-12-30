@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-n8n-valkey-pr2-shard-6",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "8763f222-3db8-4572-8561-a90ce92777c0",
+  "provider_session_id": "c763d48c-e115-4ad0-b236-20f2042ec872",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 114150,
+      "cacheCreationInputTokens": 114150,
+      "cacheReadInputTokens": 1108926,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.16064941000000002,
+      "inputTokens": 22,
+      "maxOutputTokens": 128000,
+      "outputTokens": 39866,
+      "provider": "bedrock",
+      "thinkingTokens": 34116,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "[\n{\"id\":\"clear-cluster-branch-untested\",\"lens\":\"testability\",\"file\":\"nodes/ValkeyVectorStore/shared/clearIndex.ts\",\"line_range\":\"42-59\",\"severity\":\"important\",\"claim\":\"The GlideClusterClient branch (ClusterScanCursor scan loop and dispatch) has no test. Every clearIndex test uses a plain object client, so a regression in cluster delete passes unnoticed. CWE: n/a.\",\"evidence\":\"clearIndex.ts:42 `const isCluster = client instanceof GlideClusterClient;`. test/clearIndex.test.ts:4 `function fakeKeyspace(keys: string[]) {` and test/clearIndex.test.ts:10 `const client = {`. No test constructs a GlideClusterClient, and requirements.md lists cluster vs standalone as an edge case.\",\"suggested_fix\":\"Add a test whose client is created with Object.create(GlideClusterClient.prototype) and a fake scan that takes a ClusterScanCursor. Assert that every key under the prefix is unlinked and that the index is dropped.\"},\n{\"id\":\"id-field-inherited-lookup\",\"lens\":\"correctness-security\",\"file\":\"nodes/ValkeyVectorStore/shared/insert.ts\",\"line_range\":\"111-118\",\"severity\":\"nit\",\"claim\":\"readDocumentId reads the ID field with a plain property lookup. An ID Metadata Field named constructor or toString returns an inherited function when the document lacks the field. The error then reads 'has value undefined (function)' instead of 'is missing'. validateDocumentMetadata guards the same case with hasOwn. CWE: n/a.\",\"evidence\":\"insert.ts:111 `const value = (doc.metadata ?? {})[field] as unknown;` versus insert.ts:172 `const value = hasOwn(metadata, field.name) ? metadata[field.name] : undefined;`\",\"suggested_fix\":\"Use hasOwn(metadata, field) in readDocumentId, as validateDocumentMetadata does. Add a batchIds test with idField set to constructor and a document that lacks it.\"},\n{\"id\":\"task-reference-in-comment\",\"lens\":\"cleanup\",\"file\":\"nodes/ValkeyVectorStore/shared/insert.ts\",\"line_range\":\"182-185\",\"severity\":\"nit\",\"claim\":\"A code comment cites internal task IDs ('Task 1a/1c') that a reader of this repo cannot resolve. The claim it supports is not backed by any test or doc in the workspace. CWE: n/a.\",\"evidence\":\"insert.ts:184 `// every valkey-search version tested (Task 1a/1c), so refuse it.`\",\"suggested_fix\":\"Replace the task reference with the server version and the observed result, then drop the task ID.\"},\n{\"id\":\"connection-per-batch\",\"lens\":\"efficiency\",\"file\":\"nodes/ValkeyVectorStore/shared/insert.ts\",\"line_range\":\"291-292 and 340-341\",\"severity\":\"nit\",\"claim\":\"Each insert batch opens a new client and closes it, so an execution with N batches makes N connections, each with its own FT.INFO round trips. CWE: n/a.\",\"evidence\":\"insert.ts:291 `const client = await deps.openClient();` and insert.ts:341 `openedClient?.close();`. ValkeyVectorStore.node.ts:142 `defaultInsertDeps(async () =\u003e await openClient(context)),`\",\"suggested_fix\":\"Open the client once per execution, store it on InsertState, and close it when the execution ends. If the host runs populateVectorStore once per execution, document that instead.\"},\n{\"id\":\"redundant-ft-info-after-clear\",\"lens\":\"efficiency\",\"file\":\"nodes/ValkeyVectorStore/shared/insert.ts\",\"line_range\":\"296-308\",\"severity\":\"nit\",\"claim\":\"A batch that clears the index calls FT.INFO twice. The second call in check() runs right after the index was dropped, so it returns null and the code falls back to declaredFields. That is one wasted round trip per clearing batch. CWE: n/a.\",\"evidence\":\"insert.ts:296 `const existing = await deps.readInfo(client, config.indexName);` and insert.ts:308 `const info = await deps.readInfo(client, config.indexName);`\",\"suggested_fix\":\"In the call that performed the clear, skip the second readInfo and return config.declaredFields directly. Keep the readInfo call for later batches, which must read the recreated index.\"},\n{\"id\":\"clear-fallback-deletes-by-configured-prefix\",\"lens\":\"correctness-security\",\"file\":\"nodes/ValkeyVectorStore/shared/insert.ts\",\"line_range\":\"216-222\",\"severity\":\"nit\",\"claim\":\"When no index exists, the clear deletes every key that matches the configured Key Prefix, not only index documents. requirements.md lists no loss of other apps' keys as an implicit constraint. With a shared prefix such as 'doc:', keys written by other apps are deleted. The UI text warns about this, so the risk is documented but still reachable. CWE-284.\",\"evidence\":\"insert.ts:220 `const prefixes = existingPrefixes?.length ? existingPrefixes : [configuredPrefix];` and descriptions.ts:156 'Documents are found by the key prefix the existing index was built with, or by the Key Prefix option if the index no longer exists.'\",\"suggested_fix\":\"When readInfo returns null and no Key Prefix was set explicitly, refuse the clear with an error that asks the user to set a Key Prefix. Or require a second explicit option before deleting by a configured prefix.\"},\n{\"id\":\"test-name-claims-untested-prefixes\",\"lens\":\"testability\",\"file\":\"test/clearIndex.test.ts\",\"line_range\":\"52-57\",\"severity\":\"nit\",\"claim\":\"The test title says it deletes JSON documents 'under every prefix of a JSON index', but the call passes one prefix. The multi-prefix behavior is tested elsewhere, so the title misdescribes this case. CWE: n/a.\",\"evidence\":\"clearIndex.test.ts:52 `it('deletes the JSON documents under every prefix of a JSON index', async () =\u003e {` and clearIndex.test.ts:56 `await expect(clearIndex(client, 'kb', ['doc:'], drop)).resolves.toBe(3);`\",\"suggested_fix\":\"Rename the test to 'deletes the JSON documents under the index prefix' so the title matches the single-prefix call.\"},\n{\"id\":\"assert-read-call-count\",\"lens\":\"testability\",\"file\":\"test/insert.test.ts\",\"line_range\":\"566-567\",\"severity\":\"nit\",\"claim\":\"The retry test asserts the exact number of readInfo calls. That couples the test to how many FT.INFO round trips insertBatch makes, so a harmless refactor breaks it. CWE: n/a.\",\"evidence\":\"insert.test.ts:567 `expect(deps.readInfo).toHaveBeenCalledTimes(2);`\",\"suggested_fix\":\"Drop the call-count assertion. Keep the assertions on the retry count and state.written, and rely on the separate fields test for the retry's field set.\"},\n{\"id\":\"valkey-8-2-freeze-claim-unverified\",\"lens\":\"docs-messages\",\"file\":\"nodes/ValkeyVectorStore/shared/clearIndex.ts\",\"line_range\":\"84-87\",\"severity\":\"nit\",\"claim\":\"UNCERTAIN: The comment says that on Valkey 8.2 a MULTI/EXEC that deletes keys and runs FT.DROPINDEX freezes the server. No test or doc in the workspace shows this. Reproducing it on Valkey 8.2, or citing the upstream issue, would settle it. CWE: n/a.\",\"evidence\":\"clearIndex.ts:84 ` * The delete is deliberately not atomic. On Valkey 8.2, a MULTI/EXEC` and clearIndex.ts:85 ` * transaction that deletes the document keys and runs FT.DROPINDEX together`\",\"suggested_fix\":\"Cite the Valkey or valkey-search issue in the comment, or describe the observation with the server version and the run that showed it.\"},\n{\"id\":\"numeric-string-rejected\",\"lens\":\"requirements\",\"file\":\"nodes/ValkeyVectorStore/shared/insert.ts\",\"line_range\":\"174-178\",\"severity\":\"nit\",\"claim\":\"UNCERTAIN: A NUMERIC metadata field rejects the string '2024', because the check requires typeof number. requirements.md lists n8n expression values (strings vs numbers) as an edge case. If n8n passes expression results as strings, Insert fails on common input. Checking how the host passes Document Loader metadata would settle it. CWE: n/a.\",\"evidence\":\"insert.ts:174 `if (field.type === 'NUMERIC' \u0026\u0026 (typeof value !== 'number' || !Number.isFinite(value))) {`\",\"suggested_fix\":\"Decide whether finite numeric strings should be coerced with Number(). If yes, document it in descriptions.ts. If no, cite the requirement that makes the rejection intentional.\"}\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 6 --min-recall 0.3 --max-schema-errors 0"
+      },
+      "passed": false,
+      "reason": "workspace command failed: exit status 1: recall 2/5 (40%)  findings 10  extras 8  schema errors 1\nfound:  9 34\nmissed: 1 20 22\nschema: connection-per-batch: line_range \"291-292 and 340-341\" is not a line number or range"
+    }
+  ],
+  "status": "agent_failure",
+  "passed": false,
+  "input_tokens": 22,
+  "output_tokens": 39866,
+  "cost_usd": 0.16064941000000002,
+  "duration_ms": 181387
+}

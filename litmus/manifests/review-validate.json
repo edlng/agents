@@ -1,0 +1,5 @@
+{
+  "cases": [
+    {"agent": "validator", "case": "validate-n8n-valkey-pr2-seeded"}
+  ]
+}

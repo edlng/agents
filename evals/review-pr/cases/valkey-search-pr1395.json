@@ -1,0 +1,73 @@
+{
+  "id": "valkey-search-pr1395",
+  "description": "Human review comments by allenss-amazon on valkey-io/valkey-search#1395 (Accept NOHL and SORTABLE UNF in FT.CREATE, and report sortable/unf in FT.INFO), written on the commit below.",
+  "pr": {
+    "repo": "valkey-io/valkey-search",
+    "number": 1395,
+    "headSha": "0026227d04f58555c2651a70e6806b21a422d28c",
+    "baseSha": "cc6cb5e7f194ea3ebb371fad77709b96d58a1ac4",
+    "baseRef": "main"
+  },
+  "fixture": {
+    "exclude": [
+      "third_party"
+    ],
+    "maxFileBytes": 204800
+  },
+  "shards": {
+    "1": [
+      "docs/commands/ft.create.md",
+      "docs/commands/ft.info.md",
+      "integration/test_ft_create.py",
+      "integration/test_ft_info_sortable.py",
+      "src/attribute.cc",
+      "src/attribute.h",
+      "src/commands/ft.create.json",
+      "src/commands/ft_create_parser.cc",
+      "src/index_schema.cc",
+      "src/index_schema.h",
+      "src/index_schema.proto",
+      "testing/ft_create_parser_test.cc",
+      "testing/ft_info_test.cc"
+    ]
+  },
+  "labels": [
+    {
+      "id": 1,
+      "file": "docs/commands/ft.info.md",
+      "line": 45,
+      "comment": "I don't think adding this field needs emulate-release, it's not really changing previous behavior. / same here, emulate-release isn't required for added functionality that's not a breaking change. / same here, remove the legacy path. / again, no emulate-release.",
+      "files": [
+        "docs/commands/ft.create.md",
+        "docs/commands/ft.info.md",
+        "integration/test_ft_create.py",
+        "integration/test_ft_info_sortable.py",
+        "src/attribute.cc",
+        "src/attribute.h",
+        "src/commands/ft.create.json",
+        "src/commands/ft_create_parser.cc",
+        "src/index_schema.cc",
+        "src/index_schema.h",
+        "src/index_schema.proto",
+        "testing/ft_create_parser_test.cc",
+        "testing/ft_info_test.cc"
+      ],
+      "match": []
+    }
+  ],
+  "prFiles": [
+    "docs/commands/ft.create.md",
+    "docs/commands/ft.info.md",
+    "integration/test_ft_create.py",
+    "integration/test_ft_info_sortable.py",
+    "src/attribute.cc",
+    "src/attribute.h",
+    "src/commands/ft.create.json",
+    "src/commands/ft_create_parser.cc",
+    "src/index_schema.cc",
+    "src/index_schema.h",
+    "src/index_schema.proto",
+    "testing/ft_create_parser_test.cc",
+    "testing/ft_info_test.cc"
+  ]
+}

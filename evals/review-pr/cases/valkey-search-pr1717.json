@@ -1,0 +1,104 @@
+{
+  "id": "valkey-search-pr1717",
+  "description": "Human review comments by allenss-amazon on valkey-io/valkey-search#1717 (Drain index HugeFlatHashMaps from server cron), written on the commit below.",
+  "pr": {
+    "repo": "valkey-io/valkey-search",
+    "number": 1717,
+    "headSha": "668d241f48a899da73afb218a911dc42503d2a32",
+    "baseSha": "e528b35de4e9e881fbd6b65ce14e842b4095e2bf",
+    "baseRef": "main"
+  },
+  "fixture": {
+    "exclude": [
+      "third_party"
+    ],
+    "maxFileBytes": 204800
+  },
+  "shards": {
+    "1": [
+      "integration/test_huge_hash_map_migration.py",
+      "src/index_schema.cc",
+      "src/index_schema.h",
+      "src/indexes/index_base.h",
+      "src/indexes/vector_base.cc",
+      "src/indexes/vector_base.h",
+      "src/indexes/vector_flat.cc",
+      "src/indexes/vector_flat.h",
+      "src/schema_manager.cc",
+      "third_party/hnswlib/bruteforce.h"
+    ]
+  },
+  "labels": [
+    {
+      "id": 1,
+      "file": "src/indexes/vector_flat.cc",
+      "line": 239,
+      "comment": "Shouldn't this be the WriterLock?",
+      "files": [
+        "integration/test_huge_hash_map_migration.py",
+        "src/index_schema.cc",
+        "src/index_schema.h",
+        "src/indexes/index_base.h",
+        "src/indexes/vector_base.cc",
+        "src/indexes/vector_base.h",
+        "src/indexes/vector_flat.cc",
+        "src/indexes/vector_flat.h",
+        "src/schema_manager.cc",
+        "third_party/hnswlib/bruteforce.h"
+      ],
+      "match": [],
+      "important": true
+    },
+    {
+      "id": 2,
+      "file": "src/schema_manager.cc",
+      "line": 954,
+      "comment": "This won't scale well. We're trying eliminate places where we loop over all indexes/fields.",
+      "files": [
+        "integration/test_huge_hash_map_migration.py",
+        "src/index_schema.cc",
+        "src/index_schema.h",
+        "src/indexes/index_base.h",
+        "src/indexes/vector_base.cc",
+        "src/indexes/vector_base.h",
+        "src/indexes/vector_flat.cc",
+        "src/indexes/vector_flat.h",
+        "src/schema_manager.cc",
+        "third_party/hnswlib/bruteforce.h"
+      ],
+      "match": []
+    },
+    {
+      "id": 3,
+      "file": "src/schema_manager.cc",
+      "line": 954,
+      "comment": "1. Don't want to see the mainthread get hung up waiting for background thread locks. I'd recommend that when a migration is needed, that it schedules a writer task to perform the migration.\n2. Long term, we want to eliminate per-index and per-field loops as they limit scalability. I'd rather see a global set of weak pointers to IndexSchemas that are known to need migration. The cron task can check that set and use it to schedule writer thread migrations.",
+      "files": [
+        "integration/test_huge_hash_map_migration.py",
+        "src/index_schema.cc",
+        "src/index_schema.h",
+        "src/indexes/index_base.h",
+        "src/indexes/vector_base.cc",
+        "src/indexes/vector_base.h",
+        "src/indexes/vector_flat.cc",
+        "src/indexes/vector_flat.h",
+        "src/schema_manager.cc",
+        "third_party/hnswlib/bruteforce.h"
+      ],
+      "match": [],
+      "important": true
+    }
+  ],
+  "prFiles": [
+    "integration/test_huge_hash_map_migration.py",
+    "src/index_schema.cc",
+    "src/index_schema.h",
+    "src/indexes/index_base.h",
+    "src/indexes/vector_base.cc",
+    "src/indexes/vector_base.h",
+    "src/indexes/vector_flat.cc",
+    "src/indexes/vector_flat.h",
+    "src/schema_manager.cc",
+    "third_party/hnswlib/bruteforce.h"
+  ]
+}

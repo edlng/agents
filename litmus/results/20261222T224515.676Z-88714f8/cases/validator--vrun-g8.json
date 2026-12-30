@@ -1,0 +1,47 @@
+{
+  "agent": "validator",
+  "case_id": "vrun-g8",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "e0db569c-69ce-4e85-8d33-542156af3d83",
+  "provider_session_id": "f01bb5df-7fad-4572-a5ce-1c935c10e389",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 90004,
+      "cacheCreationInputTokens": 90004,
+      "cacheReadInputTokens": 479228,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.055275160000000004,
+      "inputTokens": 14,
+      "maxOutputTokens": 128000,
+      "outputTokens": 21600,
+      "provider": "bedrock",
+      "thinkingTokens": 16694,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "f0403576a09a7f48a7e5d837237513b75ede45b9241e5f3dd5113aaa986a48c4",
+  "output": "[\n{\"id\":\"t7:json-cluster-existing-index-skips-wait\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"createJsonIndex returns at jsonWrite.ts:126 when the index exists, so waitForIndexOnAllPrimaries (line 138) runs only in the execution that created the index. Whether an early writer hits primaries without the index needs a cluster test, which this check cannot run, so the impact is UNCERTAIN.\"},\n{\"id\":\"t7:json-field-key-collision\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"buildJsonDocument assigns vectorKey, contentKey and metadataKey into one object literal (jsonWrite.ts:41-45), and readStoreConfig only checks each key for non-empty (config.ts:223-225), so equal keys let a later assignment overwrite an earlier one.\"},\n{\"id\":\"t7:json-duplicate-ids\",\"verdict\":\"DOWNGRADE\",\"verdict_reason\":\"addJsonVectors has no duplicate check, but insert.ts batchIds (lines 132-150) rejects repeated IDs before addVectors runs, and Update sends one document per call, so no node path reaches the overwrite. Downgraded to nit as a hardening gap.\"},\n{\"id\":\"t7:json-index-check-masks-errors\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"indexExists returns false for every FT.INFO error except 'unknown command' (jsonWrite.ts:52-59), while readIndexInfo rethrows non-missing errors (indexSchema.ts:264-269).\"},\n{\"id\":\"p1s7:index-exists-swallows-errors\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"Same code as t7:json-index-check-masks-errors: jsonWrite.ts:52-59 returns false for timeout and auth errors, while indexSchema.ts:264-269 rethrows them, so the two checks disagree.\"},\n{\"id\":\"p1s7:json-write-skips-id-checks\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"addJsonVectors checks only the length of ids (jsonWrite.ts:164), and the vendored addVectors rejects non-string, empty and duplicate IDs (package/dist/index.mjs:431-433). Node paths reject blank and duplicate IDs first, so this is a hardening gap only.\"},\n{\"id\":\"p1s7:json-write-batch-memory\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"The JSON path writes embeddings as JSON number arrays and buffers 1000 documents (jsonWrite.ts:42, 173), while the library uses a Float32 buffer. The per-document and per-batch sizes were not measured, so the magnitude is UNCERTAIN.\"},\n{\"id\":\"p2s7:index-exists-swallows-errors\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"Same defect as t7:json-index-check-masks-errors: jsonWrite.ts:52-59 treats connection, timeout and auth failures as a missing index, and the code then runs FT.CREATE at line 136.\"},\n{\"id\":\"p2s7:plain-error-without-code\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"jsonWrite.ts:55 and :106 throw plain Error instead of ValkeyUserError with a code, which departs from the codebase convention. The claim that error mapping or partial-write wrapping depends on codes is false: toNodeError (ValkeyVectorStore.node.ts:50-60) and insertBatch (insert.ts:334-339) read only the message and the state.\"},\n{\"id\":\"p2s7:cluster-index-wait-busy-poll\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"INDEX_WAIT_RETRY_MS is 10 (jsonWrite.ts:12), and the retry loop runs until a 10 s deadline (jsonWrite.ts:97-111), so it makes up to about 1000 attempts per primary.\"},\n{\"id\":\"t8:unqueryable-existing-field-blocks-retrieval\",\"verdict\":\"DOWNGRADE\",\"verdict_reason\":\"The vendored constructor rejects whitespace in every customSchema name (package/dist/index.mjs:234 with assertValidAttributePart at :45-47), and retrieve.ts passes all indexed fields, so the failure is real. Node Insert rejects such names (config.ts:263-270), so it needs an index built outside this node. Downgraded to nit.\"},\n{\"id\":\"t8:hash-search-returns-duplicate-metadata\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"The vendored query builder adds one metadataHashField RETURN entry per customSchema field (package/dist/index.mjs:148 and :607), and retrieve.ts passes every indexed field. The result parser was not traced.\"},\n{\"id\":\"t8:unreachable-missing-vector-fallback\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"assertCompatible throws when no vector field matches (indexSchema.ts:333-338) and otherwise returns the vector (indexSchema.ts:455), so vector is never falsy at retrieve.ts:47.\"},\n{\"id\":\"p1s8:retrieve-dead-nan-dimension-branch\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"Same as t8:unreachable-missing-vector-fallback: retrieve.ts:47 uses a NaN fallback that assertCompatible makes unreachable (indexSchema.ts:333-338, :455).\"},\n{\"id\":\"p2s8:read-mode-ttl-comment-and-writes\",\"verdict\":\"DOWNGRADE\",\"verdict_reason\":\"readStoreConfig does not read a TTL (config.ts:183-230), so read-mode configs carry no ttl and the comment at retrieve.ts:40 matches node behavior. The real gap is that N8nValkeyVectorStore.addVectors has no updateMode check (filteredStore.ts:109-145), and the node read modes do not call it. Downgraded to nit.\"},\n{\"id\":\"p2s8:retrieve-dead-nan-branch\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"retrieve.ts:47 keeps a NaN fallback that cannot run, because assertCompatible returns a non-optional vector field or throws (indexSchema.ts:299, :333-338, :455).\"},\n{\"id\":\"p2s8:duplicated-update-config-shape\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"retrieve.ts:23 restates an inline ttl and updateMode shape, while config.ts:51-54 defines UpdateConfig with the same ttl and a updateMode literal true, so the two definitions can drift.\"},\n{\"id\":\"t3:filter-error-leaks-client\",\"verdict\":\"DOWNGRADE\",\"verdict_reason\":\"openClient (ValkeyVectorStore.node.ts:154) runs before readFilterRows(get) (line 155), and the catch in getVectorStoreClient (lines 158-159) does not close the client, so a getNodeParameter failure leaks it. The trigger is limited to a parameter-read failure, so downgraded to nit.\"},\n{\"id\":\"t3:insert-state-context-lifetime\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"insertStates is keyed by the factory context (ValkeyVectorStore.node.ts:43, 130), but the n8n factory's context lifetime is not in this workspace (no node_modules), so the once-per-execution assumption is UNCERTAIN and kept as unverified.\"},\n{\"id\":\"t3:concurrent-batches-clear-twice\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"insertBatch checks state.cleared (insert.ts:293) and sets it only after deps.clear resolves (insert.ts:299), with awaits before that point, so overlapping batches can both clear. Whether the factory overlaps batches is not in this workspace, so the trigger is UNCERTAIN.\"}\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 14,
+  "output_tokens": 21600,
+  "cost_usd": 0.055275160000000004,
+  "duration_ms": 99548
+}

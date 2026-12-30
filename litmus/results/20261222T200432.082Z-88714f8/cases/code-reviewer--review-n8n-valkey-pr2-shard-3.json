@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-n8n-valkey-pr2-shard-3",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "9dbaaa69-f10f-417c-bd7c-f4af58e31541",
+  "provider_session_id": "5490da08-dd3a-4156-9655-1a3f775cd92a",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 99967,
+      "cacheCreationInputTokens": 99967,
+      "cacheReadInputTokens": 228876,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.083372975,
+      "inputTokens": 8,
+      "maxOutputTokens": 128000,
+      "outputTokens": 22513,
+      "provider": "bedrock",
+      "thinkingTokens": 19550,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "```json\n[\n  {\n    \"id\": \"per-batch-connection-open\",\n    \"lens\": \"efficiency\",\n    \"file\": \"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\n    \"line_range\": \"142-149\",\n    \"severity\": \"nit\",\n    \"claim\": \"Each embedding batch opens and closes its own Valkey connection, so an execution with N batches pays N connect and INFO round trips.\",\n    \"evidence\": \"`defaultInsertDeps(async () =\u003e await openClient(context)),` (line 148). In nodes/ValkeyVectorStore/shared/insert.ts: `const client = await deps.openClient();` (line 291) and `openedClient?.close();` (line 341), which run inside every insertBatch call. openClient calls createValkeyClient, which sends INFO Cluster on each connection.\",\n    \"suggested_fix\": \"Keep the client in the per-execution InsertState (or the WeakMap entry keyed by context), open it on the first batch, and close it in the execute override after baseExecute returns. Batches then reuse one connection and the topology check runs once per execution.\"\n  },\n  {\n    \"id\": \"silent-host-langchain-fallback\",\n    \"lens\": \"design-fit\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/hostVectorStore.ts\",\n    \"line_range\": \"310-333\",\n    \"severity\": \"nit\",\n    \"claim\": \"loadHostLangChain swallows every exception and returns undefined, so toHostVectorStore silently returns the raw store and the two-copy instanceof problem it exists to fix returns with no error.\",\n    \"evidence\": \"`} catch {` (line 316) followed by `return undefined;` (line 317). Then `if (!host || host.VectorStore === VectorStore || store instanceof host.VectorStore) return store;` (line 333).\",\n    \"suggested_fix\": \"Catch only the module-not-found case and rethrow other errors, or log a warning when the host copy cannot be resolved. Document the fallback behavior in the JSDoc on loadHostLangChain.\"\n  },\n  {\n    \"id\": \"loadoptions-connect-outside-try\",\n    \"lens\": \"design-fit\",\n    \"file\": \"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\n    \"line_range\": \"113-131\",\n    \"severity\": \"nit\",\n    \"claim\": \"In getFilterFields, openClient runs outside the try block, so connection and topology errors reach n8n as raw Errors while every other failure in the method becomes a NodeOperationError.\",\n    \"evidence\": \"`const client = await openClient(this);` (line 118), before `try {` (line 119). Inside the try, `throw new NodeOperationError(this.getNode(), messageOf(error));` (line 127). The file's own convention at line 55 says: `/** Converts every error into a NodeOperationError, keeping the original message and cause. */`.\",\n    \"suggested_fix\": \"Move `const client = await openClient(this);` inside the try, or wrap the call in its own try that throws `new NodeOperationError(this.getNode(), messageOf(error))`, matching the rest of the method.\"\n  },\n  {\n    \"id\": \"text-test-checks-ui-only\",\n    \"lens\": \"testability\",\n    \"file\": \"test/node.test.ts\",\n    \"line_range\": \"895-898\",\n    \"severity\": \"nit\",\n    \"claim\": \"UNCERTAIN: the test named 'never offers TEXT for metadata fields' checks only the node UI description JSON, so it does not guard AC2 (no TEXT index field is created) and would pass if the FT.CREATE schema builder emitted TEXT.\",\n    \"evidence\": \"`it('never offers TEXT for metadata fields', () =\u003e {` (line 895), `const json = JSON.stringify(node.description.properties);` (line 896), `expect(json).not.toContain('\\\"TEXT\\\"');` (line 897). The only TEXT mention in nodes/ValkeyVectorStore/shared/indexSchema.ts is a comment at line 482: `* not indexed (no TEXT field).`\",\n    \"suggested_fix\": \"Assert the field types passed to FT.CREATE, for example the output of toCustomSchema or the JSON index definition, contain only TAG and NUMERIC. If no such test exists in another shard, add one. Otherwise rename this test to say it checks UI options only.\"\n  }\n]\n```",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 3 --min-recall 0.5 --max-schema-errors 0"
+      },
+      "passed": false,
+      "reason": "workspace command failed: exit status 1: recall 2/6 (33%)  findings 4  extras 2  schema errors 0\nfound:  14 21\nmissed: 3 4 7 17"
+    }
+  ],
+  "status": "agent_failure",
+  "passed": false,
+  "input_tokens": 8,
+  "output_tokens": 22513,
+  "cost_usd": 0.083372975,
+  "duration_ms": 97247
+}

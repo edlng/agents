@@ -70,6 +70,7 @@ const UNIVERSAL_SKILL_NAMES = [
   'blast-radius',
   'bro',
   'code-review-excellence',
+  'code-review-excellence-2-beta',
   'correct',
   'crash-course',
   'create-verification-skill',
@@ -77,6 +78,8 @@ const UNIVERSAL_SKILL_NAMES = [
   'how',
   'implement-task',
   'in-your-own-words',
+  'photon-release-checklist',
+  'photon-release-test',
   'pr-comment-humanizer',
   'principle-attack-the-premise',
   'principle-boundary-discipline',
@@ -99,6 +102,7 @@ const UNIVERSAL_SKILL_NAMES = [
   'review-addressed-comments',
   'review-code',
   'review-pr',
+  'review-pr-2-beta',
   'sharpen',
   'show-me-your-work',
   'simple-code',
@@ -137,6 +141,7 @@ const UNIVERSAL_SOURCE_SNAPSHOT = [
   'bro/agents/openai.yaml a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94 0644',
   'bro/SKILL.md b5fc2e7aefd02794dc5775c12ecac73aff97b318054fdd0b20d1fe81a5eb0e60 0644',
   'code-review-excellence/SKILL.md 464ce0078951cdb318fa4ebb1ac307f391b1f0acdc8cbba90b14071bdf68058f 0644',
+  'code-review-excellence-2-beta/SKILL.md f3fd0ddeefbd7d066e65f3d247a994708a4dc136b445767441af003c37946a13 0644',
   'correct/agents/openai.yaml a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94 0644',
   'correct/SKILL.md e347045d00c967a0b831ef883cc6ac79d21329aa10b5968637df95de7febf0ba 0644',
   'crash-course/agents/openai.yaml a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94 0644',
@@ -153,6 +158,8 @@ const UNIVERSAL_SOURCE_SNAPSHOT = [
   'implement-task/SKILL.md 3cd80214c9dfdbf5fdc3ac6e5eed29b4905c54400159b604079e240bcf01e785 0644',
   'in-your-own-words/agents/openai.yaml a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94 0644',
   'in-your-own-words/SKILL.md fa8ba74e27d7be371dc270ec78bbf816411477d0dfab185356c861ac8dd413ad 0644',
+  'photon-release-checklist/SKILL.md 739e8fff36c9ee971ddf0bec756f8f382e0a444240d2d107ab66b3e2ba6a7b07 0644',
+  'photon-release-test/SKILL.md 7f72569720af847e931fb168cd28148e586da32bcdab67bb69b5cd0614532abc 0644',
   'pr-comment-humanizer/SKILL.md fb081f54e0c316b0af7e395e22f2ea5f9161b684124731d1656c48ae434ad06b 0644',
   'principle-attack-the-premise/SKILL.md 761024a26ce97aa9d4c46647782c8fe852eadb7ef0c9a431d93ac74515340b62 0644',
   'principle-boundary-discipline/SKILL.md 24084192288cad748db09422cc14e6e0f1fb8ae10980762e7bc5ab8e60e35425 0644',
@@ -178,13 +185,15 @@ const UNIVERSAL_SOURCE_SNAPSHOT = [
   'review-addressed-comments/SKILL.md 25283cb89fd71a42553277c6617f14d6b2e382af157450f617414592616b8806 0644',
   'review-code/SKILL.md 97463cdb6e0885fd9c94b3c34773ca8ffb3e3de6daa5ca8c1139b8d540dd9a09 0644',
   'review-pr/agents/openai.yaml a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94 0644',
-  'review-pr/SKILL.md b3c0c30aeee200454190d6ca58824757a6134d53c5775b8707c39f5e82718da4 0644',
+  'review-pr/SKILL.md 077261c94ff76c6776b0f3c8dab1639fe8a6af2a12f09ba897fb8c4141531d9b 0644',
+  'review-pr-2-beta/agents/openai.yaml a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94 0644',
+  'review-pr-2-beta/SKILL.md a0aa4b42f921c1a54f594ba02adb6666e7eb2c033ecc42aabac1114f247e703c 0644',
   'sharpen/agents/openai.yaml a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94 0644',
   'sharpen/SKILL.md aac4f8e6a1ffd70e3763314db37d3c2eb0cfea08bc63e98907aca6dae0343031 0644',
   'show-me-your-work/references/decision-log-template.tsv 6779378006a2f5225e8c06deb84f1d913fb532041ebbb6e50d94600bfe3f4b76 0644',
   'show-me-your-work/scripts/log.sh a65a4bc5fb7cdeadbdb7b7ff1ca4682f4d9c42420942b2977cd17b46c4ac338e 0755',
   'show-me-your-work/SKILL.md 841416b161e178712173cd208fdd49e4150d1456ca25a16d7ce82f50955a98da 0644',
-  'simple-code/SKILL.md d9ee8cf454b86f0317054b4409fd1ffde329fe02adb4a991acde8be5fe6cdfc1 0644',
+  'simple-code/SKILL.md 2cf5da43a16b2f9bdac976c3e8ced5b2259a322abf0def686b201e0834b8a346 0644',
   'tdd/SKILL.md c80ccd382d26288085623e307aeafa91e0a23dc36b3f64030e72793ff070037d 0644',
   'teach/agents/openai.yaml a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94 0644',
   'teach/SKILL.md e9a38481991564446af177243f2b8f6cf8aaecccfce4e3ee4570075d28c416e9 0644',
@@ -217,7 +226,7 @@ const KIRO_PROMPT_SHA256 = {
   builder: 'a2ab3005bf9b72274690ae780e96a33a6588a90a528f36cdb19c41bed0bc3d66',
   'code-reviewer': '1a5ddb3dd222bb30c4789b61574b89cc242f54f8939e7b265c3ab58a4980ddf0',
   explore: 'fa5ce2ea004cc1258061970f98d3916690f4db4e527df032430c8e950594face',
-  'photon-lead': 'c8516655ae87c2d2b0f972f9b8fb72eebcafa2712abb3e84f18928738a1d580d',
+  'photon-lead': 'd7baa6f52af96d8a95349aa0e929493817683a4336985524ef23abc5d79f072a',
   'research-validator': 'c0b17309751b84a549e5587cd5cfdbc2be897ac74d8259948ad12ecd36024dfe',
   researcher: '0adcd287058b3e998032463dd41c43aaadfd5eddef413030cd5f5ef636a1a263',
   tester: '2a872af0eb68fbb390bcfa90d5ef0597d1a2baa0645cece61beefb834ee35497',
@@ -228,7 +237,7 @@ const KIRO_JSON_SHA256 = {
   builder: '5e37d98db3ccc2d14de457aeb5fd66d3aac0d132e6718b8ce00702a8022ef322',
   'code-reviewer': 'a4da35181264bcb54fec1452020f4eb533dde15669729fc038e918f4dd152166',
   explore: 'c9288066fc5443680a6b9faed447e21da78ece2e1c49b2f79f3f57b9739d24e5',
-  'photon-lead': '246b07c11d816d41893ababe3d920638d77ad2bc43db21c06484cc1e9903ac73',
+  'photon-lead': 'e4d6ed366b53e3a3a72ed517377541c6433c17288610d7a990ed0ff34099536c',
   'research-validator': '36bddb25df064a14c45daef63f658e1823c04aafb82537abfa90cb469c93d30c',
   researcher: 'd234a3721fe7a6b666baf92fdcfb3b5512f3225a1d4076f21c1338882fe3a2e9',
   tester: '0ea6a58a1f28d5aa0ddd8508a3bdba470c030c838a99495dd6e9297899293456',
@@ -360,7 +369,7 @@ developer_instructions = "Test the fixture."
 `);
   }
 
-  for (let index = 1; index <= 45; index += 1) {
+  for (let index = 1; index <= 49; index += 1) {
     const name = `universal-${String(index).padStart(2, '0')}`;
     await writeFixtureFile(root, `skills/universal/${name}/SKILL.md`, `---
 name: ${name}
@@ -553,7 +562,7 @@ test('production universal skills preserve the complete source snapshot for both
   );
   assert.equal(
     universal.reduce((count, variant) => count + variant.files.length, 0),
-    68,
+    73,
   );
 
   const expectedFiles = UNIVERSAL_SOURCE_SNAPSHOT.map((source) => ({
@@ -610,7 +619,7 @@ test('production universal skills preserve the complete source snapshot for both
       };
     })
     .sort((left, right) => left.source.localeCompare(right.source));
-  assert.equal(claudeFiles.length, 68);
+  assert.equal(claudeFiles.length, 73);
   assert.deepEqual(claudeFiles, expectedInstallFiles);
   assert.deepEqual(claudeFiles, codexFiles);
 
@@ -1007,7 +1016,7 @@ test('validation CLI prints the exact success output', async (t) => {
   assert.equal(stderr, '');
   assert.equal(
     stdout,
-    'Catalog valid: 8 agents, 46 skills (46 universal, 0 Claude, 0 Codex)\n',
+    'Catalog valid: 8 agents, 50 skills (50 universal, 0 Claude, 0 Codex)\n',
   );
 });
 

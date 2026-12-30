@@ -1,0 +1,272 @@
+[
+  {
+    "id": "json-index-exists-swallows-errors",
+    "lens": "Codebase Alignment & Software Principles",
+    "file": "nodes/ValkeyVectorStore/shared/jsonWrite.ts",
+    "line_range": "48-61",
+    "severity": "important",
+    "claim": "indexExists reimplements FT.INFO index-missing detection and treats every error other than 'unknown command' as 'index does not exist', unlike readIndexInfo/classifyFtError which the codebase uses to separate 'missing' from timeouts, NOAUTH and ACL denials.",
+    "evidence": "} catch (error) {\n\t\tconst message = error instanceof Error ? error.message : String(error);\n\t\tif (message.includes('unknown command')) { throw new Error(...) }\n\t\treturn false;",
+    "suggested_fix": "Replace indexExists with `(await readIndexInfo(client, indexName)) !== null` (or classifyFtError), so other FT.INFO errors propagate. Throw ValkeyUserError(SEARCH_MODULE_MISSING, 'search-module-missing') instead of a plain Error."
+  },
+  {
+    "id": "json-write-plain-errors-not-user-error",
+    "lens": "Codebase Alignment & Software Principles",
+    "file": "nodes/ValkeyVectorStore/shared/jsonWrite.ts",
+    "line_range": "55-57,106-108,158-168",
+    "severity": "nit",
+    "claim": "jsonWrite.ts throws plain Error and re-implements messageOf, while the rest of shared/ uses ValkeyUserError with a code and the shared messageOf helper.",
+    "evidence": "throw new Error('Failed to run FT.INFO command. Please ensure that you are running a Valkey server'); ... const last = error instanceof Error ? error.message : String(error);",
+    "suggested_fix": "Import messageOf from ./errors. Use ValkeyUserError with a code for the user-fixable cases (module missing, wrong vector or ID counts)."
+  },
+  {
+    "id": "key-prefix-strip-duplicated",
+    "lens": "Codebase Alignment & Software Principles",
+    "file": "nodes/ValkeyVectorStore/shared/jsonWrite.ts",
+    "line_range": "197",
+    "severity": "nit",
+    "claim": "Stripping the key prefix from an ID is written inline in jsonWrite.ts and jsonSearch.ts although insert.ts already exports stripKeyPrefix.",
+    "evidence": "written.push(key.startsWith(config.keyPrefix) ? key.slice(config.keyPrefix.length) : key);  // jsonSearch.ts: key !== undefined && key.startsWith(config.keyPrefix) ? key.slice(config.keyPrefix.length) : key",
+    "suggested_fix": "Call stripKeyPrefix in both places. Move it, with toJsonKey, into one small keys module that insert, jsonWrite, jsonSearch and filteredStore import."
+  },
+  {
+    "id": "json-write-config-built-twice",
+    "lens": "Codebase Alignment & Software Principles",
+    "file": "nodes/ValkeyVectorStore/shared/filteredStore.ts",
+    "line_range": "123-143",
+    "severity": "nit",
+    "claim": "The JsonWriteConfig object is assembled by hand in two places with different quirks (a cast in one, a dummy 'HNSW' in the other), so the two JSON write paths can drift.",
+    "evidence": "filteredStore.ts: algorithm: 'HNSW',\n\tcreateIndex: false,   insert.ts: algorithm: config.algorithm as 'HNSW' | 'FLAT',",
+    "suggested_fix": "Add one toJsonWriteConfig(config, overrides) next to toLibraryConfig in config.ts. Make algorithm optional when createIndex is false, or type InsertConfig.algorithm as 'HNSW' | 'FLAT' to drop the cast."
+  },
+  {
+    "id": "store-imports-helpers-from-insert",
+    "lens": "Codebase Alignment & Software Principles",
+    "file": "nodes/ValkeyVectorStore/shared/filteredStore.ts",
+    "line_range": "11-16",
+    "severity": "nit",
+    "claim": "filteredStore.ts imports general helpers (readDocumentId, stripKeyPrefix, validateDocumentMetadata, withOwnMetadata) from insert.ts, and insert.ts imports hasOwn and toCustomSchema from filters.ts, so helper placement does not follow the module names and the store depends on the insert pipeline (clearIndex, jsonWrite).",
+    "evidence": "import {\n\treadDocumentId,\n\tstripKeyPrefix,\n\tvalidateDocumentMetadata,\n\twithOwnMetadata,\n} from './insert';",
+    "suggested_fix": "Move these document and ID helpers into a shared module (for example documents.ts) so filteredStore and insert both depend on it."
+  },
+  {
+    "id": "attribute-name-rules-copied-from-library",
+    "lens": "Codebase Alignment & Software Principles",
+    "file": "nodes/ValkeyVectorStore/shared/config.ts",
+    "line_range": "232-271",
+    "severity": "nit",
+    "claim": "readDeclaredFields keeps its own copy of the library's attribute-name character set, which the comment admits must be 'kept in line', although validateMetadataKey in the same file already delegates to assertValidAttributePart.",
+    "evidence": "const INVALID_FIELD_CHARS = ',.<>{}[]\"\\':;!@#$%^&*()-+=~/\\\\|?'; // Kept in line with assertValidAttributePart in @langchain/valkey.",
+    "suggested_fix": "Call assertValidAttributePart for each declared name through a wrapper like validateMetadataKey. Keep only the whitespace check locally."
+  },
+  {
+    "id": "node-error-conversion-not-reused",
+    "lens": "Codebase Alignment & Software Principles",
+    "file": "nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts",
+    "line_range": "103-125",
+    "severity": "nit",
+    "claim": "getFilterFields rebuilds NodeOperationError conversion by hand, twice, instead of reusing toNodeError, and the credential test declares its client type as Awaited<ReturnType<typeof createValkeyClient>> although ValkeyClient is exported.",
+    "evidence": "throw new NodeOperationError(this.getNode(), messageOf(error));  ...  let client: Awaited<ReturnType<typeof createValkeyClient>> | undefined;",
+    "suggested_fix": "Let toNodeError accept ILoadOptionsFunctions and use it in getFilterFields. Type the credential-test client as ValkeyClient."
+  },
+  {
+    "id": "retrieve-config-type-repeats-update-config",
+    "lens": "Codebase Alignment & Software Principles",
+    "file": "nodes/ValkeyVectorStore/shared/retrieve.ts",
+    "line_range": "23",
+    "severity": "nit",
+    "claim": "buildRetrieveStore declares an ad hoc `StoreConfig & { ttl?: number; updateMode?: boolean }` that restates UpdateConfig from config.ts, and the node picks between readStoreConfig and readUpdateConfig on the mode string.",
+    "evidence": "config: StoreConfig & { ttl?: number; updateMode?: boolean },",
+    "suggested_fix": "Type it as StoreConfig | UpdateConfig and read updateMode from the union."
+  },
+  {
+    "id": "json-write-unused-options",
+    "lens": "Codebase Alignment & Software Principles",
+    "file": "nodes/ValkeyVectorStore/shared/jsonWrite.ts",
+    "line_range": "26-27,93",
+    "severity": "nit",
+    "claim": "JsonWriteConfig.batchSize and the timeoutMs parameter of waitForIndexOnAllPrimaries have no caller that sets them, so they are options for a need that does not exist.",
+    "evidence": "/** Number of documents written in one batch. */\n\tbatchSize?: number;  ...  timeoutMs = INDEX_WAIT_TIMEOUT_MS,",
+    "suggested_fix": "Remove both and use the constants (a BATCH_SIZE constant for 1000, INDEX_WAIT_TIMEOUT_MS directly)."
+  },
+  {
+    "id": "errors-messageof-exported-late",
+    "lens": "Codebase Alignment & Software Principles",
+    "file": "nodes/ValkeyVectorStore/shared/errors.ts",
+    "line_range": "53-79",
+    "severity": "nit",
+    "claim": "messageOf is a private function re-exported at the end of the file with `export { messageOf }`, unlike every other export in errors.ts, which uses `export` on the declaration.",
+    "evidence": "function messageOf(error: unknown): string {  ...  export { messageOf };",
+    "suggested_fix": "Write `export function messageOf` and delete the trailing export."
+  },
+  {
+    "id": "internal-task-ref-in-comment",
+    "lens": "Codebase Alignment & Software Principles",
+    "file": "nodes/ValkeyVectorStore/shared/insert.ts",
+    "line_range": "184",
+    "severity": "nit",
+    "claim": "A source comment cites 'Task 1a/1c', an internal tracker reference that a reader of the repository cannot resolve.",
+    "evidence": "// every valkey-search version tested (Task 1a/1c), so refuse it.",
+    "suggested_fix": "Name the versions tested, or link the upstream issue."
+  },
+  {
+    "id": "vendored-dep-not-published",
+    "lens": "Correctness & Requirements",
+    "file": "package.json",
+    "line_range": "34-36, 69",
+    "severity": "important",
+    "claim": "The published package depends on a file: tarball under vendor/ that is excluded from the npm tarball, so installing the community node from npm fails with ENOENT.",
+    "evidence": "\"files\": [ \"dist\" ]  and  \"@langchain/valkey\": \"file:vendor/langchain-valkey-0.0.1.tgz\"",
+    "suggested_fix": "Publish @langchain/valkey to npm and depend on a semver range, or add \"vendor\" to \"files\" (and verify with `npm pack` plus install in a clean dir). Confidence about install failure ~85%; `npm pack --dry-run` would confirm vendor/ is absent."
+  },
+  {
+    "id": "clear-index-expression-boolean",
+    "lens": "Correctness & Requirements",
+    "file": "nodes/ValkeyVectorStore/shared/config.ts",
+    "line_range": "326-335",
+    "severity": "important",
+    "claim": "Delete Index and Documents is read with a strict `=== true`, so an expression that yields the string \"true\" silently skips the clear and inserts into the old data, while the credential flags use booleanFlag() to accept \"true\"/\"false\".",
+    "evidence": "clearIndex: options.clearIndex === true,",
+    "suggested_fix": "Parse it with booleanFlag('Delete Index and Documents', options.clearIndex, false, 'invalid-parameter') so \"true\" works and other values fail loudly."
+  },
+  {
+    "id": "client-leak-on-filter-read-error",
+    "lens": "Correctness & Requirements",
+    "file": "nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts",
+    "line_range": "149-160",
+    "severity": "important",
+    "claim": "getVectorStoreClient opens a client and then evaluates readFilterRows(get) as an argument to buildRetrieveStore, outside buildRetrieveStore's try/catch. If getNodeParameter throws (for example a failing expression in a filter value), the open client is never closed.",
+    "evidence": "const client = await openClient(context);\n\t\t\tconst store = await buildRetrieveStore(client, config, embeddings, readFilterRows(get));",
+    "suggested_fix": "Call readFilterRows(get) before openClient(context), or wrap both in try/catch that closes the client. Same pattern applies if toHostVectorStore throws after the store owns the client."
+  },
+  {
+    "id": "update-numeric-id-rejected",
+    "lens": "Correctness & Requirements",
+    "file": "nodes/ValkeyVectorStore/shared/filteredStore.ts",
+    "line_range": "74-79",
+    "severity": "nit",
+    "claim": "UNCERTAIN: Update rejects a numeric ID with the message 'Update needs the ID of the document to write', although Insert accepts numeric IDs (readDocumentId stringifies finite numbers). If n8n returns a number for `{{ $json.id }}` in the string-typed ID parameter, Update on a numeric ID always fails with a misleading error.",
+    "evidence": "if (!ids?.length || ids.some((id) => typeof id !== 'string' || id.trim() === '')) {",
+    "suggested_fix": "Coerce finite numbers to String before the check (as readDocumentId does), or give a type-specific error. Resolved by running Update with ID `={{ 42 }}` in n8n."
+  },
+  {
+    "id": "clear-once-per-node-run-not-execution",
+    "lens": "Correctness & Requirements",
+    "file": "nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts",
+    "line_range": "42-44, 129-134",
+    "severity": "nit",
+    "claim": "UNCERTAIN: the clear-once flag lives in a WeakMap keyed by the execute context, which n8n creates per node run. In a Loop Over Items workflow each loop iteration is a new node run in the same workflow execution, so each iteration re-clears and deletes the previous iteration's documents, which differs from the requirement 'The clear runs once per execution, across all batches'.",
+    "evidence": "const insertStates = new WeakMap<object, InsertState>();  ...  let state = insertStates.get(context);",
+    "suggested_fix": "Confirm intended meaning of 'execution'. If it means workflow execution, key the flag on this.getExecutionId() + node name; otherwise document that Delete Index and Documents must not be used inside a loop."
+  },
+  {
+    "id": "ci-workflow-no-permissions-block",
+    "lens": "Correctness & Security",
+    "file": ".github/workflows/ci.yml",
+    "line_range": "1-17",
+    "severity": "nit",
+    "claim": "CWE-250/CWE-732: ci.yml declares no top-level or per-job `permissions:`, so every job (including the push-to-main run) gets the repository default GITHUB_TOKEN scope, which is read/write on repos using the legacy default. Every sibling workflow (e2e.yml, lint-commits.yml, lint-pr-title.yml, security.yml) sets least-privilege permissions explicitly.",
+    "evidence": "ci.yml starts `name: CI` / `on: pull_request: push: branches: - main` / `concurrency:` / `jobs:` with no `permissions:` key, while e2e.yml has `permissions:\\n  contents: read`.",
+    "suggested_fix": "Add `permissions:\\n  contents: read` at the top level of ci.yml."
+  },
+  {
+    "id": "security-workflow-semgrep-unpinned-image",
+    "lens": "Correctness & Security",
+    "file": ".github/workflows/security.yml",
+    "line_range": "19-27",
+    "severity": "nit",
+    "claim": "CWE-829/CWE-1357: the Semgrep job runs a mutable container tag and pulls rules from the registry at run time (`--config auto`), while every action and git-secrets in the same file is pinned to a commit SHA. The scanner that gates the repo can change behaviour (or be compromised) without a PR, and `--config auto` also sends project metadata to semgrep.dev.",
+    "evidence": "`image: semgrep/semgrep` and `run: semgrep scan --config auto --error --exclude-rule generic.secrets.security.detected-private-key.detected-private-key`",
+    "suggested_fix": "Pin the image by digest (`semgrep/semgrep@sha256:...`), use an in-repo rules file or a pinned ruleset instead of `--config auto`, and add `--metrics=off`. Document why the private-key rule is excluded or scope the exclusion to the specific fixture path."
+  },
+  {
+    "id": "e2e-unpinned-install-from-pr-trigger",
+    "lens": "Correctness & Security",
+    "file": ".github/workflows/e2e.yml",
+    "line_range": "21-21,73-77",
+    "severity": "nit",
+    "claim": "CWE-1357/CWE-494: the e2e job runs on `pull_request` and nightly, installs n8n with its full unlocked transitive tree (install scripts enabled) and pulls an Ollama model by the mutable `:latest` tag. The n8n top-level version is pinned but nothing below it is, and the cache key never changes when the transitive set or model digest does, so a malicious transitive release executes on the runner on the next cache miss.",
+    "evidence": "`run: 'npm install -g --no-audit --no-fund --prefix \"$RUNNER_TEMP/n8n\" \"n8n@$N8N_VERSION\"'` and `EMBEDDING_MODEL: 'mxbai-embed-large:latest'`",
+    "suggested_fix": "Install with `--ignore-scripts` if n8n tolerates it, or generate and commit a lockfile for the n8n install (npm ci in a dedicated dir). Pin the model by digest or exact tag. The job already has `contents: read` and no secrets, which limits the blast radius."
+  },
+  {
+    "id": "clear-index-before-compatibility-check",
+    "lens": "Correctness & Security",
+    "file": "nodes/ValkeyVectorStore/shared/insert.ts",
+    "line_range": "293-319",
+    "severity": "nit",
+    "claim": "CWE-754/CWE-285: with Delete Index and Documents enabled, SCAN+UNLINK runs over the prefixes of whatever index name is configured before `assertCompatible` runs. A mistyped or expression-derived Valkey Index that names a non-vector or foreign index (for example one with prefix `user:`) deletes every key of every type under that prefix; the compatibility check that would have rejected it executes only afterwards. README line 131 documents the risk but the code does not guard it.",
+    "evidence": "`const prefixes = prefixesToClear(existing?.prefixes, config.keyPrefix);\\n\\t\\t\\tawait deps.clear(client, config.indexName, prefixes);` precedes `let fields = await check();` (which calls `assertCompatible`)",
+    "suggested_fix": "When the index exists, validate that it has a vector field with the configured vectorKey (the structural part of assertCompatible) before calling `deps.clear`, and refuse to clear an index that has no vector attribute."
+  },
+  {
+    "id": "vectorkey-contentkey-unvalidated-in-query",
+    "lens": "Correctness & Security",
+    "file": "nodes/ValkeyVectorStore/shared/config.ts",
+    "line_range": "223-225",
+    "severity": "nit",
+    "claim": "CWE-943/CWE-74: metadataKey is validated with assertValidAttributePart, but Embedding Key (vectorKey) is not, and it is interpolated unescaped into the FT.SEARCH query `KNN ${k} @${vectorKey} $vector`. Both fields accept expressions, so workflow data containing `)`, spaces or `=>` can alter the query structure (for example dropping the KNN clause or the metadata filter). Exploitability needs an attacker-influenced expression in node configuration, so impact is limited to expression-driven setups.",
+    "evidence": "`vectorKey: nonEmpty('Embedding Key', options.vectorKey, 'content_vector'),` while only `validateMetadataKey(metadataKey)` is called; filteredStore.ts passes `vectorKey: this.vectorKey` to `buildCustomQuery`.",
+    "suggested_fix": "Run `assertValidAttributePart` (or the node's INVALID_FIELD_CHARS check) on vectorKey, and on contentKey, in readStoreConfig next to validateMetadataKey."
+  },
+  {
+    "id": "update-mode-id-overwrites-without-filter-scope",
+    "lens": "Correctness & Security",
+    "file": "nodes/ValkeyVectorStore/shared/filteredStore.ts",
+    "line_range": "67-78,123-143",
+    "severity": "nit",
+    "claim": "UNCERTAIN: CWE-639. Update upserts under `prefix + id` and deletes the old key first, without checking that the existing document matches the node's Metadata Filter. README line 153 presents the filter as suitable for tenant isolation, but writes are not scoped by it: an ID taken from untrusted workflow input (webhook field) can replace another tenant's document and rewrite its tenant metadata. Resolved by confirming whether Update mode is intended to be tenant-scoped.",
+    "evidence": "`addDocuments` -> `checkUpdate` only requires `ids?.length` and non-blank strings; `jsonWrite.ts`: `if (ids) batch.del([key]);` followed by `JSON.SET`, with no read of the existing document's metadata.",
+    "suggested_fix": "Either document that the filter protects reads only, or in Update mode read the existing key and require its metadata to satisfy the configured filter before replacing it."
+  },
+  {
+    "id": "test-clear-once-not-exercised-through-node",
+    "lens": "testability",
+    "file": "nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts",
+    "line_range": "42-47,129-147",
+    "severity": "important",
+    "claim": "AC9 'the clear runs once per execution, across all batches' depends on the node keeping InsertState in a WeakMap keyed by the context object the factory passes, but no test drives populateVectorStore across several batches, so a factory that passes a new context per batch would clear (and delete earlier batches) every time without any test failing.",
+    "evidence": "const insertStates = new WeakMap<object, InsertState>(); ... let state = insertStates.get(context); if (!state) { state = newInsertState(); insertStates.set(context, state); }. insert.test.ts 'clears once per execution across batches' and the integration 'clears once across batches' hand-build one InsertState and call insertBatch directly; the e2e ingest uses 4 documents, so it is a single batch.",
+    "suggested_fix": "Add a node-level test that calls the configured populateVectorStore twice with the same context object and clearIndex on (fake client or integration) and asserts one clear. Add an e2e ingest with more documents than the factory batch size and clearIndex true, then count the stored documents."
+  },
+  {
+    "id": "test-update-mode-branch-in-getvectorstoreclient-mimicked",
+    "lens": "testability",
+    "file": "nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts",
+    "line_range": "149-160",
+    "severity": "nit",
+    "claim": "The Update-mode branch of getVectorStoreClient (readUpdateConfig, so the update TTL and updateMode reach the store) is never executed by a test. The integration helper only imitates how the node builds the store, so a regression in this branch would not be caught.",
+    "evidence": "const config = get('mode', '') === 'update' ? readUpdateConfig(get) : readStoreConfig(get); ... test/integration/valkey.int.test.ts:869 '/** The store n8n's Update writes through, as getVectorStoreClient builds it. */'. No test references getVectorStoreClient, releaseVectorStoreClient or toNodeError.",
+    "suggested_fix": "In node.test.ts call the factory-built getVectorStoreClient with a fake context (mode 'update' and 'retrieve') and mocked createClient, and assert the TTL and updateMode on the returned store and that errors surface as NodeOperationError with itemIndex."
+  },
+  {
+    "id": "test-credential-test-failure-path-missing",
+    "lens": "testability",
+    "file": "nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts",
+    "line_range": "83-100",
+    "severity": "nit",
+    "claim": "The unit tests for valkeyApiConnectionTest cover only a successful PING and an invalid credential. The error path where connect or PING rejects (and the client must still be closed) has no unit test, although AC1 says Test connection runs PING with a timeout.",
+    "evidence": "} catch (error) { return { status: 'Error', message: messageOf(error) }; } finally { client?.close(); } versus node.test.ts:208 'reports success and closes the client when the server answers PING' and :223 'reports an invalid credential without connecting'. The wrong-password case exists only in the integration test.",
+    "suggested_fix": "Add a unit test where client.ping rejects (and one where createClient rejects with a timeout error), asserting status 'Error', the message, and that close was called once."
+  },
+  {
+    "id": "test-clearindex-cluster-branch-unit-untested",
+    "lens": "testability",
+    "file": "nodes/ValkeyVectorStore/shared/clearIndex.ts",
+    "line_range": "42-60",
+    "severity": "nit",
+    "claim": "The cluster branch of scanAndUnlink (ClusterScanCursor, isFinished) is never run by the unit tests because the fake client is a plain object, so `client instanceof GlideClusterClient` is always false. Only the cluster-integration CI job covers it, and that job is skipped locally when VALKEY_HOST is unset.",
+    "evidence": "const isCluster = client instanceof GlideClusterClient; ... fakeKeyspace() in test/clearIndex.test.ts returns `const client = { scan: jest.fn(...), unlink: jest.fn(...) }`.",
+    "suggested_fix": "Add a unit test with a fake created via Object.create(GlideClusterClient.prototype) whose scan returns [ClusterScanCursor, keys] over several pages, asserting every page is unlinked and the loop stops when isFinished() is true."
+  },
+  {
+    "id": "test-acl-username-and-tls-only-mocked",
+    "lens": "testability",
+    "file": "nodes/ValkeyVectorStore/shared/client.ts",
+    "line_range": "18-32",
+    "severity": "nit",
+    "claim": "Connections with an ACL username and with TLS are only tested against a mocked GlideClient.createClient. CI runs every integration job with requirepass and the default user, over plain TCP, so a wrong username/credentials or useTLS wiring would not be caught.",
+    "evidence": "client.test.ts:42 'passes every credential field and both timeouts to Glide' (mock). ci.yml: VALKEY_EXTRA_FLAGS: --requirepass ci-test-password, VALKEY_PASSWORD: ci-test-password, no VALKEY_USERNAME and VALKEY_TLS unset.",
+    "suggested_fix": "In the integration job, create an ACL user (ACL SETUSER) with the needed permissions and run the credential test and one insert with VALKEY_USERNAME set. Optionally add a TLS-enabled server case."
+  }
+]

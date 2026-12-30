@@ -1,0 +1,105 @@
+[
+  {
+    "id": "e2e-harness-hides-unpublishable-vendor-dependency",
+    "lens": "repo-tooling",
+    "file": "test/e2e/harness.ts",
+    "line_range": "173-175",
+    "severity": "important",
+    "claim": "The e2e harness works around the fact that the published tarball cannot install: `@langchain/valkey` is declared as `file:vendor/langchain-valkey-0.0.1.tgz`, but `files: [\"dist\"]` leaves `vendor/` out of the package, so the README's install path (Settings > Community Nodes > Install `n8n-nodes-valkey-vector-store`) fails, and the e2e suite never installs the package the way a user does.",
+    "evidence": "harness.ts:173-175: `// The packed package depends on @langchain/valkey through a relative file path that is not in the tarball, so it is resolved from the repo.` / `overrides: { '@langchain/valkey': langchainValkeyDependency() },`; package.json: `\"@langchain/valkey\": \"file:vendor/langchain-valkey-0.0.1.tgz\"` with `\"files\": [\"dist\"]`",
+    "suggested_fix": "Publish @langchain/valkey to npm and depend on a registry version, or bundle it (`bundleDependencies: [\"@langchain/valkey\"]`, or add `vendor/` to `files`). Then delete the `overrides` workaround so the e2e install matches a real community-node install and fails if the package cannot install.",
+    "probe": "`npm pack --dry-run --ignore-scripts` in the checkout: `npm notice total files: 3` (LICENSE, README.md, package.json; no vendor/langchain-valkey-0.0.1.tgz), while `ls vendor` shows `langchain-valkey-0.0.1.tgz`"
+  },
+  {
+    "id": "e2e-clear-index-once-per-execution-untested-in-n8n",
+    "lens": "testability",
+    "file": "test/e2e/workflows.ts",
+    "line_range": "171-183",
+    "severity": "important",
+    "claim": "AC9 \"the clear runs once per execution, across all batches\" relies on `insertStates` being keyed by the n8n context object, but no test drives that through n8n: the e2e Insert has 4 documents, under n8n's default `embeddingBatchSize` of 200, so there is only one `populateVectorStore` call. Every `clearIndex: true` ingest also runs on a fresh index, so Delete Index and Documents never deletes anything end to end.",
+    "evidence": "workflows.ts:180: `insertOptions: { clearIndex: options.clearIndex ?? false },` (no `embeddingBatchSize`); workflows.e2e.test.ts:86-89: `const store = newStore('kb', storageType);` ... `runSuccessfully(ingestWorkflow(store, SUPPORT_DOCUMENTS, { clearIndex: true }));`; node.ts:43: `/** Insert state per execution; the factory passes the same context to every batch. */`",
+    "suggested_fix": "Add an e2e case that ingests into an existing index with `clearIndex: true` and `embeddingBatchSize: 1`. Assert that the old documents are gone and all 4 new ones remain. If the clear ran per batch, only the last document would remain.",
+    "probe": "n8n-io/n8n packages/@n8n/ai-utilities/.../operations/insertOperation.ts: `const embeddingBatchSize = context.getNodeParameter('embeddingBatchSize', 0, 200) ?? 200;` ... `for (let i = 0; i < documentsForEmbedding.length; i += embeddingBatchSize) { ... await args.populateVectorStore(context, embeddings, nextBatch, 0, documentsForEmbedding);`"
+  },
+  {
+    "id": "int-flaky-unlink-wrapper-misses-cluster-path",
+    "lens": "testability",
+    "file": "test/integration/valkey.int.test.ts",
+    "line_range": "799-812",
+    "severity": "nit",
+    "claim": "In the cluster CI job, the 'keeps the index when deleting fails' test passes without reaching the injected unlink failure. The plain `flaky` object is not a `GlideClusterClient`, so `scanAndUnlink` takes the standalone branch and passes the string cursor '0' to the cluster client's `scan`. That call throws `cursor.getCursor is not a function`, and clearIndex wraps the error in the same 'The index was not dropped' message.",
+    "evidence": "valkey.int.test.ts:800-801: `const flaky = {` / `scan: client.scan.bind(client),`; clearIndex.ts:42-43: `const isCluster = client instanceof GlideClusterClient;` / `let cursor: ClusterScanCursor | string = isCluster ? new ClusterScanCursor() : '0';`",
+    "suggested_fix": "Build the fake so it keeps the prototype, for example `const flaky = Object.create(client); flaky.unlink = ...`. Alternatively, run the case only on standalone. Also add `expect(failed).toBe(true)` so the test proves that unlink was the call that failed.",
+    "probe": "valkey-glide v2.5.2 node/src/GlideClusterClient.ts `createClusterScanPromise(cursor: ClusterScanCursor, ...)`: `const cursorId = cursor.getCursor();` (a string has no getCursor); ci.yml runs `npm run test:int` with `VALKEY_CLUSTER: 'true'`"
+  },
+  {
+    "id": "int-leftover-task-reference",
+    "lens": "cleanup",
+    "file": "test/integration/valkey.int.test.ts",
+    "line_range": "127-132",
+    "severity": "nit",
+    "claim": "A comment refers to an internal planning item, '(Task 1a)', that does not exist in the repository.",
+    "evidence": "valkey.int.test.ts:128: ` * The error valkey-search 1.0.x gives for a filter on a JSON index in cluster` / `129:  * mode (Task 1a).`",
+    "suggested_fix": "Delete '(Task 1a)', or replace it with a link to the README Storage Type section that documents the limit."
+  },
+  {
+    "id": "int-test-title-says-standalone",
+    "lens": "docs-messages",
+    "file": "test/integration/valkey.int.test.ts",
+    "line_range": "276-279",
+    "severity": "nit",
+    "claim": "The test is titled 'connects to a standalone server', but CI also runs it against a cluster (VALKEY_CLUSTER=true), where it connects with a cluster client.",
+    "evidence": "valkey.int.test.ts:276: `it('connects to a standalone server with search', async () => {`; :203: `// The client is standalone or cluster depending on VALKEY_CLUSTER;`",
+    "suggested_fix": "Rename it to 'connects to the server and finds the search module'."
+  },
+  {
+    "id": "smoke-test-restates-implementation",
+    "lens": "testability",
+    "file": "test/smoke.test.ts",
+    "line_range": "4-7",
+    "severity": "nit",
+    "claim": "The first smoke test copies the expressions that define `integrationEnabled` and `describeIntegration`, so it cannot fail unless setup.ts is changed in the same way, and it checks no behavior.",
+    "evidence": "smoke.test.ts:5-6: `expect(integrationEnabled).toBe(Boolean(process.env.VALKEY_HOST));` / `expect(describeIntegration).toBe(integrationEnabled ? describe : describe.skip);`; setup.ts:13-15: `export const integrationEnabled = Boolean(process.env.VALKEY_HOST);` / `export const describeIntegration = integrationEnabled ? describe : describe.skip;`",
+    "suggested_fix": "Delete the tautological case. Keep only the RUN_PREFIX format check, or drop smoke.test.ts."
+  },
+  {
+    "id": "cleanup-run-rescans-keyspace-per-index",
+    "lens": "efficiency",
+    "file": "test/integration/setup.ts",
+    "line_range": "60-63",
+    "severity": "nit",
+    "claim": "`cleanupRun`, which runs after every integration test, repeats a full SCAN MATCH of the keyspace for RUN_PREFIX once per tracked index, plus once more for the `__cleanup__` name. The first pass already deleted every key, so the later passes do nothing. On the shared server the comment describes, each extra pass walks every key.",
+    "evidence": "setup.ts:60-63: `for (const indexName of createdIndexes) {` / `await clearIndex(client, indexName, [RUN_PREFIX]);` / `}` / `await clearIndex(client, `n8n-test-${RUN_ID}-__cleanup__`, [RUN_PREFIX]);`",
+    "suggested_fix": "Delete the keys under RUN_PREFIX once, then drop each tracked index with `GlideFt.dropindex`, ignoring an 'index missing' error."
+  },
+  {
+    "id": "e2e-start-leaks-stub-on-failure",
+    "lens": "correctness",
+    "file": "test/e2e/harness.ts",
+    "line_range": "134-147",
+    "severity": "nit",
+    "claim": "If `waitForServer`, `installPackage` or `importCredentials` throws, `start()` never returns the instance. The chat model stub child process then keeps running, the temp folder stays, and `afterAll`'s `n8n?.stop()` is a no-op. The live child process keeps Jest from exiting, so the CI job hangs until its timeout instead of reporting the setup error.",
+    "evidence": "harness.ts:135: `const chatModelStub = spawn(` ... `:145-147: instance.installPackage();` / `instance.importCredentials();` / `return instance;`; workflows.e2e.test.ts:79: `n8n?.stop();`",
+    "suggested_fix": "In `start()`, wrap the steps after `spawn` in try/catch, and call `instance.stop()` (or `chatModelStub.kill()` and `rmSync(rootFolder)`) before rethrowing."
+  },
+  {
+    "id": "int-scan-loop-duplicated",
+    "lens": "design-fit",
+    "file": "test/integration/valkey.int.test.ts",
+    "line_range": "83-104",
+    "severity": "nit",
+    "claim": "`scanKeys` copies the standalone and cluster cursor dispatch from `scanAndUnlink` in clearIndex.ts line by line. A change to one cursor protocol has to be made twice.",
+    "evidence": "valkey.int.test.ts:89-91: `const isCluster = client instanceof GlideClusterClient;` / `let cursor: ClusterScanCursor | string = isCluster ? new ClusterScanCursor() : '0';` / `const done = () => (isCluster ? (cursor as ClusterScanCursor).isFinished() : cursor === '0');`; clearIndex.ts:42-44 has the same three lines",
+    "suggested_fix": "Export a `scanKeysByPrefix(client, prefix, onKeys)` from clearIndex.ts. Use it from both `scanAndUnlink` and the test's `scanKeys`."
+  },
+  {
+    "id": "npm-test-runs-e2e-against-stale-dist",
+    "lens": "repo-tooling",
+    "file": "package.json",
+    "line_range": "24",
+    "severity": "nit",
+    "claim": "`npm test` runs plain `jest`, and `testMatch: ['**/*.test.ts']` also matches test/e2e/workflows.e2e.test.ts. With N8N_E2E_BIN and VALKEY_HOST set, `npm test` therefore runs the e2e suite without the `npm run build` that `test:e2e` does, and without `--runInBand`. The harness then packs whatever `dist/` is on disk, so the run may test a stale build.",
+    "evidence": "package.json: `\"test\": \"jest\",` and `\"test:e2e\": \"npm run build && jest test/e2e --runInBand\",`; harness.ts:158: `const tarball = execFileSync('npm', ['pack', '--silent', '--pack-destination', packFolder], {`",
+    "suggested_fix": "Make `test` the same as `test:unit`, or add `--testPathIgnorePatterns /test/e2e/` to it, so the e2e suite runs only through `test:e2e`."
+  }
+]

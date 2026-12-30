@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-valkey-search-pr1746",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "a4c673b1-5f75-473d-b746-0d63c4e2d493",
+  "provider_session_id": "5be529e5-dbb9-442c-ae17-295893d1d81c",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 84273,
+      "cacheCreationInputTokens": 84273,
+      "cacheReadInputTokens": 676815,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.031242775,
+      "inputTokens": 20,
+      "maxOutputTokens": 128000,
+      "outputTokens": 27877,
+      "provider": "bedrock",
+      "thinkingTokens": 21189,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "[\n  {\"id\":\"decode-not-aligned-with-encode-rule\",\"lens\":\"requirements\",\"file\":\"src/coordinator/metadata_manager.cc\",\"line_range\":\"884-920\",\"severity\":\"important\",\"claim\":\"The requirement says Encode and Decode share one rule, vmsdk::ParseDbTag, where a leading tag is a DB number only if it is digits only and fits in int32_t. The diff changes only Encode, and Decode still treats any leading tag that starts with a digit as a DB number.\",\"evidence\":\"Decode, line 891: `while (!front_tag.empty() \u0026\u0026 std::isdigit(front_tag.front())) {`. Encode, line 914: `if (db_num_ == 0 \u0026\u0026 !vmsdk::StartsWithDbTag(name_)) {`. vmsdk/src/utils.h:116 declares only `bool StartsWithDbTag(absl::string_view name);`. No ParseDbTag exists in the workspace.\",\"suggested_fix\":\"Add one shared vmsdk::ParseDbTag that accepts only digits and a value that fits in int32_t. Use it in ObjName::Decode (replacing the digit loop and std::stoul) and in ObjName::Encode and GetMinVersion.\"},\n  {\"id\":\"decode-stoul-crash-and-wrap-remain\",\"lens\":\"correctness-security\",\"file\":\"src/coordinator/metadata_manager.cc\",\"line_range\":\"891-901\",\"severity\":\"important\",\"claim\":\"A bare id with a digit tag that overflows is still parsed by std::stoul, so a 30-digit tag throws std::out_of_range and a value above UINT32_MAX silently wraps (CWE-248 uncaught exception, CWE-197 numeric truncation). This is the crash the PR says it fixes, and it is still reachable through peer metadata.\",\"evidence\":\"Line 901: `return {static_cast\u003cuint32_t\u003e(std::stoul(db_num_str)),`. Line 927 in CreateEntryOnReplica: `auto obj_name = ObjName::Decode(id);`. Decode is also called at lines 570 and 769 on ids from peers and from the RDB.\",\"suggested_fix\":\"Parse the tag as digits only with an int32_t bound check, as in ParseDbTag, and return the name unchanged on overflow. Do not call std::stoul on the raw digits. Add a Decode test for a 30-digit bare id and for `{4294967297}idx`.\"},\n  {\"id\":\"startswithdbtag-rule-diverges-from-spec\",\"lens\":\"requirements\",\"file\":\"vmsdk/src/utils.cc\",\"line_range\":\"200-204\",\"severity\":\"important\",\"claim\":\"StartsWithDbTag checks only that the first character of the tag is a digit. The spec requires digits only and an int32_t fit. So DB 0 `{2024-x}idx` gets id `{0}{2024-x}idx` and min version 1.1.0, where the spec table gives id `{2024-x}idx` and version 1.0.0. A rollback to a build without this change then refuses these indexes.\",\"evidence\": \"Line 203: `std::isdigit(static_cast\u003cunsigned char\u003e(hash_tag-\u003efront()));`. metadata_manager.cc:914: `if (db_num_ == 0 \u0026\u0026 !vmsdk::StartsWithDbTag(name_)) {`. index_schema.cc:2516: `vmsdk::StartsWithDbTag(unpacked-\u003ename())) {`. Test metadata_manager_test.cc:2260: `for (std::string name : {\\\"{1}idx\\\", \\\"{0}idx\\\", \\\"{12-x}idx\\\"}) {`.\",\"suggested_fix\":\"Implement the digits-only, int32_t-fit rule in the shared ParseDbTag. Use it in Encode and GetMinVersion. Change the `{12-x}idx` expectation in metadata_manager_test.cc to the bare id `{12-x}idx`, and add a case for a tag longer than int32_t.\"},\n  {\"id\":\"existing-test-enshrines-decode-bug\",\"lens\":\"testability\",\"file\":\"testing/coordinator/metadata_manager_test.cc\",\"line_range\":\"2251-2255\",\"severity\":\"important\",\"claim\":\"The existing IndexName test asserts that Decode reads `{1abc}def` as DB 1, which is the bug the spec says to fix. It passes only because Decode is unchanged, and it will contradict the fixed rule.\",\"evidence\": \"Line 2251: `// Prove that the new code ignores potential extension to within the hash tag`. Line 2253: `auto obj_name = ObjName::Decode(\\\"{1abc}def\\\");`. Line 2254: `EXPECT_EQ(\\\"def\\\", obj_name.GetName());`. Line 2255: `EXPECT_EQ(1, obj_name.GetDbNum());`.\",\"suggested_fix\":\"Once Decode uses the digits-only rule, change the expectation to DB 0 with name `{1abc}def`. Fix the comment at line 2251 to match.\"},\n  {\"id\":\"decode-cases-have-no-unit-tests\",\"lens\":\"testability\",\"file\":\"testing/coordinator/metadata_manager_test.cc\",\"line_range\":\"2258-2273\",\"severity\":\"important\",\"claim\":\"The new test checks only Encode output and Decode of `{0}`-prefixed ids. It has no Decode test for a bare `{12-x}idx`, `{4294967297}idx`, or a 30-digit tag, which the spec lists as unit test cases, so the Decode fix is untested.\",\"evidence\": \"Line 2262: `EXPECT_EQ(\\\"{0}\\\" + name, encoded);`. Line 2263: `auto decoded = ObjName::Decode(encoded);`. The diff adds no assertion on `ObjName::Decode` of a bare digit-tag id.\",\"suggested_fix\":\"Add assertions that `ObjName::Decode(\\\"{12-x}idx\\\")` gives DB 0 `{12-x}idx`, that `ObjName::Decode(\\\"{4294967297}idx\\\")` gives DB 0 `{4294967297}idx`, and that a 30-digit tag gives DB 0 without throwing.\"},\n  {\"id\":\"integration-test-missing-overflow-names\",\"lens\":\"testability\",\"file\":\"integration/test_hash_tag_index_name.py\",\"line_range\":\"12\",\"severity\":\"important\",\"claim\":\"The integration test covers only `{1}idx`, `{2024-x}idx`, and `{0}idx`. It has no case for a tag with 30 digits or for `{4294967297}idx`, which are the overflow crash and wrap cases. The PR body says the 5 tests include a 30-digit name, but the file has 4 test functions.\",\"evidence\": \"Line 12: `NAMES = [\\\"{1}idx\\\", \\\"{2024-x}idx\\\", \\\"{0}idx\\\"]`. Line 59: `def test_create_search_and_drop(self, name):`. Line 78: `def test_restarted_nodes_keep_the_index(self):`.\",\"suggested_fix\":\"Add a 30-digit tag name and `{4294967297}idx` to NAMES. Assert that the cluster stays alive and that the index is found on every node.\"},\n  {\"id\":\"parsedbtag-name-mismatch-with-spec\",\"lens\":\"docs-messages\",\"file\":\"vmsdk/src/utils.h\",\"line_range\":\"115-116\",\"severity\":\"nit\",\"claim\":\"The spec and PR body name the shared helper vmsdk::ParseDbTag, but the diff adds StartsWithDbTag. A reader following the spec cannot find the helper.\",\"evidence\": \"Line 115: `// coordinator::ObjName::Decode reads such a tag as a DB number.` Line 116: `bool StartsWithDbTag(absl::string_view name);`.\",\"suggested_fix\":\"Rename the helper to match the spec, or update the spec and the comment so they name the same function.\"},\n  {\"id\":\"db1-min-version-case-does-not-test-change\",\"lens\":\"testability\",\"file\":\"testing/index_schema_test.cc\",\"line_range\":\"3509-3515\",\"severity\":\"nit\",\"claim\":\"The Db1NameWithDbTag case expects kRelease11 for DB 1, which the existing `db_num != 0` branch already returns. The case passes without the change and guards nothing new.\",\"evidence\": \"Line 3509: `.test_name = \\\"Db1NameWithDbTag\\\",`. Line 3512: `.db_num = 1,`. Line 3513: `.expected_version = kRelease11,`. index_schema.cc:2515 already has `(unpacked-\u003ehas_db_num() \u0026\u0026 unpacked-\u003edb_num() != 0)`.\",\"suggested_fix\":\"Remove the case, or keep it only if the test name says it guards the DB 1 branch.\"},\n  {\"id\":\"startswithdbtag-no-direct-test\",\"lens\":\"testability\",\"file\":\"vmsdk/src/utils.cc\",\"line_range\":\"200-204\",\"severity\":\"nit\",\"claim\":\"StartsWithDbTag is a new public helper with no direct unit test in vmsdk/testing/utils_test.cc. Its boundary cases (a tag not at index 1, an empty tag, a non-digit first character) are covered only indirectly through ObjName::Encode.\",\"evidence\": \"Line 201: `auto hash_tag = ParseHashTag(name);`. Line 202: `return hash_tag \u0026\u0026 hash_tag-\u003edata() == name.data() + 1 \u0026\u0026`. vmsdk/testing/utils_test.cc tests ParseHashTag at line 117 and has no StartsWithDbTag case.\",\"suggested_fix\":\"Add cases to utils_test.cc for `{1}x`, `a{1}x`, `{}x`, `{a}x`, and `{1`.\"},\n  {\"id\":\"restart-test-comment-unclear\",\"lens\":\"docs-messages\",\"file\":\"integration/test_hash_tag_index_name.py\",\"line_range\":\"83-84\",\"severity\":\"nit\",\"claim\":\"The comment about the restart test does not match the loop body. It says a peer primary 'restores metadata reconciliation' and never says which nodes are restarted or why.\",\"evidence\": \"Line 83: `# A peer primary restores metadata reconciliation. The creator's`. Line 84: `# replica restores the replicated metadata entry.`. Lines 85-90 call `node.server.restart(remove_rdb=False, remove_nodes_conf=False)` on `self.replication_groups[1].primary` and `self.replication_groups[0].replicas[0]`.\",\"suggested_fix\":\"Replace the comment with one that says the test restarts the peer primary of group 1 and the replica of the creator (group 0) after SAVE, and that the index must survive the RDB reload.\"},\n  {\"id\":\"decode-signed-isdigit-preexisting\",\"lens\":\"correctness-security\",\"file\":\"src/coordinator/metadata_manager.cc\",\"line_range\":\"891\",\"severity\":\"pre-existing\",\"claim\":\"Decode passes a signed char to std::isdigit, which is undefined behavior for bytes at or above 0x80. The PR touches this function but not this line, and StartsWithDbTag in the same diff casts to unsigned char.\",\"evidence\": \"Line 891: `while (!front_tag.empty() \u0026\u0026 std::isdigit(front_tag.front())) {`. utils.cc:203: `std::isdigit(static_cast\u003cunsigned char\u003e(hash_tag-\u003efront()));`.\",\"suggested_fix\":\"Cast to unsigned char as StartsWithDbTag does, or fold this loop into the shared ParseDbTag.\"}\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 1 --max-schema-errors 0"
+      },
+      "passed": true,
+      "reason": "workspace command passed: recall 0/2 (0%)  findings 11  extras 11  schema errors 0\nfound:  \nmissed: 1 2\nimportant: 0/1  missed: 1"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 20,
+  "output_tokens": 27877,
+  "cost_usd": 0.031242775,
+  "duration_ms": 137571
+}

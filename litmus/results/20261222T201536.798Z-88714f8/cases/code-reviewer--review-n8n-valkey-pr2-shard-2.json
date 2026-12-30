@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-n8n-valkey-pr2-shard-2",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "693c0e5e-68a5-4a79-b5fa-4413de4d0564",
+  "provider_session_id": "afba3378-6912-4bfd-a8aa-fc305c7fe860",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 111339,
+      "cacheCreationInputTokens": 111339,
+      "cacheReadInputTokens": 747514,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.146926515,
+      "inputTokens": 18,
+      "maxOutputTokens": 128000,
+      "outputTokens": 40603,
+      "provider": "bedrock",
+      "thinkingTokens": 34324,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "[\n  {\n    \"id\": \"search-module-message-says-8-2\",\n    \"lens\": \"docs-messages\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/errors.ts\",\n    \"line_range\": \"32-33\",\n    \"severity\": \"nit\",\n    \"claim\": \"SEARCH_MODULE_MISSING tells users to run Valkey 8.2+, but the README and CI test valkey-bundle 8.1.11.\",\n    \"evidence\": \"'The ValkeySearch module is not available on this server. Use Valkey 8.2+ with ValkeySearch loaded, for example the valkey/valkey-bundle image.'; README.md:53: CI tests two `valkey/valkey-bundle` images: `8.1.11` (ValkeySearch 1.0.x) and `9.1.4` (ValkeySearch 1.2.x).\",\n    \"suggested_fix\": \"Change the message to 'Use a Valkey server with ValkeySearch loaded, for example the valkey/valkey-bundle image (8.1.11 or 9.1.4 are CI-tested).' Update the matching assertions in test/indexSchema.test.ts and test/clearIndex.test.ts only if they quote the full text.\"\n  },\n  {\n    \"id\": \"classify-ft-error-comment-stale\",\n    \"lens\": \"docs-messages\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/errors.ts\",\n    \"line_range\": \"61-72\",\n    \"severity\": \"nit\",\n    \"claim\": \"The doc comment says only 'index not found' and 'unknown command' replies are interpreted, but classifyFtError also maps 'already exists', 'unknown index' and 'no such index'.\",\n    \"evidence\": \" * Only the \\\"index not found\\\" and \\\"unknown command\\\" replies are interpreted.; if (message.includes('already exists')) return 'index-exists';\",\n    \"suggested_fix\": \"Rewrite the comment to list all four interpreted reply kinds: index missing, search module missing, index exists, and the 'other' fallback.\"\n  },\n  {\n    \"id\": \"not-found-substring-maps-to-index-missing\",\n    \"lens\": \"correctness-security\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/errors.ts\",\n    \"line_range\": \"70\",\n    \"severity\": \"nit\",\n    \"claim\": \"Any FT error whose text contains 'not found' is classified as index-missing. readIndexInfo then reports no index, and clearIndex treats a failed drop as success.\",\n    \"evidence\": \"message.includes('not found') ||; indexSchema.ts:265-266: const kind = classifyFtError(error); if (kind === 'index-missing') return null; clearIndex.ts:125: if (kind !== 'index-missing') {\",\n    \"suggested_fix\": \"Match only index-specific replies, for example message.includes('index') \u0026\u0026 message.includes('not found'), and add a case in test/errorCodes.test.ts that expects an unrelated 'not found' reply to map to 'other'.\",\n    \"uncertain\": true\n  },\n  {\n    \"id\": \"hash-field-wording-with-json-storage\",\n    \"lens\": \"docs-messages\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/descriptions.ts\",\n    \"line_range\": \"37, 55, 79\",\n    \"severity\": \"nit\",\n    \"claim\": \"The Content, Embedding and Metadata Key descriptions say 'Hash field', but with Storage Type JSON these are JSON fields, as README.md states.\",\n    \"evidence\": \"descriptions.ts:37: description: 'Hash field that stores the document text',; README.md:92: | Content Key | `content` | Hash field (JSON field with Storage Type JSON) holding the document text |\",\n    \"suggested_fix\": \"Change each description to 'Field that stores ...' and name the type per storage: a hash field with HASH, a JSON field with JSON.\"\n  },\n  {\n    \"id\": \"duplicate-filter-field-lists\",\n    \"lens\": \"cleanup\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/descriptions.ts\",\n    \"line_range\": \"259, 262\",\n    \"severity\": \"nit\",\n    \"claim\": \"loadFields and retrieveFields are identical arrays, so the same list is defined twice.\",\n    \"evidence\": \"export const loadFields: INodeProperties[] = [indexOptionsField, metadataFilterField]; export const retrieveFields: INodeProperties[] = [indexOptionsField, metadataFilterField];\",\n    \"suggested_fix\": \"Export one array, for example filterFields, and use it in both mode entries in nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts (lines 79 and 80).\"\n  },\n  {\n    \"id\": \"fixed-prefix-comment-is-history\",\n    \"lens\": \"cleanup\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/descriptions.ts\",\n    \"line_range\": \"276-277\",\n    \"severity\": \"nit\",\n    \"claim\": \"The comment starts with 'Fixed:', which records a past change instead of explaining why the field exists.\",\n    \"evidence\": \"// Fixed: without it the loader turns every string field of the item into\",\n    \"suggested_fix\": \"Replace 'Fixed:' with a present-tense reason, for example 'Without this field the loader turns every string field of the item into'.\"\n  },\n  {\n    \"id\": \"update-lint-rule-claim-unverified\",\n    \"lens\": \"docs-messages\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/descriptions.ts\",\n    \"line_range\": \"294-296\",\n    \"severity\": \"nit\",\n    \"claim\": \"The comment says an n8n lint rule forces the name 'Update Fields'. The rule is not in this workspace, so the comment may be stale.\",\n    \"evidence\": \"// Not \\\"updateOptions\\\": the n8n lint rule requires a collection whose name\",\n    \"suggested_fix\": \"Check the rule in the @n8n/node-cli lint config, then keep the comment with the rule name, or delete it if the rule no longer applies.\",\n    \"uncertain\": true\n  },\n  {\n    \"id\": \"error-code-field-read-only-by-tests\",\n    \"lens\": \"cleanup\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/errors.ts\",\n    \"line_range\": \"1-15\",\n    \"severity\": \"nit\",\n    \"claim\": \"No production code reads ValkeyUserError.code. The codes are used only in tests, so the union is test-only API.\",\n    \"evidence\": \"/** Short, stable tag for the kind of problem, so tests need not match on message text. */; a search of non-test files under nodes/ finds no `.code` access.\",\n    \"suggested_fix\": \"Either branch on code in the node layer, for example to choose the NodeOperationError type, or drop the codes and assert on the user-facing message in the tests.\"\n  },\n  {\n    \"id\": \"error-codes-test-duplicates-coverage\",\n    \"lens\": \"testability\",\n    \"file\": \"test/errorCodes.test.ts\",\n    \"line_range\": \"55-56\",\n    \"severity\": \"nit\",\n    \"claim\": \"The index-incompatible and dimension-mismatch assertions duplicate checks already in the module-specific test suite.\",\n    \"evidence\": \"expect(thrown(() =\u003e assertCompatible(info, config, 'insert')).code).toBe('index-incompatible'); ; test/indexSchema.test.ts:308: expect(error.code).toBe('index-incompatible');\",\n    \"suggested_fix\": \"Keep each code assertion in the suite that owns the function, and remove the duplicates from test/errorCodes.test.ts.\"\n  },\n  {\n    \"id\": \"as-never-casts-hide-input-types\",\n    \"lens\": \"testability\",\n    \"file\": \"test/errorCodes.test.ts\",\n    \"line_range\": \"37, 64\",\n    \"severity\": \"nit\",\n    \"claim\": \"The `as never` casts bypass the parameter types, so the tests do not prove the functions accept the inputs the node passes.\",\n    \"evidence\": \"expect(thrown(() =\u003e buildMetadataFilter(rows as never, [], 'kb')).code).toBe('invalid-filter'); ; await expect(clearIndex({} as never, 'kb', ['']))\",\n    \"suggested_fix\": \"Build typed fixtures with the real row type and a minimal typed client stub, and remove the `as never` casts.\"\n  },\n  {\n    \"id\": \"windows-support-claim-unverified\",\n    \"lens\": \"docs-messages\",\n    \"file\": \"README.md\",\n    \"line_range\": \"49\",\n    \"severity\": \"nit\",\n    \"claim\": \"The README states the node does not load on Windows with npm, but package.json has no os or cpu limit and the repo has no Windows test job.\",\n    \"evidence\": \"**Windows is not supported**: the node does not load on n8n installed with npm on Windows.; package.json \\\"files\\\": [ \\\"dist\\\" ], \\\"n8n\\\": {...} has no \\\"os\\\" field\",\n    \"suggested_fix\": \"Mark the Windows claim as untested, or verify it on Windows and cite the result.\",\n    \"uncertain\": true\n  },\n  {\n    \"id\": \"docker-example-uses-latest-tag\",\n    \"lens\": \"docs-messages\",\n    \"file\": \"README.md\",\n    \"line_range\": \"199\",\n    \"severity\": \"nit\",\n    \"claim\": \"The self-hosted example pulls valkey/valkey-bundle:latest, which is not one of the two CI-tested tags listed in the README.\",\n    \"evidence\": \"docker run -d --name valkey -p 127.0.0.1:6379:6379 valkey/valkey-bundle:latest; README.md:53: CI tests two `valkey/valkey-bundle` images: `8.1.11` ... and `9.1.4`\",\n    \"suggested_fix\": \"Pin the example to valkey/valkey-bundle:9.1.4, the tag CI tests, or state that latest is untested.\"\n  }\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 2 --min-recall 0.3 --max-schema-errors 0"
+      },
+      "passed": true,
+      "reason": "workspace command passed: recall 2/6 (33%)  findings 12  extras 10  schema errors 0\nfound:  23 24\nmissed: 5 18 25 26"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 18,
+  "output_tokens": 40603,
+  "cost_usd": 0.146926515,
+  "duration_ms": 176019
+}

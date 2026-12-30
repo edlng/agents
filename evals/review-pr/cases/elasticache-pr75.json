@@ -1,0 +1,181 @@
+{
+  "id": "elasticache-pr75",
+  "description": "Inline comments by edlng on awslabs/elasticache-integration-client#75 (Add CD pipeline (java)), written on the commit below. A reference for what this reviewer says, not proof that each comment is right.",
+  "pr": {
+    "repo": "awslabs/elasticache-integration-client",
+    "number": 75,
+    "headSha": "1c9c12d45f5df24c2c132f0b4d859a39f9f207f8",
+    "baseSha": "5cedd2d125637a35faaa820b06412b75b4c7e018",
+    "baseRef": "main"
+  },
+  "fixture": {
+    "exclude": [],
+    "maxFileBytes": 204800
+  },
+  "shards": {
+    "1": [
+      ".github/workflows/ci.yml",
+      ".github/workflows/java-release.yml",
+      "java/AGENTS.md",
+      "java/README.md",
+      "java/build.gradle.kts",
+      "java/release.gradle.kts",
+      "java/scripts/consumer-smoke.sh",
+      "java/scripts/validate-release-artifacts.sh",
+      "java/smoke/gradle/build.gradle.kts",
+      "java/smoke/gradle/settings.gradle.kts",
+      "java/smoke/gradle/src/main/java/PhotonConsumerSmoke.java",
+      "java/smoke/maven/pom.xml",
+      "java/smoke/maven/src/main/java/PhotonConsumerSmoke.java"
+    ]
+  },
+  "labels": [
+    {
+      "id": 1,
+      "file": ".github/workflows/java-release.yml",
+      "line": 181,
+      "comment": "We should scope these to the publish step. Right now the reproduce build, `consumer-smoke.sh`, and `gh release` all get the signing key and Central password (also via `GITHUB_ENV`). vanniktech reads `ORG_GRADLE_PROJECT_*` straight from env, so we can drop \"Configure publication credentials\" too (and the base64 branch if we store the key armored).",
+      "files": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/java-release.yml",
+        "java/AGENTS.md",
+        "java/README.md",
+        "java/build.gradle.kts",
+        "java/release.gradle.kts",
+        "java/scripts/consumer-smoke.sh",
+        "java/scripts/validate-release-artifacts.sh",
+        "java/smoke/gradle/build.gradle.kts",
+        "java/smoke/gradle/settings.gradle.kts",
+        "java/smoke/gradle/src/main/java/PhotonConsumerSmoke.java",
+        "java/smoke/maven/pom.xml",
+        "java/smoke/maven/src/main/java/PhotonConsumerSmoke.java"
+      ],
+      "match": []
+    },
+    {
+      "id": 2,
+      "file": ".github/workflows/java-release.yml",
+      "line": 274,
+      "comment": "If propagation or the post-publish smoke fails, rerunning this job fails at `publishAndReleaseToMavenCentral` (version already exists) and we never create the GH release. We should split publish / verify / GH release into separate jobs like the Python release.",
+      "files": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/java-release.yml",
+        "java/AGENTS.md",
+        "java/README.md",
+        "java/build.gradle.kts",
+        "java/release.gradle.kts",
+        "java/scripts/consumer-smoke.sh",
+        "java/scripts/validate-release-artifacts.sh",
+        "java/smoke/gradle/build.gradle.kts",
+        "java/smoke/gradle/settings.gradle.kts",
+        "java/smoke/gradle/src/main/java/PhotonConsumerSmoke.java",
+        "java/smoke/maven/pom.xml",
+        "java/smoke/maven/src/main/java/PhotonConsumerSmoke.java"
+      ],
+      "match": []
+    },
+    {
+      "id": 3,
+      "file": ".github/workflows/java-release.yml",
+      "line": 217,
+      "comment": "Can we just build once in this job after `test` passes? The reproducible-archive settings already make the build deterministic, and it lets us drop the upload, rebuild, and `SHA256SUMS` compare.",
+      "files": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/java-release.yml",
+        "java/AGENTS.md",
+        "java/README.md",
+        "java/build.gradle.kts",
+        "java/release.gradle.kts",
+        "java/scripts/consumer-smoke.sh",
+        "java/scripts/validate-release-artifacts.sh",
+        "java/smoke/gradle/build.gradle.kts",
+        "java/smoke/gradle/settings.gradle.kts",
+        "java/smoke/gradle/src/main/java/PhotonConsumerSmoke.java",
+        "java/smoke/maven/pom.xml",
+        "java/smoke/maven/src/main/java/PhotonConsumerSmoke.java"
+      ],
+      "match": []
+    },
+    {
+      "id": 4,
+      "file": "java/scripts/validate-release-artifacts.sh",
+      "line": 1,
+      "comment": "Most of this duplicates the jar-contents check in `build.gradle.kts`, and Central Portal already rejects a POM missing name/license/scm. Can we drop this script?",
+      "files": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/java-release.yml",
+        "java/AGENTS.md",
+        "java/README.md",
+        "java/build.gradle.kts",
+        "java/release.gradle.kts",
+        "java/scripts/consumer-smoke.sh",
+        "java/scripts/validate-release-artifacts.sh",
+        "java/smoke/gradle/build.gradle.kts",
+        "java/smoke/gradle/settings.gradle.kts",
+        "java/smoke/gradle/src/main/java/PhotonConsumerSmoke.java",
+        "java/smoke/maven/pom.xml",
+        "java/smoke/maven/src/main/java/PhotonConsumerSmoke.java"
+      ],
+      "match": []
+    },
+    {
+      "id": 5,
+      "file": "java/build.gradle.kts",
+      "line": 109,
+      "comment": "nit: add a TODO for #49 to drop this. Once the toolkit is on Central, consumers with both get duplicate `software.amazon.elasticache.auth` classes",
+      "files": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/java-release.yml",
+        "java/AGENTS.md",
+        "java/README.md",
+        "java/build.gradle.kts",
+        "java/release.gradle.kts",
+        "java/scripts/consumer-smoke.sh",
+        "java/scripts/validate-release-artifacts.sh",
+        "java/smoke/gradle/build.gradle.kts",
+        "java/smoke/gradle/settings.gradle.kts",
+        "java/smoke/gradle/src/main/java/PhotonConsumerSmoke.java",
+        "java/smoke/maven/pom.xml",
+        "java/smoke/maven/src/main/java/PhotonConsumerSmoke.java"
+      ],
+      "match": []
+    },
+    {
+      "id": 6,
+      "file": ".github/workflows/java-release.yml",
+      "line": 108,
+      "comment": "nit: duplicates `java-ci.yml`. Might as well reuse it via `workflow_call`",
+      "files": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/java-release.yml",
+        "java/AGENTS.md",
+        "java/README.md",
+        "java/build.gradle.kts",
+        "java/release.gradle.kts",
+        "java/scripts/consumer-smoke.sh",
+        "java/scripts/validate-release-artifacts.sh",
+        "java/smoke/gradle/build.gradle.kts",
+        "java/smoke/gradle/settings.gradle.kts",
+        "java/smoke/gradle/src/main/java/PhotonConsumerSmoke.java",
+        "java/smoke/maven/pom.xml",
+        "java/smoke/maven/src/main/java/PhotonConsumerSmoke.java"
+      ],
+      "match": []
+    }
+  ],
+  "prFiles": [
+    ".github/workflows/ci.yml",
+    ".github/workflows/java-release.yml",
+    "java/AGENTS.md",
+    "java/README.md",
+    "java/build.gradle.kts",
+    "java/release.gradle.kts",
+    "java/scripts/consumer-smoke.sh",
+    "java/scripts/validate-release-artifacts.sh",
+    "java/smoke/gradle/build.gradle.kts",
+    "java/smoke/gradle/settings.gradle.kts",
+    "java/smoke/gradle/src/main/java/PhotonConsumerSmoke.java",
+    "java/smoke/maven/pom.xml",
+    "java/smoke/maven/src/main/java/PhotonConsumerSmoke.java"
+  ]
+}

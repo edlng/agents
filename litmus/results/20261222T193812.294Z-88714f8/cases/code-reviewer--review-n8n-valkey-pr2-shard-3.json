@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-n8n-valkey-pr2-shard-3",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "185ebacc-b190-491c-9a4d-eba042c8447e",
+  "provider_session_id": "5b128b7d-c122-42fe-81ce-b4b3033af2ee",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 124506,
+      "cacheCreationInputTokens": 124506,
+      "cacheReadInputTokens": 679230,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.14071537,
+      "inputTokens": 16,
+      "maxOutputTokens": 128000,
+      "outputTokens": 40725,
+      "provider": "bedrock",
+      "thinkingTokens": 35413,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "```json\n[\n  {\n    \"id\": \"insert-opens-client-per-batch\",\n    \"lens\": \"efficiency\",\n    \"file\": \"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\n    \"line_range\": \"142-142\",\n    \"severity\": \"nit\",\n    \"claim\": \"Each populateVectorStore call (one per batch) opens a new Glide connection, runs INFO, then closes it, so an insert of N batches makes N connections.\",\n    \"evidence\": \"node.ts:142 `defaultInsertDeps(async () =\u003e await openClient(context)),`; insert.ts:291 `const client = await deps.openClient();`; insert.ts:341 `openedClient?.close();`\",\n    \"suggested_fix\": \"Keep one client per execution in the insertStates entry, and close it in the execute override's finally block. Keep the failure cleanup in insertBatch for the first-open path.\"\n  },\n  {\n    \"id\": \"host-langchain-load-swallows-errors\",\n    \"lens\": \"correctness-security\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/hostVectorStore.ts\",\n    \"line_range\": \"43-44\",\n    \"severity\": \"nit\",\n    \"claim\": \"loadHostLangChain discards every failure, including a broken install, and toHostVectorStore then returns the node's own store without any error, which silently skips the n8n instanceof bridge.\",\n    \"evidence\": \"hostVectorStore.ts:43 `} catch {` / hostVectorStore.ts:44 `return undefined;`; hostVectorStore.ts:60 `if (!host || host.VectorStore === VectorStore || store instanceof host.VectorStore) return store;`\",\n    \"suggested_fix\": \"Catch only the module-not-found case and rethrow other errors, or throw a ValkeyUserError that carries the cause message so the failure surfaces at run time.\"\n  },\n  {\n    \"id\": \"client-factory-comment-mismatch\",\n    \"lens\": \"docs-messages\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/client.ts\",\n    \"line_range\": \"13-15\",\n    \"severity\": \"nit\",\n    \"claim\": \"The doc comment says ClientFactory is a minimal surface for fakes, but the type returns the full ValkeyClient union, and the tests cast fakes with `as never`.\",\n    \"evidence\": \"client.ts:13 `/** Minimal surface of a connected client, so tests can supply a fake. */` / client.ts:15 `(credentials: ValkeyCredentials): Promise\u003cValkeyClient\u003e;`\",\n    \"suggested_fix\": \"Change the comment to say the factory opens a connected client and tests replace it, or narrow the return type to the members the code uses (info, ping, close).\"\n  },\n  {\n    \"id\": \"never-text-test-checks-ui-only\",\n    \"lens\": \"testability\",\n    \"file\": \"test/node.test.ts\",\n    \"line_range\": \"234-236\",\n    \"severity\": \"nit\",\n    \"claim\": \"The test named 'never offers TEXT for metadata fields' checks only the UI parameter definitions, so it cannot fail if index creation emits a TEXT field, which is the AC2 requirement.\",\n    \"evidence\": \"node.test.ts:234 `it('never offers TEXT for metadata fields', () =\u003e {` / node.test.ts:235 `const json = JSON.stringify(node.description.properties);` / node.test.ts:236 `expect(json).not.toContain('\\\"TEXT\\\"');`\",\n    \"suggested_fix\": \"Delete this test, since test/indexSchema.test.ts already checks that the JSON index definition creates no TEXT field, or move the assertion to the index-creation builder.\"\n  },\n  {\n    \"id\": \"loader-test-content-source-ambiguous\",\n    \"lens\": \"testability\",\n    \"file\": \"test/node.test.ts\",\n    \"line_range\": \"79-97\",\n    \"severity\": \"nit\",\n    \"claim\": \"The Content test uses the same string for the jsonData parameter and item.json.text, so it passes even if the loader takes the Content from the item JSON instead of the Content parameter.\",\n    \"evidence\": \"node.test.ts:81 `jsonData: 'what is updated ?',` / node.test.ts:93 `const item = { json: { text: 'what is updated ?', status: 'updated_node', 'a😀c': 'a😀c' } };` / node.test.ts:96 `expect(docs[0].pageContent).toBe('what is updated ?');`\",\n    \"suggested_fix\": \"Give item.json.text a different value such as 'stale', and assert that pageContent equals the jsonData value.\"\n  },\n  {\n    \"id\": \"connect-glide-cluster-branch-untested\",\n    \"lens\": \"testability\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/client.ts\",\n    \"line_range\": \"28-31\",\n    \"severity\": \"nit\",\n    \"claim\": \"The cluster branch of connectGlide has no unit test; the only connectGlide tests spy on GlideClient.createClient, so a regression that adds databaseId to a cluster client would pass.\",\n    \"evidence\": \"client.ts:29-31 `return credentials.cluster ? await GlideClusterClient.createClient(base) : await GlideClient.createClient({ ...base, databaseId: credentials.database });`; test/client.test.ts:31 `describe('connectGlide', () =\u003e {` / test/client.test.ts:36 `.spyOn(GlideClient, 'createClient')`\",\n    \"suggested_fix\": \"Add a case that spies on GlideClusterClient.createClient, calls connectGlide with cluster: true, and asserts the options have no databaseId key.\"\n  },\n  {\n    \"id\": \"load-options-error-wrapping-duplicated\",\n    \"lens\": \"cleanup\",\n    \"file\": \"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\n    \"line_range\": \"110-121\",\n    \"severity\": \"nit\",\n    \"claim\": \"getFilterFields rebuilds errors inline with messageOf, which drops the original Error and its cause, while the toNodeError helper introduced for this purpose keeps them.\",\n    \"evidence\": \"node.ts:110 `throw new NodeOperationError(this.getNode(), messageOf(error));` / node.ts:121 `throw new NodeOperationError(this.getNode(), messageOf(error));` / node.ts:49 `/** Converts every error into a NodeOperationError, keeping the original message and cause. */`\",\n    \"suggested_fix\": \"Type toNodeError's context as Pick\u003cILoadOptionsFunctions, 'getNode'\u003e and call it from both getFilterFields catch blocks.\"\n  },\n  {\n    \"id\": \"insert-state-keyed-by-context-unverified\",\n    \"lens\": \"correctness-security\",\n    \"file\": \"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\n    \"line_range\": \"42-43\",\n    \"severity\": \"nit\",\n    \"claim\": \"UNCERTAIN: The once-per-execution clear depends on the factory passing the same context object to every populateVectorStore call; if it passes a new object per batch, state resets and each batch deletes the documents of earlier batches (AC9).\",\n    \"evidence\": \"node.ts:42 `/** Insert state per execution; the factory passes the same context to every batch. */` / node.ts:43 `const insertStates = new WeakMap\u003cobject, InsertState\u003e();` / node.ts:130 `let state = insertStates.get(context);`\",\n    \"suggested_fix\": \"Confirm in the @n8n/ai-utilities execute loop that the context object is shared across batches, or key the state on the execute() call so the key does not depend on the factory's context identity.\",\n    \"uncertain\": true\n  }\n]\n```",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 3 --min-recall 0.5 --max-schema-errors 0"
+      },
+      "passed": false,
+      "reason": "workspace command failed: exit status 1: recall 2/6 (33%)  findings 8  extras 6  schema errors 0\nfound:  14 21\nmissed: 3 4 7 17"
+    }
+  ],
+  "status": "agent_failure",
+  "passed": false,
+  "input_tokens": 16,
+  "output_tokens": 40725,
+  "cost_usd": 0.14071537,
+  "duration_ms": 174649
+}

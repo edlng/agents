@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-n8n-valkey-pr2-shard-3",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "88a70c59-a31f-49b7-b4bf-ed495f8abe94",
+  "provider_session_id": "896f3af9-27da-43a6-9780-dc8844372140",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 111122,
+      "cacheCreationInputTokens": 111122,
+      "cacheReadInputTokens": 471894,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.12680191,
+      "inputTokens": 12,
+      "maxOutputTokens": 128000,
+      "outputTokens": 37420,
+      "provider": "bedrock",
+      "thinkingTokens": 32212,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "[\n{\"id\":\"ai-utilities-identity-test-fails\",\"lens\":\"testability\",\"file\":\"test/hostVectorStore.test.ts\",\"line_range\":\"54-54\",\"severity\":\"important\",\"uncertain\":true,\"claim\":\"The test expects the host VectorStore loaded through Node's native createRequire to be the same class object that Jest imports. Native require bypasses Jest's module registry, so the identity check likely fails even when both resolve to the same file.\",\"evidence\":\"test/hostVectorStore.test.ts:54 `expect(loadHostLangChain()?.VectorStore).toBe(VectorStore);` against nodes/ValkeyVectorStore/shared/hostVectorStore.ts:39 `const hostRequire = createRequire(require.resolve('@n8n/ai-utilities'));`\",\"suggested_fix\":\"Assert behavior instead of object identity, for example that loadHostLangChain() returns a VectorStore whose resolved module path equals the one Jest resolves for '@langchain/core/vectorstores', or drop the test. Settle it by running `npx jest test/hostVectorStore.test.ts`.\"},\n{\"id\":\"insert-state-keyed-by-context\",\"lens\":\"correctness-security\",\"file\":\"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\"line_range\":\"43-43,130-133\",\"severity\":\"important\",\"uncertain\":true,\"claim\":\"Delete Index and Documents runs once per execution only if the host passes the same context object to every populateVectorStore call. If it passes a new object per batch, state.cleared resets and the next batch clears the index again, deleting documents that earlier batches wrote. This breaks AC9.\",\"evidence\":\"ValkeyVectorStore.node.ts:43 `const insertStates = new WeakMap\u003cobject, InsertState\u003e();` and :130 `let state = insertStates.get(context);`; shared/insert.ts:293 `if (config.clearIndex \u0026\u0026 !state.cleared) {` and :299 `state.cleared = true;`\",\"suggested_fix\":\"Confirm in the installed @n8n/ai-utilities that populateVectorStore receives the same execution context across batches. If it does not, key the state by a stable execution identifier, or check state.written before clearing. Add a test that calls populateVectorStore twice with different context objects and asserts one clear.\"},\n{\"id\":\"insert-opens-client-per-batch\",\"lens\":\"efficiency\",\"file\":\"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\"line_range\":\"142-142\",\"severity\":\"nit\",\"claim\":\"Each insert batch opens a new Valkey connection, runs the topology INFO check, and closes it, so an insert of N batches makes N connects and N INFO round trips.\",\"evidence\":\"ValkeyVectorStore.node.ts:142 `defaultInsertDeps(async () =\u003e await openClient(context)),` and shared/insert.ts:291 `const client = await deps.openClient();` with shared/insert.ts:341 `openedClient?.close();`\",\"suggested_fix\":\"Store the opened client on InsertState and reuse it across batches of the same execution, closing it when the execution ends. If that is too invasive now, document the per-batch cost.\"},\n{\"id\":\"load-options-connect-outside-try\",\"lens\":\"design-fit\",\"file\":\"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\"line_range\":\"110-123\",\"severity\":\"nit\",\"claim\":\"In getFilterFields the connection is opened outside the try block, so credential and cluster-mode errors reach n8n unwrapped. The rest of the method wraps errors in NodeOperationError, and this path duplicates toNodeError's job inline.\",\"evidence\":\"ValkeyVectorStore.node.ts:112 `const client = await openClient(this);` before :113 `try {`, and :110 `throw new NodeOperationError(this.getNode(), messageOf(error));` alongside toNodeError at :50 `function toNodeError(context: NodeContext, error: unknown, itemIndex?: number): never {`\",\"suggested_fix\":\"Move openClient into the try, or wrap the whole method body once with the same NodeOperationError conversion used by toNodeError, and remove the duplicated catch blocks.\"},\n{\"id\":\"silent-catch-host-langchain\",\"lens\":\"correctness-security\",\"file\":\"nodes/ValkeyVectorStore/shared/hostVectorStore.ts\",\"line_range\":\"37-45\",\"severity\":\"nit\",\"claim\":\"loadHostLangChain catches every error and returns undefined. A broken install or unexpected resolution failure silently falls back to the un-bridged store, which brings back the instanceof failure this module exists to prevent, with no message.\",\"evidence\":\"hostVectorStore.ts:43 `} catch {` and :44 `return undefined;`; toHostVectorStore at :60 `if (!host || host.VectorStore === VectorStore || store instanceof host.VectorStore) return store;`\",\"suggested_fix\":\"Return undefined only for a MODULE_NOT_FOUND error from require.resolve, and rethrow other errors. Or log a warning when the host copy cannot load.\"},\n{\"id\":\"clientfactory-doc-mismatch\",\"lens\":\"docs-messages\",\"file\":\"nodes/ValkeyVectorStore/shared/client.ts\",\"line_range\":\"13-16\",\"severity\":\"nit\",\"claim\":\"The doc comment says ClientFactory is the minimal surface of a connected client, but the type is a factory function that returns a full ValkeyClient.\",\"evidence\":\"client.ts:13 `/** Minimal surface of a connected client, so tests can supply a fake. */` and :14-15 `export interface ClientFactory {` / `(credentials: ValkeyCredentials): Promise\u003cValkeyClient\u003e;`\",\"suggested_fix\":\"Change the comment to say the type opens a connected client for a credential, so tests can pass a fake factory.\"},\n{\"id\":\"text-test-checks-ui-not-index\",\"lens\":\"testability\",\"file\":\"test/node.test.ts\",\"line_range\":\"234-237\",\"severity\":\"nit\",\"claim\":\"The 'never offers TEXT' test searches the stringified UI property list, so it passes without exercising the index definition that AC2 governs (no TEXT index fields).\",\"evidence\":\"test/node.test.ts:236 `expect(json).not.toContain('\\\"TEXT\\\"');` where json is `JSON.stringify(node.description.properties)` from line 235\",\"suggested_fix\":\"Assert on the index schema the code actually builds for HASH and JSON storage, using the indexSchema helpers, and keep the UI check only if it adds coverage.\"},\n{\"id\":\"update-ttl-test-existence-only\",\"lens\":\"testability\",\"file\":\"test/node.test.ts\",\"line_range\":\"702-709\",\"severity\":\"nit\",\"claim\":\"The test only checks that a ttl option exists in the Update options. It does not check that the TTL reaches the store, so it would pass if the value were dropped.\",\"evidence\":\"test/node.test.ts:47 `expect(ttl).toBeDefined();`\",\"suggested_fix\":\"Assert that readUpdateConfig returns the configured ttl for Update mode, or that the built store receives it.\"},\n{\"id\":\"ts-expect-error-runtime-assertions\",\"lens\":\"testability\",\"file\":\"test/hostVectorStore.test.ts\",\"line_range\":\"127-133\",\"severity\":\"nit\",\"claim\":\"The bridge's type-level restriction is tested with @ts-expect-error plus runtime toBeUndefined checks. The runtime checks pass whether or not the type is widened, and the directives only fail if ts-jest type-checks this file, which this review did not confirm.\",\"evidence\":\"test/hostVectorStore.test.ts:132 `expect(indexName).toBeUndefined();` and :133 `expect(checkIndexExists).toBeUndefined();` with :127 `// @ts-expect-error indexName is not part of ValkeyStoreHandle`\",\"suggested_fix\":\"Check the type with a compile-time assertion in the project's type-check step, and remove the runtime undefined checks, which test nothing about behavior. Uncertain until test/tsconfig.json diagnostics are checked.\"},\n{\"id\":\"npm-install-claim-unverified\",\"lens\":\"docs-messages\",\"file\":\"nodes/ValkeyVectorStore/shared/hostVectorStore.ts\",\"line_range\":\"32-33\",\"severity\":\"nit\",\"uncertain\":true,\"claim\":\"The doc comment states how n8n's installer produces a second @langchain/core copy. Nothing in the repo verifies that behavior, so the comment may go stale or be wrong.\",\"evidence\":\"hostVectorStore.ts:32-33 `Our package can end up with its own copy of @langchain/core: n8n's installer` / `runs \\\\`npm install\\\\` in the package folder, and npm installs @langchain/valkey's peer dependency there`\",\"suggested_fix\":\"Cite the n8n installer behavior it relies on, or reword the comment to describe the observed symptom and the fallback path. Settle it by checking how n8n installs community nodes.\"}\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 3 --min-recall 0.5 --max-schema-errors 0"
+      },
+      "passed": false,
+      "reason": "workspace command failed: exit status 1: recall 0/6 (0%)  findings 10  extras 10  schema errors 0\nfound:  \nmissed: 3 4 7 14 17 21"
+    }
+  ],
+  "status": "agent_failure",
+  "passed": false,
+  "input_tokens": 12,
+  "output_tokens": 37420,
+  "cost_usd": 0.12680191,
+  "duration_ms": 163381
+}

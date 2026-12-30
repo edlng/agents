@@ -1,0 +1,173 @@
+{
+  "id": "elasticache-pr70",
+  "description": "Inline comments by edlng on awslabs/elasticache-integration-client#70 (feat(node): Integrate auto refresh), written on the commit below. A reference for what this reviewer says, not proof that each comment is right.",
+  "pr": {
+    "repo": "awslabs/elasticache-integration-client",
+    "number": 70,
+    "headSha": "51b806d6fb439404d16fb658c4940c0f646bc256",
+    "baseSha": "6a6ccf80841878a995f59af4b0ae21a2361d000e",
+    "baseRef": "main"
+  },
+  "fixture": {
+    "exclude": [],
+    "maxFileBytes": 204800
+  },
+  "shards": {
+    "1": [
+      "node/README.md",
+      "node/src/auth.ts",
+      "node/src/client.ts",
+      "node/src/connection.ts",
+      "node/src/session.ts",
+      "node/test/auth-region.test.ts",
+      "node/test/auth.test.ts",
+      "node/test/client.test.ts",
+      "node/test/connection.test.ts",
+      "node/test/index.test.ts",
+      "node/test/session.test.ts",
+      "node/vendor/developer-toolkit-elasticache"
+    ]
+  },
+  "labels": [
+    {
+      "id": 1,
+      "file": "node/src/auth.ts",
+      "line": 186,
+      "comment": "do we need to introduce a second iamauthtokenmanager at all?",
+      "files": [
+        "node/README.md",
+        "node/src/auth.ts",
+        "node/src/client.ts",
+        "node/src/connection.ts",
+        "node/src/session.ts",
+        "node/test/auth-region.test.ts",
+        "node/test/auth.test.ts",
+        "node/test/client.test.ts",
+        "node/test/connection.test.ts",
+        "node/test/index.test.ts",
+        "node/test/session.test.ts",
+        "node/vendor/developer-toolkit-elasticache"
+      ],
+      "match": []
+    },
+    {
+      "id": 2,
+      "file": "node/test/auth.test.ts",
+      "line": 179,
+      "comment": "shouldn't this be kept?",
+      "files": [
+        "node/README.md",
+        "node/src/auth.ts",
+        "node/src/client.ts",
+        "node/src/connection.ts",
+        "node/src/session.ts",
+        "node/test/auth-region.test.ts",
+        "node/test/auth.test.ts",
+        "node/test/client.test.ts",
+        "node/test/connection.test.ts",
+        "node/test/index.test.ts",
+        "node/test/session.test.ts",
+        "node/vendor/developer-toolkit-elasticache"
+      ],
+      "match": []
+    },
+    {
+      "id": 3,
+      "file": "node/test/auth.test.ts",
+      "line": 255,
+      "comment": "do we need this resolve",
+      "files": [
+        "node/README.md",
+        "node/src/auth.ts",
+        "node/src/client.ts",
+        "node/src/connection.ts",
+        "node/src/session.ts",
+        "node/test/auth-region.test.ts",
+        "node/test/auth.test.ts",
+        "node/test/client.test.ts",
+        "node/test/connection.test.ts",
+        "node/test/index.test.ts",
+        "node/test/session.test.ts",
+        "node/vendor/developer-toolkit-elasticache"
+      ],
+      "match": []
+    },
+    {
+      "id": 4,
+      "file": "node/src/connection.ts",
+      "line": 430,
+      "comment": "think this check is redundant",
+      "files": [
+        "node/README.md",
+        "node/src/auth.ts",
+        "node/src/client.ts",
+        "node/src/connection.ts",
+        "node/src/session.ts",
+        "node/test/auth-region.test.ts",
+        "node/test/auth.test.ts",
+        "node/test/client.test.ts",
+        "node/test/connection.test.ts",
+        "node/test/index.test.ts",
+        "node/test/session.test.ts",
+        "node/vendor/developer-toolkit-elasticache"
+      ],
+      "match": []
+    },
+    {
+      "id": 5,
+      "file": "node/src/connection.ts",
+      "line": 841,
+      "comment": "A non-`OK` reply that isn't a `RespError` is a protocol issue, not a bad token. Should this stay `PhotonConnectionError`? Otherwise we throw away a cached token that may still be valid",
+      "files": [
+        "node/README.md",
+        "node/src/auth.ts",
+        "node/src/client.ts",
+        "node/src/connection.ts",
+        "node/src/session.ts",
+        "node/test/auth-region.test.ts",
+        "node/test/auth.test.ts",
+        "node/test/client.test.ts",
+        "node/test/connection.test.ts",
+        "node/test/index.test.ts",
+        "node/test/session.test.ts",
+        "node/vendor/developer-toolkit-elasticache"
+      ],
+      "match": []
+    },
+    {
+      "id": 6,
+      "file": "node/README.md",
+      "line": 140,
+      "comment": "nit: these (`< 880`, 20s margin, 300s default) are the toolkit's constants and it already validates `refreshAfterSeconds`. Same for the `iamRefreshAfterSeconds` JSDoc in `client.ts`. Might as well link to the toolkit docs instead so they don't drift",
+      "files": [
+        "node/README.md",
+        "node/src/auth.ts",
+        "node/src/client.ts",
+        "node/src/connection.ts",
+        "node/src/session.ts",
+        "node/test/auth-region.test.ts",
+        "node/test/auth.test.ts",
+        "node/test/client.test.ts",
+        "node/test/connection.test.ts",
+        "node/test/index.test.ts",
+        "node/test/session.test.ts",
+        "node/vendor/developer-toolkit-elasticache"
+      ],
+      "match": []
+    }
+  ],
+  "prFiles": [
+    "node/README.md",
+    "node/src/auth.ts",
+    "node/src/client.ts",
+    "node/src/connection.ts",
+    "node/src/session.ts",
+    "node/test/auth-region.test.ts",
+    "node/test/auth.test.ts",
+    "node/test/client.test.ts",
+    "node/test/connection.test.ts",
+    "node/test/index.test.ts",
+    "node/test/session.test.ts",
+    "node/vendor/developer-toolkit-elasticache"
+  ]
+}

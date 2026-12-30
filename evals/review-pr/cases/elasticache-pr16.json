@@ -1,0 +1,215 @@
+{
+  "id": "elasticache-pr16",
+  "description": "Inline comments by edlng on awslabs/elasticache-integration-client#16 (Add Java CEL predicate routing), written on the commit below. A reference for what this reviewer says, not proof that each comment is right.",
+  "pr": {
+    "repo": "awslabs/elasticache-integration-client",
+    "number": 16,
+    "headSha": "535332242554c92a5aba8cc48a95fc49a6daa0db",
+    "baseSha": "d8eaec6b1caa1c899cae23761aff9af8979eb43f",
+    "baseRef": "main"
+  },
+  "fixture": {
+    "exclude": [],
+    "maxFileBytes": 204800
+  },
+  "shards": {
+    "1": [
+      "java/AGENTS.md",
+      "java/README.md",
+      "java/build.gradle.kts",
+      "java/src/main/java/software/amazon/photon/predicate/PredicateEvaluator.java",
+      "java/src/main/java/software/amazon/photon/session/PhotonHttpClient.java",
+      "java/src/main/java/software/amazon/photon/session/PhotonInterceptor.java",
+      "java/src/main/java/software/amazon/photon/session/PhotonSession.java",
+      "java/src/test/java/software/amazon/photon/mock/MockCache.java",
+      "java/src/test/java/software/amazon/photon/predicate/PredicateEvaluatorTest.java",
+      "java/src/test/java/software/amazon/photon/session/PhotonClientTest.java",
+      "java/src/test/java/software/amazon/photon/session/PhotonHttpClientTest.java",
+      "java/src/test/java/software/amazon/photon/session/PhotonSessionTest.java"
+    ]
+  },
+  "labels": [
+    {
+      "id": 1,
+      "file": "java/src/main/java/software/amazon/photon/predicate/PredicateEvaluator.java",
+      "line": 160,
+      "comment": "is there any problems with consistency if we encounter a key that's not a string? seems to be silently dropped here",
+      "files": [
+        "java/AGENTS.md",
+        "java/README.md",
+        "java/build.gradle.kts",
+        "java/src/main/java/software/amazon/photon/predicate/PredicateEvaluator.java",
+        "java/src/main/java/software/amazon/photon/session/PhotonHttpClient.java",
+        "java/src/main/java/software/amazon/photon/session/PhotonInterceptor.java",
+        "java/src/main/java/software/amazon/photon/session/PhotonSession.java",
+        "java/src/test/java/software/amazon/photon/mock/MockCache.java",
+        "java/src/test/java/software/amazon/photon/predicate/PredicateEvaluatorTest.java",
+        "java/src/test/java/software/amazon/photon/session/PhotonClientTest.java",
+        "java/src/test/java/software/amazon/photon/session/PhotonHttpClientTest.java",
+        "java/src/test/java/software/amazon/photon/session/PhotonSessionTest.java"
+      ],
+      "match": []
+    },
+    {
+      "id": 2,
+      "file": "java/src/main/java/software/amazon/photon/session/PhotonSession.java",
+      "line": 28,
+      "comment": "we can add it when we need to\n```suggestion\n * The config is fetched and compiled once.\n```",
+      "files": [
+        "java/AGENTS.md",
+        "java/README.md",
+        "java/build.gradle.kts",
+        "java/src/main/java/software/amazon/photon/predicate/PredicateEvaluator.java",
+        "java/src/main/java/software/amazon/photon/session/PhotonHttpClient.java",
+        "java/src/main/java/software/amazon/photon/session/PhotonInterceptor.java",
+        "java/src/main/java/software/amazon/photon/session/PhotonSession.java",
+        "java/src/test/java/software/amazon/photon/mock/MockCache.java",
+        "java/src/test/java/software/amazon/photon/predicate/PredicateEvaluatorTest.java",
+        "java/src/test/java/software/amazon/photon/session/PhotonClientTest.java",
+        "java/src/test/java/software/amazon/photon/session/PhotonHttpClientTest.java",
+        "java/src/test/java/software/amazon/photon/session/PhotonSessionTest.java"
+      ],
+      "match": []
+    },
+    {
+      "id": 3,
+      "file": "java/src/test/java/software/amazon/photon/predicate/PredicateEvaluatorTest.java",
+      "line": 73,
+      "comment": "use ALL_OPERATIONS?",
+      "files": [
+        "java/AGENTS.md",
+        "java/README.md",
+        "java/build.gradle.kts",
+        "java/src/main/java/software/amazon/photon/predicate/PredicateEvaluator.java",
+        "java/src/main/java/software/amazon/photon/session/PhotonHttpClient.java",
+        "java/src/main/java/software/amazon/photon/session/PhotonInterceptor.java",
+        "java/src/main/java/software/amazon/photon/session/PhotonSession.java",
+        "java/src/test/java/software/amazon/photon/mock/MockCache.java",
+        "java/src/test/java/software/amazon/photon/predicate/PredicateEvaluatorTest.java",
+        "java/src/test/java/software/amazon/photon/session/PhotonClientTest.java",
+        "java/src/test/java/software/amazon/photon/session/PhotonHttpClientTest.java",
+        "java/src/test/java/software/amazon/photon/session/PhotonSessionTest.java"
+      ],
+      "match": []
+    },
+    {
+      "id": 4,
+      "file": "java/src/test/java/software/amazon/photon/predicate/PredicateEvaluatorTest.java",
+      "line": 199,
+      "comment": "add a brief comment here explaining what is happening",
+      "files": [
+        "java/AGENTS.md",
+        "java/README.md",
+        "java/build.gradle.kts",
+        "java/src/main/java/software/amazon/photon/predicate/PredicateEvaluator.java",
+        "java/src/main/java/software/amazon/photon/session/PhotonHttpClient.java",
+        "java/src/main/java/software/amazon/photon/session/PhotonInterceptor.java",
+        "java/src/main/java/software/amazon/photon/session/PhotonSession.java",
+        "java/src/test/java/software/amazon/photon/mock/MockCache.java",
+        "java/src/test/java/software/amazon/photon/predicate/PredicateEvaluatorTest.java",
+        "java/src/test/java/software/amazon/photon/session/PhotonClientTest.java",
+        "java/src/test/java/software/amazon/photon/session/PhotonHttpClientTest.java",
+        "java/src/test/java/software/amazon/photon/session/PhotonSessionTest.java"
+      ],
+      "match": []
+    },
+    {
+      "id": 5,
+      "file": "java/README.md",
+      "line": 21,
+      "comment": "```suggestion\nThe resolved config is compiled once when the session opens.\n```",
+      "files": [
+        "java/AGENTS.md",
+        "java/README.md",
+        "java/build.gradle.kts",
+        "java/src/main/java/software/amazon/photon/predicate/PredicateEvaluator.java",
+        "java/src/main/java/software/amazon/photon/session/PhotonHttpClient.java",
+        "java/src/main/java/software/amazon/photon/session/PhotonInterceptor.java",
+        "java/src/main/java/software/amazon/photon/session/PhotonSession.java",
+        "java/src/test/java/software/amazon/photon/mock/MockCache.java",
+        "java/src/test/java/software/amazon/photon/predicate/PredicateEvaluatorTest.java",
+        "java/src/test/java/software/amazon/photon/session/PhotonClientTest.java",
+        "java/src/test/java/software/amazon/photon/session/PhotonHttpClientTest.java",
+        "java/src/test/java/software/amazon/photon/session/PhotonSessionTest.java"
+      ],
+      "match": []
+    },
+    {
+      "id": 6,
+      "file": "java/src/main/java/software/amazon/photon/predicate/PredicateEvaluator.java",
+      "line": 120,
+      "comment": "nit: do you think there's any worthy benefits for giving specific types to known vars rather than SimpleType.DYN everything?",
+      "files": [
+        "java/AGENTS.md",
+        "java/README.md",
+        "java/build.gradle.kts",
+        "java/src/main/java/software/amazon/photon/predicate/PredicateEvaluator.java",
+        "java/src/main/java/software/amazon/photon/session/PhotonHttpClient.java",
+        "java/src/main/java/software/amazon/photon/session/PhotonInterceptor.java",
+        "java/src/main/java/software/amazon/photon/session/PhotonSession.java",
+        "java/src/test/java/software/amazon/photon/mock/MockCache.java",
+        "java/src/test/java/software/amazon/photon/predicate/PredicateEvaluatorTest.java",
+        "java/src/test/java/software/amazon/photon/session/PhotonClientTest.java",
+        "java/src/test/java/software/amazon/photon/session/PhotonHttpClientTest.java",
+        "java/src/test/java/software/amazon/photon/session/PhotonSessionTest.java"
+      ],
+      "match": []
+    },
+    {
+      "id": 7,
+      "file": "java/src/main/java/software/amazon/photon/predicate/PredicateEvaluator.java",
+      "line": 140,
+      "comment": "[AI REVIEW] Malformed/non-object/oversized bodies become `{}`, so body-independent predicates (including the default predicate) can still route them. We should carry a parse-failure signal and decline before evaluating.",
+      "files": [
+        "java/AGENTS.md",
+        "java/README.md",
+        "java/build.gradle.kts",
+        "java/src/main/java/software/amazon/photon/predicate/PredicateEvaluator.java",
+        "java/src/main/java/software/amazon/photon/session/PhotonHttpClient.java",
+        "java/src/main/java/software/amazon/photon/session/PhotonInterceptor.java",
+        "java/src/main/java/software/amazon/photon/session/PhotonSession.java",
+        "java/src/test/java/software/amazon/photon/mock/MockCache.java",
+        "java/src/test/java/software/amazon/photon/predicate/PredicateEvaluatorTest.java",
+        "java/src/test/java/software/amazon/photon/session/PhotonClientTest.java",
+        "java/src/test/java/software/amazon/photon/session/PhotonHttpClientTest.java",
+        "java/src/test/java/software/amazon/photon/session/PhotonSessionTest.java"
+      ],
+      "match": []
+    },
+    {
+      "id": 8,
+      "file": "java/src/test/java/software/amazon/photon/predicate/PredicateEvaluatorTest.java",
+      "line": 129,
+      "comment": "[AI REVIEW] `oversized` is zero-filled invalid JSON, so this still passes if the size guard is removed. Use valid JSON over 512 KiB that would otherwise match; might as well add the exact-boundary case.",
+      "files": [
+        "java/AGENTS.md",
+        "java/README.md",
+        "java/build.gradle.kts",
+        "java/src/main/java/software/amazon/photon/predicate/PredicateEvaluator.java",
+        "java/src/main/java/software/amazon/photon/session/PhotonHttpClient.java",
+        "java/src/main/java/software/amazon/photon/session/PhotonInterceptor.java",
+        "java/src/main/java/software/amazon/photon/session/PhotonSession.java",
+        "java/src/test/java/software/amazon/photon/mock/MockCache.java",
+        "java/src/test/java/software/amazon/photon/predicate/PredicateEvaluatorTest.java",
+        "java/src/test/java/software/amazon/photon/session/PhotonClientTest.java",
+        "java/src/test/java/software/amazon/photon/session/PhotonHttpClientTest.java",
+        "java/src/test/java/software/amazon/photon/session/PhotonSessionTest.java"
+      ],
+      "match": []
+    }
+  ],
+  "prFiles": [
+    "java/AGENTS.md",
+    "java/README.md",
+    "java/build.gradle.kts",
+    "java/src/main/java/software/amazon/photon/predicate/PredicateEvaluator.java",
+    "java/src/main/java/software/amazon/photon/session/PhotonHttpClient.java",
+    "java/src/main/java/software/amazon/photon/session/PhotonInterceptor.java",
+    "java/src/main/java/software/amazon/photon/session/PhotonSession.java",
+    "java/src/test/java/software/amazon/photon/mock/MockCache.java",
+    "java/src/test/java/software/amazon/photon/predicate/PredicateEvaluatorTest.java",
+    "java/src/test/java/software/amazon/photon/session/PhotonClientTest.java",
+    "java/src/test/java/software/amazon/photon/session/PhotonHttpClientTest.java",
+    "java/src/test/java/software/amazon/photon/session/PhotonSessionTest.java"
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "id": "20261223T164638.531Z-88714f8",
+  "timestamp": "2026-12-23T16:46:38.531037Z",
+  "revision": "88714f8",
+  "budget_usd": 8,
+  "totals": {
+    "cases": 2,
+    "passed": 2,
+    "failed": 0,
+    "agent_failures": 0,
+    "infrastructure_errors": 0,
+    "grader_errors": 0,
+    "input_tokens": 94,
+    "output_tokens": 70227,
+    "total_tokens": 70321,
+    "cost_usd": 0.36445600999999994,
+    "duration_ms": 385690
+  },
+  "cases": [
+    {
+      "agent": "code-reviewer",
+      "case_id": "review-valkey-search-pr1526",
+      "provider_models": [
+        "claude-haiku-5-5"
+      ],
+      "status": "pass",
+      "passed": true,
+      "input_tokens": 42,
+      "output_tokens": 32162,
+      "cost_usd": 0.16656234,
+      "duration_ms": 168732,
+      "detail_path": "cases/code-reviewer--review-valkey-search-pr1526.json"
+    },
+    {
+      "agent": "code-reviewer",
+      "case_id": "review-valkey-search-pr1656",
+      "provider_models": [
+        "claude-haiku-5-5"
+      ],
+      "status": "pass",
+      "passed": true,
+      "input_tokens": 52,
+      "output_tokens": 38065,
+      "cost_usd": 0.19789366999999997,
+      "duration_ms": 216958,
+      "detail_path": "cases/code-reviewer--review-valkey-search-pr1656.json"
+    }
+  ]
+}

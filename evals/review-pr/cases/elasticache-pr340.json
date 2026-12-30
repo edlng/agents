@@ -1,0 +1,197 @@
+{
+  "id": "elasticache-pr340",
+  "description": "Inline comments by edlng on awslabs/elasticache-integration-client#340 (Add .NET CI and NuGet quality gates), written on the commit below. A reference for what this reviewer says, not proof that each comment is right.",
+  "pr": {
+    "repo": "awslabs/elasticache-integration-client",
+    "number": 340,
+    "headSha": "7eeade09b61736a49ef3820020951c9c7c8843a1",
+    "baseSha": "65f2b761dad2bd44a4c010ab186afd9557767e35",
+    "baseRef": "main"
+  },
+  "fixture": {
+    "exclude": [],
+    "maxFileBytes": 204800
+  },
+  "shards": {
+    "1": [
+      ".github/dependabot.yml",
+      ".github/workflows/alignment-ci.yml",
+      ".github/workflows/ci.yml",
+      ".github/workflows/dotnet-ci.yml",
+      "dotnet/AGENTS.md",
+      "dotnet/Directory.Build.props",
+      "dotnet/Directory.Build.targets",
+      "dotnet/Directory.Packages.props",
+      "dotnet/README.md",
+      "dotnet/src/Amazon.ElastiCache.Integrations/Amazon.ElastiCache.Integrations.csproj",
+      "dotnet/test/Amazon.ElastiCache.Integrations.Tests/Amazon.ElastiCache.Integrations.Tests.csproj",
+      "dotnet/test/PackageSmoke/PackageSmoke.csproj",
+      "dotnet/test/PackageSmoke/Program.cs",
+      "dotnet/test/dependency_snapshot.py",
+      "dotnet/test/verify_package.py"
+    ]
+  },
+  "labels": [
+    {
+      "id": 1,
+      "file": "dotnet/test/PackageSmoke/Program.cs",
+      "line": 46,
+      "comment": "```suggestion\n        => throw new InvalidOperationException(\"The package smoke test must not contact origin.\");\n```",
+      "files": [
+        ".github/dependabot.yml",
+        ".github/workflows/alignment-ci.yml",
+        ".github/workflows/ci.yml",
+        ".github/workflows/dotnet-ci.yml",
+        "dotnet/AGENTS.md",
+        "dotnet/Directory.Build.props",
+        "dotnet/Directory.Build.targets",
+        "dotnet/Directory.Packages.props",
+        "dotnet/README.md",
+        "dotnet/src/Amazon.ElastiCache.Integrations/Amazon.ElastiCache.Integrations.csproj",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/Amazon.ElastiCache.Integrations.Tests.csproj",
+        "dotnet/test/PackageSmoke/PackageSmoke.csproj",
+        "dotnet/test/PackageSmoke/Program.cs",
+        "dotnet/test/dependency_snapshot.py",
+        "dotnet/test/verify_package.py"
+      ],
+      "match": []
+    },
+    {
+      "id": 2,
+      "file": "dotnet/test/dependency_snapshot.py",
+      "line": 53,
+      "comment": "On `pull_request`, `GITHUB_SHA` is the merge commit, not the head. The dependency-review compare for the head sha only lists the static `coverlet.msbuild@>= 0`, so it is not using this snapshot. Pass `github.event.pull_request.head.sha` here on PRs.",
+      "files": [
+        ".github/dependabot.yml",
+        ".github/workflows/alignment-ci.yml",
+        ".github/workflows/ci.yml",
+        ".github/workflows/dotnet-ci.yml",
+        "dotnet/AGENTS.md",
+        "dotnet/Directory.Build.props",
+        "dotnet/Directory.Build.targets",
+        "dotnet/Directory.Packages.props",
+        "dotnet/README.md",
+        "dotnet/src/Amazon.ElastiCache.Integrations/Amazon.ElastiCache.Integrations.csproj",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/Amazon.ElastiCache.Integrations.Tests.csproj",
+        "dotnet/test/PackageSmoke/PackageSmoke.csproj",
+        "dotnet/test/PackageSmoke/Program.cs",
+        "dotnet/test/dependency_snapshot.py",
+        "dotnet/test/verify_package.py"
+      ],
+      "match": []
+    },
+    {
+      "id": 3,
+      "file": ".github/dependabot.yml",
+      "line": 57,
+      "comment": "nit will Dependabot regenerate the lockfiles? `Tests` only gets `AWSSDK.*` through the `ProjectReference`, and dependabot-core#13950 says it skips those, so the PR would fail `--locked-mode` with NU1004.",
+      "files": [
+        ".github/dependabot.yml",
+        ".github/workflows/alignment-ci.yml",
+        ".github/workflows/ci.yml",
+        ".github/workflows/dotnet-ci.yml",
+        "dotnet/AGENTS.md",
+        "dotnet/Directory.Build.props",
+        "dotnet/Directory.Build.targets",
+        "dotnet/Directory.Packages.props",
+        "dotnet/README.md",
+        "dotnet/src/Amazon.ElastiCache.Integrations/Amazon.ElastiCache.Integrations.csproj",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/Amazon.ElastiCache.Integrations.Tests.csproj",
+        "dotnet/test/PackageSmoke/PackageSmoke.csproj",
+        "dotnet/test/PackageSmoke/Program.cs",
+        "dotnet/test/dependency_snapshot.py",
+        "dotnet/test/verify_package.py"
+      ],
+      "match": []
+    },
+    {
+      "id": 4,
+      "file": ".github/dependabot.yml",
+      "line": 62,
+      "comment": "nit the other ecosystems group all minor and patch updates as `<client>-minor-and-patch`. Same here? `xunit` and `coverlet.msbuild` get a PR each now.",
+      "files": [
+        ".github/dependabot.yml",
+        ".github/workflows/alignment-ci.yml",
+        ".github/workflows/ci.yml",
+        ".github/workflows/dotnet-ci.yml",
+        "dotnet/AGENTS.md",
+        "dotnet/Directory.Build.props",
+        "dotnet/Directory.Build.targets",
+        "dotnet/Directory.Packages.props",
+        "dotnet/README.md",
+        "dotnet/src/Amazon.ElastiCache.Integrations/Amazon.ElastiCache.Integrations.csproj",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/Amazon.ElastiCache.Integrations.Tests.csproj",
+        "dotnet/test/PackageSmoke/PackageSmoke.csproj",
+        "dotnet/test/PackageSmoke/Program.cs",
+        "dotnet/test/dependency_snapshot.py",
+        "dotnet/test/verify_package.py"
+      ],
+      "match": []
+    },
+    {
+      "id": 5,
+      "file": "dotnet/src/Amazon.ElastiCache.Integrations/Amazon.ElastiCache.Integrations.csproj",
+      "line": 6,
+      "comment": "nit the other clients are on `0.0.1`. Use that with the `preview` suffix?",
+      "files": [
+        ".github/dependabot.yml",
+        ".github/workflows/alignment-ci.yml",
+        ".github/workflows/ci.yml",
+        ".github/workflows/dotnet-ci.yml",
+        "dotnet/AGENTS.md",
+        "dotnet/Directory.Build.props",
+        "dotnet/Directory.Build.targets",
+        "dotnet/Directory.Packages.props",
+        "dotnet/README.md",
+        "dotnet/src/Amazon.ElastiCache.Integrations/Amazon.ElastiCache.Integrations.csproj",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/Amazon.ElastiCache.Integrations.Tests.csproj",
+        "dotnet/test/PackageSmoke/PackageSmoke.csproj",
+        "dotnet/test/PackageSmoke/Program.cs",
+        "dotnet/test/dependency_snapshot.py",
+        "dotnet/test/verify_package.py"
+      ],
+      "match": []
+    },
+    {
+      "id": 6,
+      "file": "dotnet/AGENTS.md",
+      "line": 16,
+      "comment": "Root `AGENTS.md` (L48) still lists the old .NET gate. We should point it here.",
+      "files": [
+        ".github/dependabot.yml",
+        ".github/workflows/alignment-ci.yml",
+        ".github/workflows/ci.yml",
+        ".github/workflows/dotnet-ci.yml",
+        "dotnet/AGENTS.md",
+        "dotnet/Directory.Build.props",
+        "dotnet/Directory.Build.targets",
+        "dotnet/Directory.Packages.props",
+        "dotnet/README.md",
+        "dotnet/src/Amazon.ElastiCache.Integrations/Amazon.ElastiCache.Integrations.csproj",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/Amazon.ElastiCache.Integrations.Tests.csproj",
+        "dotnet/test/PackageSmoke/PackageSmoke.csproj",
+        "dotnet/test/PackageSmoke/Program.cs",
+        "dotnet/test/dependency_snapshot.py",
+        "dotnet/test/verify_package.py"
+      ],
+      "match": []
+    }
+  ],
+  "prFiles": [
+    ".github/dependabot.yml",
+    ".github/workflows/alignment-ci.yml",
+    ".github/workflows/ci.yml",
+    ".github/workflows/dotnet-ci.yml",
+    "dotnet/AGENTS.md",
+    "dotnet/Directory.Build.props",
+    "dotnet/Directory.Build.targets",
+    "dotnet/Directory.Packages.props",
+    "dotnet/README.md",
+    "dotnet/src/Amazon.ElastiCache.Integrations/Amazon.ElastiCache.Integrations.csproj",
+    "dotnet/test/Amazon.ElastiCache.Integrations.Tests/Amazon.ElastiCache.Integrations.Tests.csproj",
+    "dotnet/test/PackageSmoke/PackageSmoke.csproj",
+    "dotnet/test/PackageSmoke/Program.cs",
+    "dotnet/test/dependency_snapshot.py",
+    "dotnet/test/verify_package.py"
+  ]
+}

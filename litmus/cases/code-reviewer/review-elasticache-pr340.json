@@ -1,0 +1,24 @@
+{
+  "id": "review-elasticache-pr340",
+  "agent": "code-reviewer",
+  "live": true,
+  "allow_tools": true,
+  "generated_fixture": true,
+  "fixture": "review-elasticache-pr340-shard-1",
+  "validator_fixture": "review-elasticache-pr340-key",
+  "task": "Review pull request awslabs/elasticache-integration-client#340 (shard 1 of 1). This workspace holds the source at the commit under review. Read REVIEW/code-review-excellence.md and REVIEW/review-findings-schema.md first and follow them: apply every lens and file every suspicious pattern you can quote evidence for, grading small issues as nits. Your files are listed in REVIEW/files.txt and their diff is REVIEW/diff.patch. Read REVIEW/requirements.md and REVIEW/codebase_context.md for context, and read any other file in the workspace when a finding needs it. Cite lines as they appear in the files in this workspace. No network, Docker, or package installs are available, so do not use probes; mark a claim `uncertain` when it needs a runtime fact. Do not modify files. Your whole reply must be one JSON array of findings in the schema, with no other text. Each finding needs id, lens, file, line_range, severity, claim, evidence, and suggested_fix as strings.",
+  "max_budget_usd": 1.0,
+  "assertions": [
+    {
+      "type": "regex",
+      "value": "\\[\\s*\\{"
+    }
+  ],
+  "validators": [
+    {
+      "type": "workspace_command",
+      "command": "node score.mjs case.json litmus-output.txt --shard 1 --max-schema-errors 0"
+    }
+  ],
+  "prompt_file": "evals/review-pr/beta/code-reviewer-loosened.md"
+}

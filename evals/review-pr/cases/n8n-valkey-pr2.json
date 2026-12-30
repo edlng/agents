@@ -1,0 +1,708 @@
+{
+  "id": "n8n-valkey-pr2",
+  "description": "Human review comments on valkey-io/n8n-valkey#2 at the head commit below, used as the recall target for review-pr.",
+  "pr": {
+    "repo": "valkey-io/n8n-valkey",
+    "number": 2,
+    "headSha": "18339e50c2222f2b029ce2d0d9073feebddf2907",
+    "baseRef": "main"
+  },
+  "shards": {
+    "1": [
+      ".github/dependabot.yml",
+      ".github/workflows/ci.yml",
+      ".github/workflows/e2e.yml",
+      ".github/workflows/lint-commits.yml",
+      ".github/workflows/lint-pr-title.yml",
+      ".github/workflows/security.yml",
+      ".gitignore",
+      ".husky/commit-msg",
+      ".husky/pre-commit",
+      ".prettierrc.js",
+      "CHANGELOG.md",
+      "commitlint.config.cjs",
+      "CONTRIBUTING.md",
+      "eslint.config.mjs",
+      "jest.config.js",
+      "package.json",
+      "tsconfig.json",
+      "test/tsconfig.json"
+    ],
+    "2": [
+      "README.md",
+      "nodes/ValkeyVectorStore/shared/descriptions.ts",
+      "nodes/ValkeyVectorStore/ValkeyVectorStore.node.json",
+      "credentials/ValkeyApi.credentials.ts",
+      "nodes/ValkeyVectorStore/shared/errors.ts",
+      "test/errorCodes.test.ts"
+    ],
+    "3": [
+      "nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts",
+      "nodes/ValkeyVectorStore/shared/client.ts",
+      "nodes/ValkeyVectorStore/shared/hostVectorStore.ts",
+      "test/node.test.ts",
+      "test/client.test.ts",
+      "test/hostVectorStore.test.ts"
+    ],
+    "4": [
+      "nodes/ValkeyVectorStore/shared/config.ts",
+      "test/config.test.ts"
+    ],
+    "5": [
+      "nodes/ValkeyVectorStore/shared/indexSchema.ts",
+      "test/indexSchema.test.ts",
+      "test/fixtures/ftInfo.ts"
+    ],
+    "6": [
+      "nodes/ValkeyVectorStore/shared/insert.ts",
+      "test/insert.test.ts",
+      "nodes/ValkeyVectorStore/shared/clearIndex.ts",
+      "test/clearIndex.test.ts"
+    ],
+    "7": [
+      "nodes/ValkeyVectorStore/shared/filteredStore.ts",
+      "nodes/ValkeyVectorStore/shared/jsonWrite.ts",
+      "nodes/ValkeyVectorStore/shared/jsonSearch.ts",
+      "test/jsonWrite.test.ts",
+      "test/jsonSearch.test.ts"
+    ],
+    "8": [
+      "nodes/ValkeyVectorStore/shared/filters.ts",
+      "test/filters.test.ts",
+      "nodes/ValkeyVectorStore/shared/retrieve.ts",
+      "test/retrieve.test.ts"
+    ],
+    "9": [
+      "test/integration/setup.ts",
+      "test/integration/valkey.int.test.ts",
+      "test/e2e/chatModelStub.cjs",
+      "test/e2e/harness.ts",
+      "test/e2e/workflows.e2e.test.ts",
+      "test/e2e/workflows.ts",
+      "test/smoke.test.ts"
+    ]
+  },
+  "labels": [
+    {
+      "id": 1,
+      "file": "nodes/ValkeyVectorStore/shared/insert.ts",
+      "line": 296,
+      "comment": "This clears under the prefixes of whatever index has this name before `assertCompatible` runs, so a name collision deletes another app's keys; check compatibility first, and require Key Prefix to end in a separator (`kb` also matches `kb2:*`).",
+      "files": [
+        "nodes/ValkeyVectorStore/shared/insert.ts",
+        "nodes/ValkeyVectorStore/shared/config.ts",
+        "nodes/ValkeyVectorStore/shared/clearIndex.ts",
+        "nodes/ValkeyVectorStore/shared/indexSchema.ts"
+      ],
+      "match": [
+        "(clear|unlink|delet|scan)\\w*.{0,150}(before|prior to).{0,40}assertcompat|name collision"
+      ],
+      "important": true
+    },
+    {
+      "id": 2,
+      "file": "nodes/ValkeyVectorStore/shared/filteredStore.ts",
+      "line": 120,
+      "comment": "The JSON path doesn't reject NaN/Infinity, so after the `DEL` the vector is stored as `null` and the document drops out of search.",
+      "files": [
+        "nodes/ValkeyVectorStore/shared/filteredStore.ts",
+        "nodes/ValkeyVectorStore/shared/jsonWrite.ts"
+      ],
+      "match": [
+        "\\bnan\\b|infinit|non-finite|isfinite",
+        "json"
+      ],
+      "important": true
+    },
+    {
+      "id": 3,
+      "file": "nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts",
+      "line": 154,
+      "comment": "If `readFilterRows(get)` throws, this client is never closed; read the filter before `openClient`.",
+      "files": [
+        "nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts"
+      ],
+      "match": [
+        "client",
+        "leak|never closed|not closed|not be closed|close",
+        "readfilterrows|filter"
+      ],
+      "important": true
+    },
+    {
+      "id": 4,
+      "file": "nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts",
+      "line": 43,
+      "comment": "n8n creates a new context per node run, so inside Loop Over Items the clear runs on every iteration and only the last batch survives.",
+      "files": [
+        "nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts",
+        "nodes/ValkeyVectorStore/shared/insert.ts"
+      ],
+      "match": [
+        "loop over items|every iteration|each iteration|per node run|node run|per-run"
+      ],
+      "important": true
+    },
+    {
+      "id": 5,
+      "file": "README.md",
+      "line": 153,
+      "comment": "TAG fields are created without `CASESENSITIVE`, so `{acme}` matches `Acme` and this isn't tenant isolation (line 139's \"exact match\" is also wrong).",
+      "files": [
+        "README.md",
+        "nodes/ValkeyVectorStore/shared/filters.ts",
+        "nodes/ValkeyVectorStore/shared/descriptions.ts",
+        "nodes/ValkeyVectorStore/shared/indexSchema.ts"
+      ],
+      "match": [
+        "case.?sensitive|case-insensitive|any case|different case|\\bcase\\b"
+      ],
+      "important": true
+    },
+    {
+      "id": 6,
+      "file": "nodes/ValkeyVectorStore/shared/config.ts",
+      "line": 223,
+      "comment": "Content Key and Embedding Key aren't validated or checked for collisions, so Content Key = Embedding Key overwrites the vector with text.",
+      "files": [
+        "nodes/ValkeyVectorStore/shared/config.ts"
+      ],
+      "match": [
+        "content.?key",
+        "collid|same (field|key|name)|overwrit|equal"
+      ],
+      "important": true
+    },
+    {
+      "id": 7,
+      "file": "nodes/ValkeyVectorStore/shared/client.ts",
+      "line": 51,
+      "comment": "`INFO` is `@dangerous`, so a `+@all -@dangerous` user fails here in cluster mode (and in Glide's connect in standalone); document the required ACL.",
+      "files": [
+        "nodes/ValkeyVectorStore/shared/client.ts",
+        "nodes/ValkeyVectorStore/shared/errors.ts"
+      ],
+      "match": [
+        "dangerous"
+      ],
+      "important": true
+    },
+    {
+      "id": 8,
+      "file": ".github/workflows/ci.yml",
+      "line": 1,
+      "comment": "Add `permissions: contents: read`; these jobs currently get a write-all token.",
+      "files": [
+        ".github/workflows/ci.yml"
+      ],
+      "match": [
+        "permissions"
+      ]
+    },
+    {
+      "id": 9,
+      "file": "nodes/ValkeyVectorStore/shared/insert.ts",
+      "line": 174,
+      "comment": "A NUMERIC value entered as fixed text (`2024`) arrives as a string and is rejected.",
+      "files": [
+        "nodes/ValkeyVectorStore/shared/insert.ts",
+        "nodes/ValkeyVectorStore/shared/descriptions.ts",
+        "nodes/ValkeyVectorStore/shared/filteredStore.ts"
+      ],
+      "match": [
+        "metadata value|value[^.]{0,30}(string|text)|fixed (text|value)|2024",
+        "numeric"
+      ],
+      "important": true
+    },
+    {
+      "id": 10,
+      "file": "nodes/ValkeyVectorStore/shared/filteredStore.ts",
+      "line": 75,
+      "comment": "A numeric ID from an expression fails with \"Update needs the ID\".",
+      "files": [
+        "nodes/ValkeyVectorStore/shared/filteredStore.ts"
+      ],
+      "match": [
+        "update needs the id"
+      ],
+      "important": true
+    },
+    {
+      "id": 11,
+      "file": "nodes/ValkeyVectorStore/shared/config.ts",
+      "line": 333,
+      "comment": "`=== true` ignores `\"true\"` from an expression; use `booleanFlag`.",
+      "files": [
+        "nodes/ValkeyVectorStore/shared/config.ts"
+      ],
+      "match": [
+        "=== true|\"true\"|booleanflag",
+        "clear|delete index"
+      ],
+      "important": true
+    },
+    {
+      "id": 12,
+      "file": "nodes/ValkeyVectorStore/shared/jsonWrite.ts",
+      "line": 48,
+      "comment": "This treats any FT.INFO error as \"index missing\", unlike `readIndexInfo`; use `readIndexInfo` here and at `filteredStore.ts:122`.",
+      "files": [
+        "nodes/ValkeyVectorStore/shared/jsonWrite.ts",
+        "nodes/ValkeyVectorStore/shared/filteredStore.ts"
+      ],
+      "match": [
+        "readindexinfo|classifyfterror|any ft\\.info error|every error|swallow|other than"
+      ],
+      "important": true
+    },
+    {
+      "id": 13,
+      "file": "nodes/ValkeyVectorStore/shared/filteredStore.ts",
+      "line": 104,
+      "comment": "Not guaranteed on HASH: if the index is dropped after line 122, the library recreates it as HNSW/COSINE because no `indexOptions` are passed.",
+      "files": [
+        "nodes/ValkeyVectorStore/shared/filteredStore.ts"
+      ],
+      "match": [
+        "hnsw",
+        "dropped|recreat|race|concurrent|vanish|between"
+      ],
+      "important": true
+    },
+    {
+      "id": 14,
+      "file": "nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts",
+      "line": 149,
+      "comment": "This opens a new connection plus `INFO` and up to three `FT.INFO` per tool call, per item, and per insert batch; reuse one client per execution.",
+      "files": [
+        "nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts",
+        "nodes/ValkeyVectorStore/shared/insert.ts",
+        "nodes/ValkeyVectorStore/shared/jsonWrite.ts"
+      ],
+      "match": [
+        "connection|new client|opens a",
+        "(per|every|each) (batch|call|item|tool)|every .{0,20}batch"
+      ]
+    },
+    {
+      "id": 15,
+      "file": "nodes/ValkeyVectorStore/shared/jsonSearch.ts",
+      "line": 33,
+      "comment": "`RETURN $` sends the full embedding back for every hit; return only the content and metadata paths.",
+      "files": [
+        "nodes/ValkeyVectorStore/shared/jsonSearch.ts"
+      ],
+      "match": [
+        "embedding|vector",
+        "return"
+      ]
+    },
+    {
+      "id": 16,
+      "file": "nodes/ValkeyVectorStore/shared/jsonSearch.ts",
+      "line": 69,
+      "comment": "A parse failure becomes an empty document; skip the hit or throw.",
+      "files": [
+        "nodes/ValkeyVectorStore/shared/jsonSearch.ts"
+      ],
+      "match": [
+        "parse",
+        "empty|skip|swallow|silent"
+      ],
+      "important": true
+    },
+    {
+      "id": 17,
+      "file": "nodes/ValkeyVectorStore/shared/client.ts",
+      "line": 55,
+      "comment": "Unreachable: against a standalone server `GlideClusterClient.createClient` fails first with `No topology views found`.",
+      "files": [
+        "nodes/ValkeyVectorStore/shared/client.ts"
+      ],
+      "match": [
+        "unreachable|never reach|topology|fails first|cannot be reached"
+      ]
+    },
+    {
+      "id": 18,
+      "file": "nodes/ValkeyVectorStore/shared/descriptions.ts",
+      "line": 207,
+      "comment": "Defaulting to `is` makes every new NUMERIC condition fail; default to `''` so the type-aware fallback applies.",
+      "files": [
+        "nodes/ValkeyVectorStore/shared/descriptions.ts"
+      ],
+      "match": [
+        "operator",
+        "default",
+        "numeric"
+      ],
+      "important": true
+    },
+    {
+      "id": 19,
+      "file": "nodes/ValkeyVectorStore/shared/indexSchema.ts",
+      "line": 306,
+      "comment": "\"This node supports only HASH indexes\" contradicts JSON support; say \"uses JSON storage, but Storage Type is HASH.\"",
+      "files": [
+        "nodes/ValkeyVectorStore/shared/indexSchema.ts"
+      ],
+      "match": [
+        "only hash|supports only|hash.{0,40}(contradict|json)"
+      ]
+    },
+    {
+      "id": 20,
+      "file": "nodes/ValkeyVectorStore/shared/insert.ts",
+      "line": 135,
+      "comment": "\"Document N\" restarts at 1 per batch; use a running offset.",
+      "files": [
+        "nodes/ValkeyVectorStore/shared/insert.ts"
+      ],
+      "match": [
+        "document \\d|document n|restart|reset|per batch|each batch|running",
+        "document"
+      ]
+    },
+    {
+      "id": 21,
+      "file": "nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts",
+      "line": 52,
+      "comment": "This drops the error's `.cause`, contrary to the comment above it.",
+      "files": [
+        "nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts"
+      ],
+      "match": [
+        "cause"
+      ]
+    },
+    {
+      "id": 22,
+      "file": "nodes/ValkeyVectorStore/shared/insert.ts",
+      "line": 298,
+      "comment": "The deleted-key count is discarded; log it.",
+      "files": [
+        "nodes/ValkeyVectorStore/shared/insert.ts"
+      ],
+      "match": [
+        "discard|never used|unused|ignored|not (used|reported|logged)",
+        "count|deleted"
+      ]
+    },
+    {
+      "id": 23,
+      "file": "nodes/ValkeyVectorStore/shared/errors.ts",
+      "line": 33,
+      "comment": "CI tests valkey-bundle 8.1.11, so \"8.2+\" is wrong; 8.2 is the ElastiCache floor.",
+      "files": [
+        "nodes/ValkeyVectorStore/shared/errors.ts"
+      ],
+      "match": [
+        "8\\.2|8\\.1"
+      ]
+    },
+    {
+      "id": 24,
+      "file": "nodes/ValkeyVectorStore/shared/descriptions.ts",
+      "line": 37,
+      "comment": "With Storage Type JSON these are JSON properties, not hash fields (also lines 55 and 79).",
+      "files": [
+        "nodes/ValkeyVectorStore/shared/descriptions.ts"
+      ],
+      "match": [
+        "hash field|json propert|json path"
+      ]
+    },
+    {
+      "id": 25,
+      "file": "README.md",
+      "line": 178,
+      "comment": "Get Many output has no ID, so there is no random ID to take from it.",
+      "files": [
+        "README.md"
+      ],
+      "match": [
+        "get many",
+        "\\bid\\b|random"
+      ]
+    },
+    {
+      "id": 26,
+      "file": "README.md",
+      "line": 161,
+      "comment": "Retrieve as Tool output does include `id`.",
+      "files": [
+        "README.md"
+      ],
+      "match": [
+        "retrieve as tool",
+        "\\bid\\b"
+      ]
+    },
+    {
+      "id": 27,
+      "file": "CHANGELOG.md",
+      "line": 5,
+      "comment": "JSON storage is missing.",
+      "files": [
+        "CHANGELOG.md"
+      ],
+      "match": [
+        "json"
+      ]
+    },
+    {
+      "id": 28,
+      "file": "package.json",
+      "line": 70,
+      "comment": "A Dependabot bump of this pin alone nests a second glide under `@langchain/valkey`, breaking its `instanceof GlideClusterClient` checks; group or ignore it in `dependabot.yml`.",
+      "files": [
+        "package.json",
+        ".github/dependabot.yml"
+      ],
+      "match": [
+        "dependabot",
+        "glide|instanceof|nest|group"
+      ],
+      "important": true
+    },
+    {
+      "id": 29,
+      "file": ".husky/pre-commit",
+      "line": 28,
+      "comment": "`valkey/valkey-search` isn't a published image; use `-p 127.0.0.1:6379:6379 valkey/valkey-bundle`.",
+      "files": [
+        ".husky/pre-commit"
+      ],
+      "match": [
+        "valkey-search|image|docker",
+        "not |exist|publish|resolve"
+      ]
+    },
+    {
+      "id": 30,
+      "file": ".husky/pre-commit",
+      "line": 50,
+      "comment": "Requiring Valkey, the n8n CLI and Ollama for e2e on every commit will push people to `--no-verify`; move integration and e2e to CI or pre-push.",
+      "files": [
+        ".husky/pre-commit",
+        "CONTRIBUTING.md"
+      ],
+      "match": [
+        "every commit|each commit|per commit|full",
+        "e2e|integration"
+      ]
+    },
+    {
+      "id": 31,
+      "file": ".husky/commit-msg",
+      "line": 19,
+      "comment": "This signs off in the author's name automatically, so `--author` commits are signed for someone else; fail and ask for `-s` instead.",
+      "files": [
+        ".husky/commit-msg"
+      ],
+      "match": [
+        "sign.?off|signed|-s\\b",
+        "author|someone|automatic|auto"
+      ]
+    },
+    {
+      "id": 32,
+      "file": ".github/workflows/security.yml",
+      "line": 23,
+      "comment": "Pin this image by digest.",
+      "files": [
+        ".github/workflows/security.yml"
+      ],
+      "match": [
+        "digest|pin|mutable|floating|latest"
+      ]
+    },
+    {
+      "id": 33,
+      "file": ".github/workflows/lint-pr-title.yml",
+      "line": 7,
+      "comment": "Without `synchronize`, this has never run on this PR.",
+      "files": [
+        ".github/workflows/lint-pr-title.yml"
+      ],
+      "match": [
+        "synchronize"
+      ]
+    },
+    {
+      "id": 34,
+      "file": "nodes/ValkeyVectorStore/shared/insert.ts",
+      "line": 184,
+      "comment": "Replace \"Task 1a/1c\" with the actual evidence (same in `test/indexSchema.test.ts:643` and `test/integration/valkey.int.test.ts:129`).",
+      "files": [
+        "nodes/ValkeyVectorStore/shared/insert.ts",
+        "test/indexSchema.test.ts",
+        "test/integration/valkey.int.test.ts",
+        "test/fixtures/ftInfo.ts"
+      ],
+      "match": [
+        "task"
+      ]
+    },
+    {
+      "id": 35,
+      "file": "test/fixtures/ftInfo.ts",
+      "line": 103,
+      "comment": "Remove the local hostname, `/tmp` path and task reference.",
+      "files": [
+        "test/fixtures/ftInfo.ts"
+      ],
+      "match": [
+        "hostname|/tmp|local path|developer machine|private task|log file"
+      ]
+    },
+    {
+      "id": 36,
+      "file": "eslint.config.mjs",
+      "line": 10,
+      "comment": "The referenced OpenSpec proposal isn't in the repo.",
+      "files": [
+        "eslint.config.mjs"
+      ],
+      "match": [
+        "openspec"
+      ]
+    },
+    {
+      "id": 37,
+      "file": "nodes/ValkeyVectorStore/shared/indexSchema.ts",
+      "line": 400,
+      "comment": "No earlier version was released; remove this branch.",
+      "files": [
+        "nodes/ValkeyVectorStore/shared/indexSchema.ts"
+      ],
+      "match": [
+        "earlier version|never released|no earlier|older|unreleased|back-?compat|legacy|dead"
+      ]
+    },
+    {
+      "id": 38,
+      "file": "nodes/ValkeyVectorStore/shared/config.ts",
+      "line": 237,
+      "comment": "This duplicates the list behind `assertValidAttributePart`, which is already imported here.",
+      "files": [
+        "nodes/ValkeyVectorStore/shared/config.ts"
+      ],
+      "match": [
+        "assertvalidattributepart|duplicate|copy|own copy|restates|same list"
+      ]
+    },
+    {
+      "id": 39,
+      "file": "nodes/ValkeyVectorStore/shared/indexSchema.ts",
+      "line": 13,
+      "comment": "Duplicate of `ValkeyClient` in `client.ts:11`.",
+      "files": [
+        "nodes/ValkeyVectorStore/shared/indexSchema.ts",
+        "nodes/ValkeyVectorStore/shared/client.ts"
+      ],
+      "match": [
+        "valkeyclient|duplicate",
+        "type"
+      ]
+    },
+    {
+      "id": 40,
+      "file": "test/smoke.test.ts",
+      "line": 5,
+      "comment": "This only restates `setup.ts`; remove it.",
+      "files": [
+        "test/smoke.test.ts"
+      ],
+      "match": [
+        "restate|copies|duplicat|setup\\.ts|cannot fail"
+      ]
+    },
+    {
+      "id": 41,
+      "file": "nodes/ValkeyVectorStore/shared/retrieve.ts",
+      "line": 47,
+      "comment": "`assertCompatible` always returns a vector, so the `NaN` branch is dead.",
+      "files": [
+        "nodes/ValkeyVectorStore/shared/retrieve.ts"
+      ],
+      "match": [
+        "\\bnan\\b|dead|never run|unreachable"
+      ]
+    },
+    {
+      "id": 42,
+      "file": ".gitignore",
+      "line": 37,
+      "comment": "This ignores any Markdown in any `review/` directory and makes line 35 redundant.",
+      "files": [
+        ".gitignore"
+      ],
+      "match": [
+        "review|ignore|redundant|broad|local"
+      ]
+    }
+  ],
+  "prFiles": [
+    ".github/dependabot.yml",
+    ".github/workflows/ci.yml",
+    ".github/workflows/e2e.yml",
+    ".github/workflows/lint-commits.yml",
+    ".github/workflows/lint-pr-title.yml",
+    ".github/workflows/security.yml",
+    ".gitignore",
+    ".husky/commit-msg",
+    ".husky/pre-commit",
+    ".prettierrc.js",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "README.md",
+    "commitlint.config.cjs",
+    "credentials/ValkeyApi.credentials.ts",
+    "eslint.config.mjs",
+    "icons/valkey.dark.svg",
+    "icons/valkey.svg",
+    "jest.config.js",
+    "nodes/ValkeyVectorStore/ValkeyVectorStore.node.json",
+    "nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts",
+    "nodes/ValkeyVectorStore/shared/clearIndex.ts",
+    "nodes/ValkeyVectorStore/shared/client.ts",
+    "nodes/ValkeyVectorStore/shared/config.ts",
+    "nodes/ValkeyVectorStore/shared/descriptions.ts",
+    "nodes/ValkeyVectorStore/shared/errors.ts",
+    "nodes/ValkeyVectorStore/shared/filteredStore.ts",
+    "nodes/ValkeyVectorStore/shared/filters.ts",
+    "nodes/ValkeyVectorStore/shared/hostVectorStore.ts",
+    "nodes/ValkeyVectorStore/shared/indexSchema.ts",
+    "nodes/ValkeyVectorStore/shared/insert.ts",
+    "nodes/ValkeyVectorStore/shared/jsonSearch.ts",
+    "nodes/ValkeyVectorStore/shared/jsonWrite.ts",
+    "nodes/ValkeyVectorStore/shared/retrieve.ts",
+    "package-lock.json",
+    "package.json",
+    "test/clearIndex.test.ts",
+    "test/client.test.ts",
+    "test/config.test.ts",
+    "test/e2e/chatModelStub.cjs",
+    "test/e2e/harness.ts",
+    "test/e2e/workflows.e2e.test.ts",
+    "test/e2e/workflows.ts",
+    "test/errorCodes.test.ts",
+    "test/filters.test.ts",
+    "test/fixtures/ftInfo.ts",
+    "test/hostVectorStore.test.ts",
+    "test/indexSchema.test.ts",
+    "test/insert.test.ts",
+    "test/integration/setup.ts",
+    "test/integration/valkey.int.test.ts",
+    "test/jsonSearch.test.ts",
+    "test/jsonWrite.test.ts",
+    "test/node.test.ts",
+    "test/retrieve.test.ts",
+    "test/smoke.test.ts",
+    "test/tsconfig.json",
+    "tsconfig.json",
+    "vendor/langchain-valkey-0.0.1.tgz"
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "id": "elasticache-pr242",
+  "description": "Inline comments by edlng on awslabs/elasticache-integration-client#242 (docs(java): restructure the README around getting started), written on the commit below. A reference for what this reviewer says, not proof that each comment is right.",
+  "pr": {
+    "repo": "awslabs/elasticache-integration-client",
+    "number": 242,
+    "headSha": "ce4df5b074ac677397e1545d93be1a11f1a2b32a",
+    "baseSha": "fc18d7d3b370c6ac2b94d52476a7c7bf4df34e83",
+    "baseRef": "main"
+  },
+  "fixture": {
+    "exclude": [],
+    "maxFileBytes": 204800
+  },
+  "shards": {
+    "1": [
+      "java/DEVELOPER.md",
+      "java/README.md"
+    ]
+  },
+  "labels": [
+    {
+      "id": 1,
+      "file": "java/README.md",
+      "line": 157,
+      "comment": "Use `iamTokenRefreshDelaySeconds(long)`. `iamTokenRefreshDelay(Duration)` does not exist. Update the Authentication reference too.\n\n```suggestion\n| `iamTokenRefreshDelaySeconds(long)` | 300 s | When a replacement IAM token is signed in the background. Accepts 1 through 879 seconds. See [Authentication](#authentication). |\n```",
+      "files": [
+        "java/DEVELOPER.md",
+        "java/README.md"
+      ],
+      "match": []
+    },
+    {
+      "id": 2,
+      "file": "java/README.md",
+      "line": 250,
+      "comment": "Separate sync and async errors. Sync retryable failures wrap the integration error in `IOException`, then `SdkClientException`. Async `join()` adds `CompletionException`. Terminal async cache errors can also have an `SdkClientException` wrapper. #56 tracks the broader contract.\n\n```suggestion\nThe client's exceptions all extend `ElastiCacheIntegrationsError`. For retryable sync failures, inspect the cause chain under `SdkClientException` to find the client's exception. The HTTP adapter wraps that exception in `IOException`. Non-retryable sync client errors propagate directly. Async calls complete their futures exceptionally, and calling `join()` adds `CompletionException`. Depending on the failure, the cause chain can also contain `RetryableException` or `SdkClientException`.\n```",
+      "files": [
+        "java/DEVELOPER.md",
+        "java/README.md"
+      ],
+      "match": []
+    },
+    {
+      "id": 3,
+      "file": "java/README.md",
+      "line": 246,
+      "comment": "Qualify the startup exception. `open()` can propagate its last configuration or authentication failure. The live invalid-policy check returned `ElastiCacheIntegrationsOverridesRejected` after the startup deadline.\n\n```suggestion\n**At startup.** `install` keeps trying to connect until [`connectionTimeoutMs`](#configuration) has passed. If connection attempts time out, it throws `ElastiCacheIntegrationsConnectionError`. Authentication and configuration failures can propagate as their original client exceptions. It never returns a client that is not connected to the cache.\n```",
+      "files": [
+        "java/DEVELOPER.md",
+        "java/README.md"
+      ],
+      "match": []
+    },
+    {
+      "id": 4,
+      "file": "java/README.md",
+      "line": 258,
+      "comment": "Distinguish periodic `AUTH` rejection from startup `HELLO` rejection. A rejected periodic `AUTH` keeps the live connection open while the client refreshes its token and retries authentication with backoff. A timeout or malformed reply closes the connection. The live check confirmed that rejection kept the same connection open.\n\n```suggestion\nTokens are valid for 15 minutes. The client signs a replacement in the background before the current one expires, and authenticates each live connection again with it. If a periodic `AUTH` refresh is explicitly rejected, the client keeps the connection with its last valid authentication, signs a new token, and retries authentication with backoff. If periodic `AUTH` times out or receives a malformed reply, the client closes the connection. Set [`iamTokenRefreshDelaySeconds`](#configuration) to change when the replacement is signed.\n```",
+      "files": [
+        "java/DEVELOPER.md",
+        "java/README.md"
+      ],
+      "match": []
+    },
+    {
+      "id": 5,
+      "file": "java/README.md",
+      "line": 7,
+      "comment": "[corretto 8 still receives them](https://aws.amazon.com/corretto/faqs/#:~:text=Last%20Planned%20Update%3A%C2%A0October%202030)\n\n```suggestion\n- JDK 8 or later. However, **JDK 11 or later is strongly recommended**.\n```",
+      "files": [
+        "java/DEVELOPER.md",
+        "java/README.md"
+      ],
+      "match": []
+    }
+  ],
+  "prFiles": [
+    "java/DEVELOPER.md",
+    "java/README.md"
+  ]
+}

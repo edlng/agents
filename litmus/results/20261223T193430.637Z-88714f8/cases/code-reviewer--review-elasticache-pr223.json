@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-elasticache-pr223",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "10b394c0-182d-409d-bc1f-2ff499344e66",
+  "provider_session_id": "2486b0cf-e99b-4d4d-9b18-7624e329ee86",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 77350,
+      "cacheCreationInputTokens": 77350,
+      "cacheReadInputTokens": 503822,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.021879069999999997,
+      "inputTokens": 16,
+      "maxOutputTokens": 128000,
+      "outputTokens": 14341,
+      "provider": "bedrock",
+      "thinkingTokens": 10428,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "[{\"id\":\"java-auth-assertion-weakened\",\"lens\":\"testability\",\"file\":\"java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsAsyncClientTest.java\",\"line_range\":\"405-405\",\"severity\":\"important\",\"claim\":\"The change loosens the bring-up rejection assertion from ElastiCacheIntegrationsAuthError to its superclass ElastiCacheIntegrationsError with no production-code change and no stated reason, so the test no longer checks that an AUTH rejection surfaces as an auth error.\",\"evidence\":\"-        assertThrows(\\n-                ElastiCacheIntegrationsAuthError.class, () -\u003e cacheBuilder().installAsync(builder));\\n+        assertThrows(ElastiCacheIntegrationsError.class, () -\u003e cacheBuilder().installAsync(builder));\\n(the diff touches no file under java/src/main; ElastiCacheIntegrationsAuthError extends ElastiCacheIntegrationsConnectionError extends ElastiCacheIntegrationsError)\",\"suggested_fix\":\"Restore assertThrows(ElastiCacheIntegrationsAuthError.class, ...). If the async path now wraps the auth failure, fix the wrapping in ElastiCacheIntegrationsClient.installAsync rather than weakening the test, or state the intended contract change in the PR body and in the Javadoc of installAsync.\"},{\"id\":\"npm-bootstrap-token-persists\",\"lens\":\"repo-tooling\",\"file\":\".github/workflows/node-release.yml\",\"line_range\":\"206-214\",\"severity\":\"nit\",\"claim\":\"Nothing in the workflow stops NPM_BOOTSTRAP_TOKEN from being used for later releases if the secret is not deleted after the trusted publisher is configured, so publishing keeps a long-lived token in the path that is meant to be tokenless.\",\"evidence\":\"          NODE_AUTH_TOKEN: ${{ secrets.NPM_BOOTSTRAP_TOKEN }}\\n...\\n        run: npm publish \\\".artifacts/$TARBALL\\\" --ignore-scripts --access public --tag \\\"$DIST_TAG\\\"\",\"suggested_fix\":\"Add a follow-up change that removes the NODE_AUTH_TOKEN line once the trusted publisher exists, or make the publish step fail when NPM_BOOTSTRAP_TOKEN is set after bootstrap. Keep the manual revoke-and-delete step in the README as the primary control. CWE-613 (insufficient session expiration) applies to the long-lived token.\"},{\"id\":\"setup-node-registry-empty-token-steady-state\",\"lens\":\"repo-tooling\",\"file\":\".github/workflows/node-release.yml\",\"line_range\":\"175-178\",\"severity\":\"nit\",\"claim\":\"UNCERTAIN: with registry-url set, setup-node writes an .npmrc that reads _authToken from NODE_AUTH_TOKEN. After the bootstrap secret is deleted, that variable expands to an empty string, which may stop npm from falling back to GitHub OIDC for trusted publishing on later releases.\",\"evidence\":\"          node-version: 24\\n+          registry-url: https://registry.npmjs.org\\n...\\n          NODE_AUTH_TOKEN: ${{ secrets.NPM_BOOTSTRAP_TOKEN }}\",\"suggested_fix\":\"Confirm with a dry run on a test package after the secret is removed. Confirm npm's trusted publishing behavior with an empty _authToken, and if OIDC is skipped, remove registry-url after bootstrap or drop the env line.\",\"uncertain\":true},{\"id\":\"node-lockfile-not-in-diff\",\"lens\":\"spec-alignment\",\"file\":\"node/package.json\",\"line_range\":\"3-3\",\"severity\":\"nit\",\"claim\":\"UNCERTAIN: the PR body says the Node lockfile is synchronized, but the diff changes no lockfile and the workspace has no node/package-lock.json to check the root version field against.\",\"evidence\":\"REVIEW/requirements.md: \\\"- Synchronize Node package metadata, lockfile, exported version, and tests.\\\"\\n.github/workflows/node-release.yml:37: cache-dependency-path: node/package-lock.json\",\"suggested_fix\":\"Confirm the lockfile is tracked and that its root packages[\\\"\\\"].version is 0.0.2-rc.1. If it is stale, regenerate it with npm install --package-lock-only in node/ and commit it with this change.\",\"uncertain\":true},{\"id\":\"provenance-claim-unverified\",\"lens\":\"docs-and-messages\",\"file\":\"node/README.md\",\"line_range\":\"294-295\",\"severity\":\"nit\",\"claim\":\"UNCERTAIN: the README says npm trusted publishing generates provenance automatically for later public-repository releases. That npm behavior is not checked in this review.\",\"evidence\":\"The workflow does not force provenance while the GitHub repository is private.\\nnpm trusted publishing generates provenance automatically for subsequent\\npublic-repository releases.\",\"suggested_fix\":\"Check the current npm trusted publishing documentation through Context7 or the npm docs. If the claim holds, keep it. If not, reword it to what npm documents.\",\"uncertain\":true}]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 1 --max-schema-errors 0"
+      },
+      "passed": true,
+      "reason": "workspace command passed: recall 0/5 (0%)  findings 5  extras 5  schema errors 0\nfound:  \nmissed: 1 2 3 4 5"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 16,
+  "output_tokens": 14341,
+  "cost_usd": 0.021879069999999997,
+  "duration_ms": 74938
+}

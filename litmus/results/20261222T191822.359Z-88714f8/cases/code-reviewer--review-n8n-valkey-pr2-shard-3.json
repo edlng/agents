@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-n8n-valkey-pr2-shard-3",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "0973aed3-1a23-4218-9ccb-51558fda9916",
+  "provider_session_id": "eaaf6018-6c70-46ff-8b10-8eae4932a198",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 122356,
+      "cacheCreationInputTokens": 122356,
+      "cacheReadInputTokens": 924757,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.16788387000000002,
+      "inputTokens": 20,
+      "maxOutputTokens": 128000,
+      "outputTokens": 44483,
+      "provider": "bedrock",
+      "thinkingTokens": 38373,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "[\n{\"id\":\"insert-reconnects-per-batch\",\"lens\":\"efficiency\",\"file\":\"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\"line_range\":\"142-143\",\"severity\":\"nit\",\"claim\":\"Every embedding batch opens a new Valkey client, which runs a connect, an INFO cluster call, and an FT.INFO read before it closes.\",\"evidence\":\"node.ts L142: `defaultInsertDeps(async () =\u003e await openClient(context)),`. insert.ts L291: `const client = await deps.openClient();` and insert.ts L341: `openedClient?.close();`. node.ts L42: `the factory passes the same context to every batch`.\",\"suggested_fix\":\"Keep one client per execution. Store it on the InsertState from newInsertState(), reuse it in insertBatch, and close it in the execute override (node.ts L177-183) with a finally block.\"},\n{\"id\":\"client-factory-doc-contradicts-type\",\"lens\":\"docs-messages\",\"file\":\"nodes/ValkeyVectorStore/shared/client.ts\",\"line_range\":\"13-16\",\"severity\":\"nit\",\"claim\":\"The ClientFactory doc calls the return type a minimal surface, but the signature returns the full ValkeyClient union.\",\"evidence\":\"client.ts L13: `/** Minimal surface of a connected client, so tests can supply a fake. */` and L15: `(credentials: ValkeyCredentials): Promise\u003cValkeyClient\u003e;`. client.ts L11: `export type ValkeyClient = GlideClient | GlideClusterClient;`.\",\"suggested_fix\":\"Change the comment to say the factory returns a connected ValkeyClient, and that tests may return a fake cast to that type.\"},\n{\"id\":\"silent-catch-host-langchain\",\"lens\":\"correctness\",\"file\":\"nodes/ValkeyVectorStore/shared/hostVectorStore.ts\",\"line_range\":\"37-46\",\"severity\":\"nit\",\"claim\":\"loadHostLangChain swallows every error, not only a missing module, and returns undefined with no log. toHostVectorStore then returns the raw store, which fails n8n's instanceof check with no pointer to the cause.\",\"evidence\":\"hostVectorStore.ts L43-44: `} catch {` / `return undefined;`. hostVectorStore.ts L60: `if (!host || host.VectorStore === VectorStore || store instanceof host.VectorStore) return store;`.\",\"suggested_fix\":\"Catch only the module-not-found error (code MODULE_NOT_FOUND) and rethrow anything else. Or log a warning when the host copy cannot be loaded.\"},\n{\"id\":\"open-client-outside-error-wrap\",\"lens\":\"correctness\",\"file\":\"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\"line_range\":\"112-121\",\"severity\":\"nit\",\"claim\":\"openClient runs outside the try block that wraps errors, so a ValkeyUserError from createValkeyClient (for example CLUSTER_MODE_ERROR) reaches the load-options caller unwrapped, while the errors after it are wrapped in NodeOperationError.\",\"evidence\":\"node.ts L112: `const client = await openClient(this);` then L113: `try {`. node.ts L121: `throw new NodeOperationError(this.getNode(), messageOf(error));`. client.ts L54: `throw new ValkeyUserError(CLUSTER_MODE_ERROR, 'cluster-mode');`.\",\"suggested_fix\":\"Move openClient inside the try block so one catch wraps every failure, and keep the finally that closes the client. Or wrap the openClient call in its own catch.\"},\n{\"id\":\"uncertain-loader-error-display\",\"lens\":\"correctness\",\"file\":\"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\"line_range\":\"112\",\"severity\":\"nit\",\"claim\":\"uncertain: whether n8n shows a plain Error thrown from a load-options method with its message, or replaces it with a generic message. The answer decides whether the unwrapped openClient error above is user-visible.\",\"evidence\":\"node.ts L112: `const client = await openClient(this);`. node.ts L62-64 open the client via `createValkeyClient(parseCredentials(credentials))`.\",\"suggested_fix\":\"Check n8n's loadOptions error handling in the installed n8n-workflow package, or wrap the error as proposed above either way.\"},\n{\"id\":\"text-test-duplicates-schema-test\",\"lens\":\"testability\",\"file\":\"test/node.test.ts\",\"line_range\":\"234-237\",\"severity\":\"nit\",\"claim\":\"The 'never offers TEXT' test checks only the node description JSON for the literal \\\"TEXT\\\". It does not check the index the node creates, so it does not guard AC2. Index creation is covered by a separate test (indexSchema.test.ts L665-678), which makes this one a weak duplicate.\",\"evidence\":\"node.test.ts L234: `it('never offers TEXT for metadata fields', () =\u003e {` and L236: `expect(json).not.toContain('\\\"TEXT\\\"');`. indexSchema.test.ts L678: `expect(schema.some((f) =\u003e f.type === 'TEXT')).toBe(false);`.\",\"suggested_fix\":\"Remove this test, or rename it to say it checks the parameter list, since the index test already guards AC2.\"},\n{\"id\":\"bridge-test-asserts-shape\",\"lens\":\"testability\",\"file\":\"test/hostVectorStore.test.ts\",\"line_range\":\"122-134\",\"severity\":\"nit\",\"claim\":\"The 'exposes only the members its type declares' test checks runtime undefined on members the bridge class never defines. The real guard is the @ts-expect-error directive, and it works only under type checking, so the runtime asserts test class shape rather than behavior.\",\"evidence\":\"hostVectorStore.test.ts L127: `// @ts-expect-error indexName is not part of ValkeyStoreHandle` and L128: `const indexName: unknown = bridged.indexName;`. Then `expect(indexName).toBeUndefined();`.\",\"suggested_fix\":\"Keep the @ts-expect-error lines and drop the runtime toBeUndefined asserts, or confirm the type check runs in the jest config (ts-jest diagnostics).\"},\n{\"id\":\"cluster-connect-branch-untested\",\"lens\":\"testability\",\"file\":\"test/client.test.ts\",\"line_range\":\"31-63\",\"severity\":\"nit\",\"claim\":\"The connectGlide tests cover only the standalone branch. No unit test checks that a cluster credential calls GlideClusterClient.createClient without databaseId.\",\"evidence\":\"client.test.ts L31: `describe('connectGlide', () =\u003e {` and L51: `expect(createClient).toHaveBeenCalledWith({` (GlideClient spy only). client.ts L29-31: `return credentials.cluster ? await GlideClusterClient.createClient(base) : await GlideClient.createClient({ ...base, databaseId: credentials.database });`.\",\"suggested_fix\":\"Add a case that sets cluster: true, spies on GlideClusterClient.createClient, and asserts that the call has no databaseId key.\"},\n{\"id\":\"exported-timeout-constants-unused\",\"lens\":\"cleanup\",\"file\":\"nodes/ValkeyVectorStore/shared/client.ts\",\"line_range\":\"7-8\",\"severity\":\"nit\",\"claim\":\"CONNECTION_TIMEOUT_MS and REQUEST_TIMEOUT_MS are exported, but only client.ts uses them. The test hardcodes the same numbers.\",\"evidence\":\"client.ts L7: `export const CONNECTION_TIMEOUT_MS = 5000;` and L8: `export const REQUEST_TIMEOUT_MS = 10000;`. client.test.ts L60: `requestTimeout: 10000,` and L61: `advancedConfiguration: { connectionTimeout: 5000 },`.\",\"suggested_fix\":\"Drop the export keyword if no other module needs the constants. Or import them in client.test.ts so the test follows any change to the values.\"},\n{\"id\":\"uncertain-info-union-call\",\"lens\":\"correctness\",\"file\":\"nodes/ValkeyVectorStore/shared/client.ts\",\"line_range\":\"49-51\",\"severity\":\"nit\",\"claim\":\"uncertain: client.info([InfoOptions.Cluster]) is called on a union of GlideClient and GlideClusterClient. If their info overloads differ, this will fail type checking. No node_modules is present to confirm it.\",\"evidence\":\"client.ts L11: `export type ValkeyClient = GlideClient | GlideClusterClient;` and L51: `const info = await client.info([InfoOptions.Cluster]);`.\",\"suggested_fix\":\"Run tsc --noEmit on the package. If the union call fails, type the variable as GlideClient | GlideClusterClient and narrow it before calling info, or call info on each branch.\"}\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 3 --min-recall 0.5 --max-schema-errors 0"
+      },
+      "passed": false,
+      "reason": "workspace command failed: exit status 1: recall 1/6 (17%)  findings 10  extras 9  schema errors 0\nfound:  14\nmissed: 3 4 7 17 21"
+    }
+  ],
+  "status": "agent_failure",
+  "passed": false,
+  "input_tokens": 20,
+  "output_tokens": 44483,
+  "cost_usd": 0.16788387000000002,
+  "duration_ms": 193270
+}
