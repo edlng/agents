@@ -8,6 +8,35 @@ import (
 	"testing"
 )
 
+// The 2026-12-30 5x live check: code-reviewer stopped with "nothing to review"
+// on pasted code 4/5 times because Step 0 only knew about git diff.
+func TestCodeReviewerStepZeroReviewsPastedCodeInEveryVariant(t *testing.T) {
+	var first string
+	for _, name := range []string{"claude.md", "kiro-prompt.md", "codex.toml"} {
+		raw, err := os.ReadFile(filepath.Join(repoRoot(t), "agents", "code-reviewer", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := string(raw)
+		start := strings.Index(text, "## Step 0")
+		end := strings.Index(text, "## Review order")
+		if start < 0 || end < start {
+			t.Fatalf("%s: Step 0 section not found", name)
+		}
+		step := text[start:end]
+		if !strings.Contains(step, "If the task itself contains code or a diff") ||
+			!strings.Contains(step, "APPROVE or BLOCK verdict") ||
+			!strings.Contains(step, "Only when the task contains no code and the diff is empty") {
+			t.Fatalf("%s: Step 0 lacks the pasted-code rule:\n%s", name, step)
+		}
+		if first == "" {
+			first = step
+		} else if step != first {
+			t.Fatalf("%s: Step 0 differs from claude.md", name)
+		}
+	}
+}
+
 func TestCodeReviewerCleanCodeApprovalAcceptsInlineVerdict(t *testing.T) {
 	testCase := loadRepoCase(t, "code-reviewer", "clean-code-approval")
 	// Live output from 2026-12-30: the verdict ends a sentence, not a line.
