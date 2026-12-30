@@ -1,0 +1,239 @@
+{
+  "id": "elasticache-pr318",
+  "description": "Inline comments by edlng on awslabs/elasticache-integration-client#318 (Add the C# RESP codec and runtime exceptions), written on the commit below. A reference for what this reviewer says, not proof that each comment is right.",
+  "pr": {
+    "repo": "awslabs/elasticache-integration-client",
+    "number": 318,
+    "headSha": "4eec527d8874ca5dc1f590af325e69299c691ee1",
+    "baseSha": "07cf9c659dea6ac6f684c62142ba08ac0a95c61a",
+    "baseRef": "build-the-c-sdk-integration-foundation-2fd62276"
+  },
+  "fixture": {
+    "exclude": [],
+    "maxFileBytes": 204800
+  },
+  "shards": {
+    "1": [
+      "dotnet/src/Amazon.ElastiCache.Integrations/ElastiCacheIntegrationsException.cs",
+      "dotnet/src/Amazon.ElastiCache.Integrations/Resp.cs",
+      "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespDecoderTests.cs",
+      "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespEncoderTests.cs"
+    ]
+  },
+  "labels": [
+    {
+      "id": 1,
+      "file": "dotnet/src/Amazon.ElastiCache.Integrations/ElastiCacheIntegrationsException.cs",
+      "line": 26,
+      "comment": "is this needed?\n```suggestion\n```",
+      "files": [
+        "dotnet/src/Amazon.ElastiCache.Integrations/ElastiCacheIntegrationsException.cs",
+        "dotnet/src/Amazon.ElastiCache.Integrations/Resp.cs",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespDecoderTests.cs",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespEncoderTests.cs"
+      ],
+      "match": []
+    },
+    {
+      "id": 2,
+      "file": "dotnet/src/Amazon.ElastiCache.Integrations/Resp.cs",
+      "line": 253,
+      "comment": "Python, Java, and Node only decode `+ : - _ $ * > %` ([resp.py](https://github.com/awslabs/elasticache-integration-client/blob/95f33bab0723552a8f9aaf4f1f2e68702ba14fcf/python/aws_elasticache_integration_client/resp.py#L196-L205)). We should drop `, ( # ! = ~ |` and their types, since nothing in the stack uses them (i.e., `RespSet`, `RespDouble`, `RespBigNumber`, `RespBoolean`, `RespVerbatimString`, `IsBlob`)",
+      "files": [
+        "dotnet/src/Amazon.ElastiCache.Integrations/ElastiCacheIntegrationsException.cs",
+        "dotnet/src/Amazon.ElastiCache.Integrations/Resp.cs",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespDecoderTests.cs",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespEncoderTests.cs"
+      ],
+      "match": []
+    },
+    {
+      "id": 3,
+      "file": "dotnet/src/Amazon.ElastiCache.Integrations/Resp.cs",
+      "line": 216,
+      "comment": "nit `100` to match the other clients",
+      "files": [
+        "dotnet/src/Amazon.ElastiCache.Integrations/ElastiCacheIntegrationsException.cs",
+        "dotnet/src/Amazon.ElastiCache.Integrations/Resp.cs",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespDecoderTests.cs",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespEncoderTests.cs"
+      ],
+      "match": []
+    },
+    {
+      "id": 4,
+      "file": "dotnet/src/Amazon.ElastiCache.Integrations/Resp.cs",
+      "line": 407,
+      "comment": "nit `long.TryParse` accepts trailing NULs (e.g., `:12\\0` -> 12). Might as well pre-filter like `ParseDouble`",
+      "files": [
+        "dotnet/src/Amazon.ElastiCache.Integrations/ElastiCacheIntegrationsException.cs",
+        "dotnet/src/Amazon.ElastiCache.Integrations/Resp.cs",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespDecoderTests.cs",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespEncoderTests.cs"
+      ],
+      "match": []
+    },
+    {
+      "id": 5,
+      "file": "dotnet/src/Amazon.ElastiCache.Integrations/ElastiCacheIntegrationsException.cs",
+      "line": 20,
+      "comment": "nit Python splits a `CONFIG_INVALID` reply into `ElastiCacheIntegrationsOverridesRejected`. We should do the same so callers can tell it apart from a bad option",
+      "files": [
+        "dotnet/src/Amazon.ElastiCache.Integrations/ElastiCacheIntegrationsException.cs",
+        "dotnet/src/Amazon.ElastiCache.Integrations/Resp.cs",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespDecoderTests.cs",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespEncoderTests.cs"
+      ],
+      "match": []
+    },
+    {
+      "id": 6,
+      "file": "dotnet/src/Amazon.ElastiCache.Integrations/ElastiCacheIntegrationsException.cs",
+      "line": 45,
+      "comment": "Can you confirm the SDK retries this? Python, Java, and Node keep `CacheUnavailable` outside the base type so the SDK retries it",
+      "files": [
+        "dotnet/src/Amazon.ElastiCache.Integrations/ElastiCacheIntegrationsException.cs",
+        "dotnet/src/Amazon.ElastiCache.Integrations/Resp.cs",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespDecoderTests.cs",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespEncoderTests.cs"
+      ],
+      "match": []
+    },
+    {
+      "id": 7,
+      "file": "dotnet/src/Amazon.ElastiCache.Integrations/ElastiCacheIntegrationsException.cs",
+      "line": 65,
+      "comment": "Rename to `ElastiCacheIntegrationsRequestNotSentException` to match Python's `ElastiCacheIntegrationsRequestNotSent` (Java and Node use the same name)",
+      "files": [
+        "dotnet/src/Amazon.ElastiCache.Integrations/ElastiCacheIntegrationsException.cs",
+        "dotnet/src/Amazon.ElastiCache.Integrations/Resp.cs",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespDecoderTests.cs",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespEncoderTests.cs"
+      ],
+      "match": []
+    },
+    {
+      "id": 8,
+      "file": "dotnet/src/Amazon.ElastiCache.Integrations/ElastiCacheIntegrationsException.cs",
+      "line": 95,
+      "comment": "Same concern as above. `ElastiCacheIntegrationsRejectedException` (Python's `ElastiCacheIntegrationsRejectedError`)",
+      "files": [
+        "dotnet/src/Amazon.ElastiCache.Integrations/ElastiCacheIntegrationsException.cs",
+        "dotnet/src/Amazon.ElastiCache.Integrations/Resp.cs",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespDecoderTests.cs",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespEncoderTests.cs"
+      ],
+      "match": []
+    },
+    {
+      "id": 9,
+      "file": "dotnet/src/Amazon.ElastiCache.Integrations/ElastiCacheIntegrationsException.cs",
+      "line": 101,
+      "comment": "nit `Protocol.cs` already checks `IsBareCode` before calling this in #313. We should keep only one",
+      "files": [
+        "dotnet/src/Amazon.ElastiCache.Integrations/ElastiCacheIntegrationsException.cs",
+        "dotnet/src/Amazon.ElastiCache.Integrations/Resp.cs",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespDecoderTests.cs",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespEncoderTests.cs"
+      ],
+      "match": []
+    },
+    {
+      "id": 10,
+      "file": "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespDecoderTests.cs",
+      "line": 156,
+      "comment": "nit Python decodes `>-1` as an empty push ([test_resp.py](https://github.com/awslabs/elasticache-integration-client/blob/95f33bab0723552a8f9aaf4f1f2e68702ba14fcf/python/tests/test_resp.py#L119-L123)) and Java rejects it. We should pick one and add it to `shared/protocol-vectors.json`",
+      "files": [
+        "dotnet/src/Amazon.ElastiCache.Integrations/ElastiCacheIntegrationsException.cs",
+        "dotnet/src/Amazon.ElastiCache.Integrations/Resp.cs",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespDecoderTests.cs",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespEncoderTests.cs"
+      ],
+      "match": []
+    },
+    {
+      "id": 11,
+      "file": "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespDecoderTests.cs",
+      "line": 209,
+      "comment": "nit Might as well add a case for a blob length above `Array.MaxLength` (e.g., `$2147483592`)",
+      "files": [
+        "dotnet/src/Amazon.ElastiCache.Integrations/ElastiCacheIntegrationsException.cs",
+        "dotnet/src/Amazon.ElastiCache.Integrations/Resp.cs",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespDecoderTests.cs",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespEncoderTests.cs"
+      ],
+      "match": []
+    },
+    {
+      "id": 12,
+      "file": "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespEncoderTests.cs",
+      "line": 53,
+      "comment": "nit Seed this (e.g., `new Random(1)`) so a failure reproduces. Same in `RespDecoderTests.cs:249`",
+      "files": [
+        "dotnet/src/Amazon.ElastiCache.Integrations/ElastiCacheIntegrationsException.cs",
+        "dotnet/src/Amazon.ElastiCache.Integrations/Resp.cs",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespDecoderTests.cs",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespEncoderTests.cs"
+      ],
+      "match": []
+    },
+    {
+      "id": 13,
+      "file": "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespEncoderTests.cs",
+      "line": 61,
+      "comment": "nit Nothing here checks the heap path. Might as well assert the full frame",
+      "files": [
+        "dotnet/src/Amazon.ElastiCache.Integrations/ElastiCacheIntegrationsException.cs",
+        "dotnet/src/Amazon.ElastiCache.Integrations/Resp.cs",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespDecoderTests.cs",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespEncoderTests.cs"
+      ],
+      "match": []
+    },
+    {
+      "id": 14,
+      "file": "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespEncoderTests.cs",
+      "line": 93,
+      "comment": "nit This tests compiler-generated record equality. Only the `Equals` overrides need coverage",
+      "files": [
+        "dotnet/src/Amazon.ElastiCache.Integrations/ElastiCacheIntegrationsException.cs",
+        "dotnet/src/Amazon.ElastiCache.Integrations/Resp.cs",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespDecoderTests.cs",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespEncoderTests.cs"
+      ],
+      "match": []
+    },
+    {
+      "id": 15,
+      "file": "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespEncoderTests.cs",
+      "line": 145,
+      "comment": "nit This asserts `ArrayBufferWriter.Capacity`, not the bytes written",
+      "files": [
+        "dotnet/src/Amazon.ElastiCache.Integrations/ElastiCacheIntegrationsException.cs",
+        "dotnet/src/Amazon.ElastiCache.Integrations/Resp.cs",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespDecoderTests.cs",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespEncoderTests.cs"
+      ],
+      "match": []
+    },
+    {
+      "id": 16,
+      "file": "dotnet/src/Amazon.ElastiCache.Integrations/Resp.cs",
+      "line": 1,
+      "comment": "`dotnet/AGENTS.md` still says not to add cache protocol here. We should update it in this PR instead of in #313.",
+      "files": [
+        "dotnet/src/Amazon.ElastiCache.Integrations/ElastiCacheIntegrationsException.cs",
+        "dotnet/src/Amazon.ElastiCache.Integrations/Resp.cs",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespDecoderTests.cs",
+        "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespEncoderTests.cs"
+      ],
+      "match": []
+    }
+  ],
+  "prFiles": [
+    "dotnet/src/Amazon.ElastiCache.Integrations/ElastiCacheIntegrationsException.cs",
+    "dotnet/src/Amazon.ElastiCache.Integrations/Resp.cs",
+    "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespDecoderTests.cs",
+    "dotnet/test/Amazon.ElastiCache.Integrations.Tests/RespEncoderTests.cs"
+  ]
+}

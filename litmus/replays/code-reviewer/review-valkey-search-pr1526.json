@@ -1,0 +1,3 @@
+{
+  "output": "[{\"id\": \"replay-finding\", \"lens\": \"design\", \"file\": \"docs/commands/ft.hybrid.md\", \"line_range\": \"1\", \"severity\": \"nit\", \"claim\": \"Replay output used to check the plumbing.\", \"evidence\": \"x\", \"suggested_fix\": \"none\"}]"
+}

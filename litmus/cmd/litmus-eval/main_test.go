@@ -25,6 +25,38 @@ func TestParseProbeCommand(t *testing.T) {
 	}
 }
 
+func TestParseProbeAcceptsModelOverride(t *testing.T) {
+	command, err := parseArgs([]string{"probe", "code-reviewer", "review-case", "--budget", "2", "--model", "haiku"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if command.Model != "haiku" || command.BudgetUSD != 2 {
+		t.Fatalf("parseArgs() = %#v, want haiku override", command)
+	}
+}
+
+func TestParseBatchAcceptsModelOverride(t *testing.T) {
+	command, err := parseArgs([]string{"batch", "review", "--budget", "5", "--model", "sonnet", "--jobs", "2"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if command.Model != "sonnet" || command.Jobs != 2 {
+		t.Fatalf("parseArgs() = %#v, want sonnet override with two jobs", command)
+	}
+}
+
+func TestParseRejectsUnsafeModelOverride(t *testing.T) {
+	for _, args := range [][]string{
+		{"probe", "code-reviewer", "case", "--budget", "1", "--model", "--tools"},
+		{"batch", "review", "--budget", "1", "--model", "a/b"},
+		{"batch", "review", "--budget", "1", "--model"},
+	} {
+		if _, err := parseArgs(args); err == nil {
+			t.Fatalf("parseArgs(%v) succeeded, want error", args)
+		}
+	}
+}
+
 func TestParseProbeRejectsMissingCase(t *testing.T) {
 	_, err := parseArgs([]string{"probe", "code-reviewer"})
 	if err == nil || !strings.Contains(err.Error(), "usage") {

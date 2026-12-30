@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "agent": "code-reviewer",
+      "case": "review-valkey-search-pr1746"
+    },
+    {
+      "agent": "code-reviewer",
+      "case": "review-valkey-search-pr1717"
+    },
+    {
+      "agent": "code-reviewer",
+      "case": "review-valkey-search-pr1395"
+    },
+    {
+      "agent": "code-reviewer",
+      "case": "review-valkey-search-pr1656"
+    },
+    {
+      "agent": "code-reviewer",
+      "case": "review-valkey-search-pr1526"
+    }
+  ]
+}

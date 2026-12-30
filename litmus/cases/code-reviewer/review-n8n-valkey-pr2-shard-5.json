@@ -1,0 +1,23 @@
+{
+  "id": "review-n8n-valkey-pr2-shard-5",
+  "agent": "code-reviewer",
+  "live": true,
+  "allow_tools": true,
+  "fixture": "review-n8n-valkey-pr2-shard-5",
+  "validator_fixture": "review-n8n-valkey-pr2-key",
+  "task": "Review shard 5 of pull request valkey-io/n8n-valkey#2. This workspace holds the PR head source. Read REVIEW/code-review-excellence.md and REVIEW/review-findings-schema.md first and follow them: apply every lens and file every suspicious pattern you can quote evidence for, grading small issues as nits. Your shard's files are listed in REVIEW/files.txt and their diff is REVIEW/diff.patch. Read REVIEW/requirements.md and REVIEW/codebase_context.md for context, and read any other file in the workspace when a finding needs it. Cite lines as they appear in the files in this workspace. Follow the Probes section of the skill. You may run `docker run --rm -d -p 127.0.0.1:<port>:6379 valkey/valkey-bundle` on a random port from 20000 to 29999 and use `docker exec` or `valkey-cli` against it, run `npm pack --dry-run`, and use the Context7 MCP tools (load them with ToolSearch if they are deferred; name only public libraries in queries). Do not install the project's dependencies or run its scripts, and stop every container you start. Mark a claim `uncertain` when you could not settle it. Do not modify files. Your whole reply must be one JSON array of findings in the schema, with no other text. Each finding needs id, lens, file, line_range, severity, claim, evidence, and suggested_fix as strings.",
+  "max_budget_usd": 4.0,
+  "assertions": [
+    {
+      "type": "regex",
+      "value": "\\[\\s*\\{"
+    }
+  ],
+  "validators": [
+    {
+      "type": "workspace_command",
+      "command": "node score.mjs case.json litmus-output.txt --shard 5 --min-recall 0.3 --max-schema-errors 0"
+    }
+  ],
+  "generated_fixture": true
+}

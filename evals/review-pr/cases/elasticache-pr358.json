@@ -1,0 +1,167 @@
+{
+  "id": "elasticache-pr358",
+  "description": "Inline comments by edlng on awslabs/elasticache-integration-client#358 (Reject concurrent ElastiCache installs in Node.js and Python), written on the commit below. A reference for what this reviewer says, not proof that each comment is right.",
+  "pr": {
+    "repo": "awslabs/elasticache-integration-client",
+    "number": 358,
+    "headSha": "278c13b4a5420a114825d972d0931086b1a99d10",
+    "baseSha": "a70a7c38383eb937fe717fbcd2854319fd954819",
+    "baseRef": "main"
+  },
+  "fixture": {
+    "exclude": [],
+    "maxFileBytes": 204800
+  },
+  "shards": {
+    "1": [
+      "node/README.md",
+      "node/src/client.ts",
+      "node/src/middleware.ts",
+      "node/test/client-e2e.test.ts",
+      "node/test/client.test.ts",
+      "python/README.md",
+      "python/aws_elasticache_integration_client/client.py",
+      "python/aws_elasticache_integration_client/hooks.py",
+      "python/tests/test_client.py"
+    ]
+  },
+  "labels": [
+    {
+      "id": 1,
+      "file": "python/aws_elasticache_integration_client/client.py",
+      "line": 207,
+      "comment": "is there a better way than just periodically running check_open and hoping that we catch it?",
+      "files": [
+        "node/README.md",
+        "node/src/client.ts",
+        "node/src/middleware.ts",
+        "node/test/client-e2e.test.ts",
+        "node/test/client.test.ts",
+        "python/README.md",
+        "python/aws_elasticache_integration_client/client.py",
+        "python/aws_elasticache_integration_client/hooks.py",
+        "python/tests/test_client.py"
+      ],
+      "match": []
+    },
+    {
+      "id": 2,
+      "file": "python/aws_elasticache_integration_client/client.py",
+      "line": 194,
+      "comment": "This overlaps #356, which changes the same `install()` with a different design and error message. Which one are we keeping?",
+      "files": [
+        "node/README.md",
+        "node/src/client.ts",
+        "node/src/middleware.ts",
+        "node/test/client-e2e.test.ts",
+        "node/test/client.test.ts",
+        "python/README.md",
+        "python/aws_elasticache_integration_client/client.py",
+        "python/aws_elasticache_integration_client/hooks.py",
+        "python/tests/test_client.py"
+      ],
+      "match": []
+    },
+    {
+      "id": 3,
+      "file": "python/aws_elasticache_integration_client/client.py",
+      "line": 257,
+      "comment": "If the client was closed, this replaces the original error, including `KeyboardInterrupt`. We should `raise ... from` the original and only replace an `Exception`",
+      "files": [
+        "node/README.md",
+        "node/src/client.ts",
+        "node/src/middleware.ts",
+        "node/test/client-e2e.test.ts",
+        "node/test/client.test.ts",
+        "python/README.md",
+        "python/aws_elasticache_integration_client/client.py",
+        "python/aws_elasticache_integration_client/hooks.py",
+        "python/tests/test_client.py"
+      ],
+      "match": []
+    },
+    {
+      "id": 4,
+      "file": "node/src/client.ts",
+      "line": 486,
+      "comment": "This drops `error`. Pass it as `cause`",
+      "files": [
+        "node/README.md",
+        "node/src/client.ts",
+        "node/src/middleware.ts",
+        "node/test/client-e2e.test.ts",
+        "node/test/client.test.ts",
+        "python/README.md",
+        "python/aws_elasticache_integration_client/client.py",
+        "python/aws_elasticache_integration_client/hooks.py",
+        "python/tests/test_client.py"
+      ],
+      "match": []
+    },
+    {
+      "id": 5,
+      "file": "node/src/middleware.ts",
+      "line": 277,
+      "comment": "`installedHandle` can return a `PendingInstallation` now, so the name is off. Python inlined this. Can we do the same or rename it?",
+      "files": [
+        "node/README.md",
+        "node/src/client.ts",
+        "node/src/middleware.ts",
+        "node/test/client-e2e.test.ts",
+        "node/test/client.test.ts",
+        "python/README.md",
+        "python/aws_elasticache_integration_client/client.py",
+        "python/aws_elasticache_integration_client/hooks.py",
+        "python/tests/test_client.py"
+      ],
+      "match": []
+    },
+    {
+      "id": 6,
+      "file": "node/src/client.ts",
+      "line": 321,
+      "comment": "Hard to follow `onDestroy` being set or cleared in 3 places. `session.destroy()` returns early once closed, so can the catch call it directly?",
+      "files": [
+        "node/README.md",
+        "node/src/client.ts",
+        "node/src/middleware.ts",
+        "node/test/client-e2e.test.ts",
+        "node/test/client.test.ts",
+        "python/README.md",
+        "python/aws_elasticache_integration_client/client.py",
+        "python/aws_elasticache_integration_client/hooks.py",
+        "python/tests/test_client.py"
+      ],
+      "match": []
+    },
+    {
+      "id": 7,
+      "file": "python/aws_elasticache_integration_client/hooks.py",
+      "line": 207,
+      "comment": "Add a test for this: `close` fetched before `attach()` and called after",
+      "files": [
+        "node/README.md",
+        "node/src/client.ts",
+        "node/src/middleware.ts",
+        "node/test/client-e2e.test.ts",
+        "node/test/client.test.ts",
+        "python/README.md",
+        "python/aws_elasticache_integration_client/client.py",
+        "python/aws_elasticache_integration_client/hooks.py",
+        "python/tests/test_client.py"
+      ],
+      "match": []
+    }
+  ],
+  "prFiles": [
+    "node/README.md",
+    "node/src/client.ts",
+    "node/src/middleware.ts",
+    "node/test/client-e2e.test.ts",
+    "node/test/client.test.ts",
+    "python/README.md",
+    "python/aws_elasticache_integration_client/client.py",
+    "python/aws_elasticache_integration_client/hooks.py",
+    "python/tests/test_client.py"
+  ]
+}

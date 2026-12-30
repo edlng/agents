@@ -1,0 +1,74 @@
+[
+  {
+    "id": "empty-prefix-clears-whole-db",
+    "lens": "correctness",
+    "file": "nodes/ValkeyVectorStore/shared/indexSchema.ts",
+    "line_range": "168-173",
+    "severity": "important",
+    "claim": "normalizeIndexInfo passes through the empty prefix that ValkeySearch reports for an index created without PREFIX, and insert.ts hands those prefixes to clearIndex before assertCompatible runs, so Delete Index and Documents on such an existing index runs SCAN MATCH '*' and UNLINKs every key in the database, including keys of other apps and non-hash keys.",
+    "evidence": "const prefixesRaw = pick(record, 'key_prefixes') ?? pick(definition, 'prefixes');\nconst prefixes = Array.isArray(prefixesRaw) ? prefixesRaw.map(str) : ... (insert.ts:220 `existingPrefixes?.length ? existingPrefixes : [configuredPrefix]`; clearIndex.ts:36 `const match = `${escapeGlob(prefix)}*`;`)",
+    "suggested_fix": "Treat an empty-string prefix as unsafe: in normalizeIndexInfo keep it but have prefixesToClear (or clearIndex) refuse to clear when any prefix is '' and throw a ValkeyUserError telling the user the index covers every key. Alternatively run assertCompatible (which rejects a prefix other than Key Prefix) before the clear. Add a unit test with index_definition prefixes [''].",
+    "probe": "docker exec rv-s5-search valkey-cli --no-raw FT.CREATE h2 ON HASH SCHEMA v VECTOR FLAT 6 TYPE FLOAT32 DIM 2 DISTANCE_METRIC L2; valkey-cli --no-raw -3 FT.INFO h2 -> `3) prefixes` / `4) 1) ` (one empty-string prefix) on valkey-bundle:latest, Valkey 9.1.1, search ver 66049"
+  },
+  {
+    "id": "json-storage-message-says-hash-only",
+    "lens": "docs",
+    "file": "nodes/ValkeyVectorStore/shared/indexSchema.ts",
+    "line_range": "304-308",
+    "severity": "nit",
+    "claim": "The error for a JSON index read with Storage Type HASH says the node supports only HASH indexes, which contradicts the JSON storage support the same branch then tells the user to enable.",
+    "evidence": "`${idx} uses JSON storage. This node supports only HASH indexes with Storage Type HASH. Set Storage Type to JSON to use this index, or recreate it. ${RECREATE_HINT}`",
+    "suggested_fix": "Mirror the HASH branch: `${idx} uses JSON storage, but Storage Type is HASH. Set Storage Type to JSON to use this index, or recreate it.` and update the two test expectations at test/indexSchema.test.ts:239 and :505."
+  },
+  {
+    "id": "vector-error-names-key-not-json-path",
+    "lens": "docs",
+    "file": "nodes/ValkeyVectorStore/shared/indexSchema.ts",
+    "line_range": "343-354",
+    "severity": "nit",
+    "claim": "The unreadable metric and dimension errors name the VECTOR field by config.vectorKey, while the neighbouring errors name it by vectorIdentifier, so on a JSON index they print `content_vector` instead of the `$.content_vector` field the index reports.",
+    "evidence": "`${idx} did not report a distance metric for the VECTOR field \"${config.vectorKey}\" ...` versus line 336 `has no VECTOR field named \"${vectorIdentifier}\"`",
+    "suggested_fix": "Use vectorIdentifier in both messages at lines 345 and 351."
+  },
+  {
+    "id": "json-schema-separator-branch-unused",
+    "lens": "cleanup",
+    "file": "nodes/ValkeyVectorStore/shared/indexSchema.ts",
+    "line_range": "508-514",
+    "severity": "nit",
+    "claim": "buildJsonIndexDefinition's separator and caseSensitive handling is never reached in production: its only caller, createJsonIndex, runs only when the index does not exist, so the fields are the user's declared fields, which readDeclaredFields builds with only name and type.",
+    "evidence": "...(field.separator !== undefined ? { separator: field.separator } : {}),\n...(field.caseSensitive ? { caseSensitive: true } : {}),",
+    "suggested_fix": "Drop the two spreads and the test at test/indexSchema.test.ts:665-679 (keep its no-TEXT assertion), or add a comment naming the caller that passes them if one is planned."
+  },
+  {
+    "id": "fixture-local-path-task-ref",
+    "lens": "cleanup",
+    "file": "test/fixtures/ftInfo.ts",
+    "line_range": "103-105",
+    "severity": "nit",
+    "claim": "The fixture comment cites a private task id and a log file on a developer machine that no reader of the repo can open.",
+    "evidence": " * (Task 1a, 2026-12-16, from the redis-cli log /tmp/n8n-valkey-1a.log on implap;",
+    "suggested_fix": "Replace with the server versions and the FT.CREATE command only, for example `Recorded 2026-12-16 with redis-cli from valkey/valkey-bundle:8.1.11 and 9.1.4.`"
+  },
+  {
+    "id": "test-name-task-ref",
+    "lens": "cleanup",
+    "file": "test/indexSchema.test.ts",
+    "line_range": "643",
+    "severity": "nit",
+    "claim": "A test name refers to an internal task id that has no meaning in the repository.",
+    "evidence": "it('uses JSON paths with dotless AS attributes, as tested in Task 1a', () => {",
+    "suggested_fix": "Rename to `uses JSON paths with dotless AS attributes, as tested on valkey-search 1.0.3 and 1.2.1`."
+  },
+  {
+    "id": "json-fixture-value-types",
+    "lens": "testability",
+    "file": "test/fixtures/ftInfo.ts",
+    "line_range": "257-260",
+    "severity": "nit",
+    "claim": "The JSON fixtures labelled as recorded send CASESENSITIVE and size as integers, but valkey-search 1.2.1 sends both as strings, so the 1.2.1 JSON cases do not exercise the reply shape the server returns.",
+    "evidence": "'CASESENSITIVE',\n\t\t\t\t0,\n\t\t\t\t'size',\n\t\t\t\t3,",
+    "suggested_fix": "Use '0' and '3' (strings) in RECORDED_JSON_INDEX_1_2 and RECORDED_JSON_INDEX_1_2_CLUSTER_NODE, matching the live reply, and drop the comment's integer assumption.",
+    "probe": "valkey-cli --no-raw -3 FT.INFO j1 on valkey-bundle:latest (search ver 66049) -> `11) CASESENSITIVE` `12) 0` and `13) size` `14) \"1\"` with no `(integer)` marker, while user_indexed_memory shows `(integer) 1`"
+  }
+]

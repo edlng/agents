@@ -24,6 +24,8 @@ The validator earns its cost by confirming what is real, downgrading what is ove
 >   - The finding is a matter of taste, not a deviation from the codebase context.
 >   - The finding is outside the diff and not load-bearing for a diff change.
 >
+> A weak test is a real finding, not a matter of taste. Do not reject it because no input fails today. Grade it by what it leaves unprotected. Use `important` when new behavior, a bug fix, or a stated requirement has no test that fails when it breaks. Use `nit` when a test exists but cannot reproduce a failure, asserts a side effect instead of the output, or tests generated code. Reject a test finding only when the cited test does not have the weakness or another test already covers it.
+>
 > Downgrade (`important` to `nit`) if the issue is real but does not need to be fixed before merging.
 >
 > Then independently scan the diff for HIGH-CONFIDENCE misses. Add at most 3 new findings, only if you have direct evidence. Added findings must be `important`. Do not pad. If you have nothing to add, add nothing.

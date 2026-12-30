@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "agent": "code-reviewer",
+      "case": "review-n8n-valkey-pr2-shard-1"
+    },
+    {
+      "agent": "code-reviewer",
+      "case": "review-n8n-valkey-pr2-shard-2"
+    },
+    {
+      "agent": "code-reviewer",
+      "case": "review-n8n-valkey-pr2-shard-3"
+    },
+    {
+      "agent": "code-reviewer",
+      "case": "review-n8n-valkey-pr2-shard-4"
+    },
+    {
+      "agent": "code-reviewer",
+      "case": "review-n8n-valkey-pr2-shard-5"
+    },
+    {
+      "agent": "code-reviewer",
+      "case": "review-n8n-valkey-pr2-shard-6"
+    },
+    {
+      "agent": "code-reviewer",
+      "case": "review-n8n-valkey-pr2-shard-7"
+    },
+    {
+      "agent": "code-reviewer",
+      "case": "review-n8n-valkey-pr2-shard-8"
+    },
+    {
+      "agent": "code-reviewer",
+      "case": "review-n8n-valkey-pr2-shard-9"
+    }
+  ]
+}

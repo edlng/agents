@@ -1,0 +1,76 @@
+{
+  "id": "valkey-search-pr1746",
+  "description": "Human review comments by allenss-amazon on valkey-io/valkey-search#1746 (fix: give DB 0 names with a numeric hash tag their own metadata id), written on the commit below.",
+  "pr": {
+    "repo": "valkey-io/valkey-search",
+    "number": 1746,
+    "headSha": "e0472be45e98d4d5a8485d175771b4fe0031f43f",
+    "baseSha": "111615004f2030c388b28121f4ce699118f182bc",
+    "baseRef": "main"
+  },
+  "fixture": {
+    "exclude": [
+      "third_party"
+    ],
+    "maxFileBytes": 204800
+  },
+  "shards": {
+    "1": [
+      "integration/test_hash_tag_index_name.py",
+      "src/coordinator/metadata_manager.cc",
+      "src/index_schema.cc",
+      "testing/coordinator/metadata_manager_test.cc",
+      "testing/index_schema_test.cc",
+      "testing/schema_manager_test.cc",
+      "vmsdk/src/utils.cc",
+      "vmsdk/src/utils.h"
+    ]
+  },
+  "labels": [
+    {
+      "id": 1,
+      "file": "vmsdk/src/utils.cc",
+      "line": 203,
+      "comment": "Not sure why checking one digit is correct. Shouldn't it scan all of the characters?",
+      "files": [
+        "integration/test_hash_tag_index_name.py",
+        "src/coordinator/metadata_manager.cc",
+        "src/index_schema.cc",
+        "testing/coordinator/metadata_manager_test.cc",
+        "testing/index_schema_test.cc",
+        "testing/schema_manager_test.cc",
+        "vmsdk/src/utils.cc",
+        "vmsdk/src/utils.h"
+      ],
+      "match": [],
+      "important": true
+    },
+    {
+      "id": 2,
+      "file": "integration/test_hash_tag_index_name.py",
+      "line": 12,
+      "comment": "Should add a tag with zillions of digits. Enough to overflow any conversion.",
+      "files": [
+        "integration/test_hash_tag_index_name.py",
+        "src/coordinator/metadata_manager.cc",
+        "src/index_schema.cc",
+        "testing/coordinator/metadata_manager_test.cc",
+        "testing/index_schema_test.cc",
+        "testing/schema_manager_test.cc",
+        "vmsdk/src/utils.cc",
+        "vmsdk/src/utils.h"
+      ],
+      "match": []
+    }
+  ],
+  "prFiles": [
+    "integration/test_hash_tag_index_name.py",
+    "src/coordinator/metadata_manager.cc",
+    "src/index_schema.cc",
+    "testing/coordinator/metadata_manager_test.cc",
+    "testing/index_schema_test.cc",
+    "testing/schema_manager_test.cc",
+    "vmsdk/src/utils.cc",
+    "vmsdk/src/utils.h"
+  ]
+}

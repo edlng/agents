@@ -1,0 +1,131 @@
+{
+  "id": "elasticache-pr223",
+  "description": "Inline comments by edlng on awslabs/elasticache-integration-client#223 (Prepare For first RC releases for npm, Maven, and PyPI), written on the commit below. A reference for what this reviewer says, not proof that each comment is right.",
+  "pr": {
+    "repo": "awslabs/elasticache-integration-client",
+    "number": 223,
+    "headSha": "3006c50da64228fdf2531b75df144e057d45cf65",
+    "baseSha": "0fd6388d7d29d9e8c6b02b19a15798af2056d9da",
+    "baseRef": "main"
+  },
+  "fixture": {
+    "exclude": [],
+    "maxFileBytes": 204800
+  },
+  "shards": {
+    "1": [
+      ".github/workflows/node-release.yml",
+      "java/build.gradle.kts",
+      "java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsAsyncClientTest.java",
+      "node/AGENTS.md",
+      "node/README.md",
+      "node/package.json",
+      "node/src/index.ts",
+      "node/test/index.test.ts",
+      "python/pyproject.toml"
+    ]
+  },
+  "labels": [
+    {
+      "id": 1,
+      "file": ".github/workflows/node-release.yml",
+      "line": 210,
+      "comment": "so we delete this after our first RC? do we need a TODO?",
+      "files": [
+        ".github/workflows/node-release.yml",
+        "java/build.gradle.kts",
+        "java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsAsyncClientTest.java",
+        "node/AGENTS.md",
+        "node/README.md",
+        "node/package.json",
+        "node/src/index.ts",
+        "node/test/index.test.ts",
+        "python/pyproject.toml"
+      ],
+      "match": []
+    },
+    {
+      "id": 2,
+      "file": "node/AGENTS.md",
+      "line": 193,
+      "comment": "I dont think this is necessary for agents.md? It's a one time thing? Perhaps the private part can be kept (for now)\n```suggestion\n  publication tokenless through trusted publishing after the package has been\n  bootstrapped. Do not force npm provenance\n  while the source repository is private; trusted publishing adds it\n  automatically once the repository is public.\n```",
+      "files": [
+        ".github/workflows/node-release.yml",
+        "java/build.gradle.kts",
+        "java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsAsyncClientTest.java",
+        "node/AGENTS.md",
+        "node/README.md",
+        "node/package.json",
+        "node/src/index.ts",
+        "node/test/index.test.ts",
+        "python/pyproject.toml"
+      ],
+      "match": []
+    },
+    {
+      "id": 3,
+      "file": "node/README.md",
+      "line": 292,
+      "comment": "```suggestion\n`npm publish` access.\n```\nsame",
+      "files": [
+        ".github/workflows/node-release.yml",
+        "java/build.gradle.kts",
+        "java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsAsyncClientTest.java",
+        "node/AGENTS.md",
+        "node/README.md",
+        "node/package.json",
+        "node/src/index.ts",
+        "node/test/index.test.ts",
+        "python/pyproject.toml"
+      ],
+      "match": []
+    },
+    {
+      "id": 4,
+      "file": "node/README.md",
+      "line": 296,
+      "comment": "```suggestion\n```\nwill go stale really quick since public target date is the 17th",
+      "files": [
+        ".github/workflows/node-release.yml",
+        "java/build.gradle.kts",
+        "java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsAsyncClientTest.java",
+        "node/AGENTS.md",
+        "node/README.md",
+        "node/package.json",
+        "node/src/index.ts",
+        "node/test/index.test.ts",
+        "python/pyproject.toml"
+      ],
+      "match": []
+    },
+    {
+      "id": 5,
+      "file": ".github/workflows/node-release.yml",
+      "line": 213,
+      "comment": "will go stale really quickly \n\n\n```suggestion\n        # npm trusted publishing adds provenance automatically.\n```",
+      "files": [
+        ".github/workflows/node-release.yml",
+        "java/build.gradle.kts",
+        "java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsAsyncClientTest.java",
+        "node/AGENTS.md",
+        "node/README.md",
+        "node/package.json",
+        "node/src/index.ts",
+        "node/test/index.test.ts",
+        "python/pyproject.toml"
+      ],
+      "match": []
+    }
+  ],
+  "prFiles": [
+    ".github/workflows/node-release.yml",
+    "java/build.gradle.kts",
+    "java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsAsyncClientTest.java",
+    "node/AGENTS.md",
+    "node/README.md",
+    "node/package.json",
+    "node/src/index.ts",
+    "node/test/index.test.ts",
+    "python/pyproject.toml"
+  ]
+}

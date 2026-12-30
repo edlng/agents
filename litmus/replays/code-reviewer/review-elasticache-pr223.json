@@ -1,0 +1,3 @@
+{
+  "output": "[{\"id\":\"replay\",\"lens\":\"design\",\"file\":\".github/workflows/node-release.yml\",\"line_range\":\"1\",\"severity\":\"nit\",\"claim\":\"Replay output used to check the plumbing.\",\"evidence\":\"x\",\"suggested_fix\":\"none\"}]"
+}

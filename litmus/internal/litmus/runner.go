@@ -29,17 +29,27 @@ type Assertion struct {
 }
 
 type Case struct {
-	ID           string             `json:"id"`
-	Agent        string             `json:"agent"`
-	Task         string             `json:"task"`
-	MaxBudgetUSD float64            `json:"max_budget_usd"`
-	Live         bool               `json:"live"`
-	AllowTools   bool               `json:"allow_tools,omitempty"`
-	Fixture      string             `json:"fixture,omitempty"`
-	Assertions   []Assertion        `json:"assertions"`
-	Validators   []Validator        `json:"validators,omitempty"`
-	ModelGrader  *ModelGraderConfig `json:"model_grader,omitempty"`
-	JSONSchema   json.RawMessage    `json:"json_schema,omitempty"`
+	ID           string  `json:"id"`
+	Agent        string  `json:"agent"`
+	Task         string  `json:"task"`
+	MaxBudgetUSD float64 `json:"max_budget_usd"`
+	Live         bool    `json:"live"`
+	AllowTools   bool    `json:"allow_tools,omitempty"`
+	Fixture      string  `json:"fixture,omitempty"`
+	// GeneratedFixture marks fixtures that a script builds on demand and git ignores, so
+	// the replay catalog test skips the case on a checkout where they are not built.
+	GeneratedFixture bool `json:"generated_fixture,omitempty"`
+	// ValidatorFixture is copied into the workspace after the agent finishes and before
+	// validators run, so validators can use files the agent never saw, such as answer keys.
+	ValidatorFixture string `json:"validator_fixture,omitempty"`
+	Model            string `json:"model,omitempty"`
+	// PromptFile is a repository-relative path to a Claude agent file whose prompt replaces
+	// the agent's own. The agent still supplies the model unless Model is set.
+	PromptFile  string             `json:"prompt_file,omitempty"`
+	Assertions  []Assertion        `json:"assertions"`
+	Validators  []Validator        `json:"validators,omitempty"`
+	ModelGrader *ModelGraderConfig `json:"model_grader,omitempty"`
+	JSONSchema  json.RawMessage    `json:"json_schema,omitempty"`
 }
 
 type ManifestItem struct {
@@ -153,6 +163,9 @@ func LoadCase(root, agent, id string) (Case, error) {
 	}
 	if testCase.MaxBudgetUSD <= 0 {
 		return Case{}, fmt.Errorf("case max_budget_usd must be positive")
+	}
+	if err := ValidateModel(testCase.Model); err != nil {
+		return Case{}, err
 	}
 	if len(testCase.Assertions) == 0 {
 		return Case{}, fmt.Errorf("case assertions are required")
@@ -325,6 +338,16 @@ func loadJSON(root, path string, value any) error {
 
 func isFinite(value float64) bool {
 	return !math.IsNaN(value) && !math.IsInf(value, 0)
+}
+
+var modelPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
+
+// ValidateModel accepts an empty model, which keeps the agent's own model, or a plain model name.
+func ValidateModel(model string) error {
+	if model != "" && !modelPattern.MatchString(model) {
+		return fmt.Errorf("model %q must contain only letters, digits, dots, underscores, and hyphens", model)
+	}
+	return nil
 }
 
 func validateComponent(kind, value string) error {
@@ -564,6 +587,9 @@ func Replay(root string, testCase Case) (CaseResult, error) {
 	defer cleanup()
 
 	assertionResults := EvaluateAssertions(*replay.Output, workspace, testCase.Assertions)
+	if err := addFixture(root, testCase.ValidatorFixture, workspace); err != nil {
+		return CaseResult{}, fmt.Errorf("add validator fixture: %w", err)
+	}
 	validatorResults := EvaluateValidators(*replay.Output, workspace, testCase.Validators)
 	passed, status := evaluationStatus(assertionResults, validatorResults)
 	return CaseResult{
@@ -578,8 +604,24 @@ func Replay(root string, testCase Case) (CaseResult, error) {
 	}, nil
 }
 
+// OutputFileName is where EvaluateValidators leaves the agent's output in the workspace,
+// so a workspace_command validator can read it.
+const OutputFileName = "litmus-output.txt"
+
 func EvaluateValidators(output, workspace string, validators []Validator) []ValidatorResult {
 	results := make([]ValidatorResult, 0, len(validators))
+	if workspace != "" && len(validators) > 0 {
+		if err := os.WriteFile(filepath.Join(workspace, OutputFileName), []byte(output), 0o644); err != nil {
+			for _, validator := range validators {
+				results = append(results, ValidatorResult{
+					Validator: validator,
+					Error:     true,
+					Reason:    fmt.Sprintf("write %s: %v", OutputFileName, err),
+				})
+			}
+			return results
+		}
+	}
 	for _, validator := range validators {
 		results = append(results, runValidator(output, workspace, validator))
 	}
@@ -627,33 +669,33 @@ func copyFixture(root, fixture string) (string, func(), error) {
 	cleanup := func() {
 		_ = os.RemoveAll(workspace)
 	}
-	if fixture == "" {
-		return workspace, cleanup, nil
-	}
-	if err := validateComponent("fixture", fixture); err != nil {
-		cleanup()
-		return "", nil, err
-	}
-
-	source, err := fixturePath(root, fixture)
-	if err != nil {
-		cleanup()
-		return "", nil, err
-	}
-	info, err := os.Stat(source)
-	if err != nil {
-		cleanup()
-		return "", nil, fmt.Errorf("stat fixture: %w", err)
-	}
-	if !info.IsDir() {
-		cleanup()
-		return "", nil, fmt.Errorf("fixture must be a directory")
-	}
-	if err := copyDirectory(source, workspace); err != nil {
+	if err := addFixture(root, fixture, workspace); err != nil {
 		cleanup()
 		return "", nil, err
 	}
 	return workspace, cleanup, nil
+}
+
+// addFixture copies litmus/fixtures/<fixture> into workspace. An empty fixture adds nothing.
+func addFixture(root, fixture, workspace string) error {
+	if fixture == "" {
+		return nil
+	}
+	if err := validateComponent("fixture", fixture); err != nil {
+		return err
+	}
+	source, err := fixturePath(root, fixture)
+	if err != nil {
+		return err
+	}
+	info, err := os.Stat(source)
+	if err != nil {
+		return fmt.Errorf("stat fixture: %w", err)
+	}
+	if !info.IsDir() {
+		return fmt.Errorf("fixture must be a directory")
+	}
+	return copyDirectory(source, workspace)
 }
 
 func fixturePath(root, fixture string) (string, error) {
@@ -752,6 +794,23 @@ func (r Runner) Probe(ctx context.Context, testCase Case, runBudget, spent float
 	if err != nil {
 		return CaseResult{}, err
 	}
+	if testCase.PromptFile != "" {
+		override, err := readRootFile(r.Root, testCase.PromptFile)
+		if err != nil {
+			return CaseResult{}, fmt.Errorf("read prompt_file %q: %w", testCase.PromptFile, err)
+		}
+		_, replacement, err := parseClaudeAgent(string(override))
+		if err != nil {
+			return CaseResult{}, fmt.Errorf("parse prompt_file %q: %w", testCase.PromptFile, err)
+		}
+		if strings.TrimSpace(replacement) == "" {
+			return CaseResult{}, fmt.Errorf("prompt_file %q has an empty prompt", testCase.PromptFile)
+		}
+		prompt = replacement
+	}
+	if testCase.Model != "" {
+		model = testCase.Model
+	}
 	workspace, cleanup, err := copyFixture(r.Root, testCase.Fixture)
 	if err != nil {
 		return CaseResult{}, err
@@ -793,6 +852,9 @@ func (r Runner) Probe(ctx context.Context, testCase Case, runBudget, spent float
 		DurationMS:           response.Duration.Milliseconds(),
 	}
 	result.AssertionResults = EvaluateAssertions(result.Output, workspace, testCase.Assertions)
+	if err := addFixture(r.Root, testCase.ValidatorFixture, workspace); err != nil {
+		return result, fmt.Errorf("add validator fixture: %w", err)
+	}
 	result.ValidatorResults = EvaluateValidators(result.Output, workspace, testCase.Validators)
 	result.Passed, result.Status = evaluationStatus(result.AssertionResults, result.ValidatorResults)
 	if providerErr != nil {

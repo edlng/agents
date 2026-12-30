@@ -157,7 +157,7 @@
       "id": "agent:photon-lead",
       "type": "agent",
       "name": "photon-lead",
-      "description": "Main-thread lead for awslabs/photon. Classifies the task, plans, implements single-client changes, delegates ports, reviews and wide searches, runs a final cross-client alignment check, and reports gate results.",
+      "description": "Main-thread lead for awslabs/elasticache-integration-client. Classifies the task, plans, implements single-client changes, delegates ports, reviews and wide searches, runs a final cross-client alignment check, and reports gate results.",
       "category": "orchestration",
       "platforms": [
         "claude",
@@ -197,11 +197,13 @@
         "AskUserQuestion",
         "mcp__pippin-mcp",
         "mcp__creds-agent",
-        "mcp__codegraph"
+        "mcp__codegraph",
+        "mcp__slack-mcp"
       ],
       "mcpServers": [
         "pippin-mcp",
-        "codegraph"
+        "codegraph",
+        "slack-mcp"
       ],
       "trustedAgents": [
         "explore",
@@ -488,6 +490,23 @@
       "excerpt": "Code review excellence A frame for deciding what to report in a code review and how to grade it. It applies to any diff, PR, or uncommitted change. Scope Report only findings that affect correctness or stated requirements. Do not report style unless the change violates a pattern visible in the surro"
     },
     {
+      "id": "skill:code-review-excellence-2-beta",
+      "type": "skill",
+      "name": "code-review-excellence-2-beta",
+      "description": "Reasoning framework for reviewing a diff or PR. Defines the review lenses (design fit, correctness and security, requirements, testability, docs and messages, repo tooling, efficiency, cleanup), severity labels (important, nit, pre-existing), an evidence check for each finding, probes that test assumptions about the outside world, and a question style for uncertain findings. Use when a reviewer agent or review skill analyzes a diff or PR and needs a frame for what to flag, how to grade it, and when to drop it.",
+      "category": "Other",
+      "platforms": [
+        "claude",
+        "codex"
+      ],
+      "compatibility": "universal",
+      "sources": {
+        "universal": "skills/universal/code-review-excellence-2-beta/SKILL.md"
+      },
+      "sourcePath": "skills/universal/code-review-excellence-2-beta/SKILL.md",
+      "excerpt": "Code review excellence A frame for deciding what to report in a code review and how to grade it. It applies to any diff, PR, or uncommitted change. Scope Report everything in the change that a maintainer would want fixed: bugs, requirement gaps, docs and messages that contradict the code, broken too"
+    },
+    {
       "id": "skill:correct",
       "type": "skill",
       "name": "correct",
@@ -605,6 +624,40 @@
       },
       "sourcePath": "skills/universal/in-your-own-words/SKILL.md",
       "excerpt": "Restate in your own words what you think the user's goals are and what problem they're trying to solve."
+    },
+    {
+      "id": "skill:photon-release-checklist",
+      "type": "skill",
+      "name": "photon-release-checklist",
+      "description": "Audits a release or release candidate of awslabs/elasticache-integration-client (photon) against the 22-step release checklist, using the tracking issue, git history, CHANGELOG.md, CI runs, GitHub release notes, and the PyPI, npm, and Maven Central registries. Takes a version such as v1.1.0-rc.1 or v1.1.0. Use when asked to check release readiness, run or verify the release checklist, audit a photon RC or GA, or confirm every checklist step has evidence before tagging.",
+      "category": "Other",
+      "platforms": [
+        "claude",
+        "codex"
+      ],
+      "compatibility": "universal",
+      "sources": {
+        "universal": "skills/universal/photon-release-checklist/SKILL.md"
+      },
+      "sourcePath": "skills/universal/photon-release-checklist/SKILL.md",
+      "excerpt": "Photon release checklist Check one version against the release checklist and report which of its 22 steps have evidence. The source of truth is the [release checklist](https://pippin.amazon.dev/docs/QDghLZwmfCrBMu/elasticache-integration-client-release-checklist). Read it first with the Pippin MCP `"
+    },
+    {
+      "id": "skill:photon-release-test",
+      "type": "skill",
+      "name": "photon-release-test",
+      "description": "Checks a published awslabs/elasticache-integration-client (photon) release by downloading it from PyPI, npm, and Maven Central and running each client's live tests against a real ElastiCache cache through the `~/scripts/elasticache` tunnel. Takes a version such as v1.1.0-rc.1 or v1.1.0. Use when asked to test, smoke test, or verify a photon release candidate or release after publishing, or to confirm the published packages work against the live cache.",
+      "category": "Other",
+      "platforms": [
+        "claude",
+        "codex"
+      ],
+      "compatibility": "universal",
+      "sources": {
+        "universal": "skills/universal/photon-release-test/SKILL.md"
+      },
+      "sourcePath": "skills/universal/photon-release-test/SKILL.md",
+      "excerpt": "Photon release test Run the live tests of one photon version against the packages users install, not against the source tree. The tests come from the git tag. The code under test comes from the registries. Input `$ARGUMENTS` is a version such as `v1.1.0-rc.1` or `1.1.0`. If it is missing, ask for it"
     },
     {
       "id": "skill:pr-comment-humanizer",
@@ -967,7 +1020,7 @@
       "id": "skill:review-pr",
       "type": "skill",
       "name": "review-pr",
-      "description": "Reviews a pull request against its description and the existing codebase. Parallel reviewers per discipline, findings merged and checked by a skeptic validator pass. Output is local only: printed in chat, rendered as a temporary self-contained HTML report, and saved as a findings JSON file. Nothing is posted to GitHub. Use when asked to review someone else's PR by URL or owner/repo#number.",
+      "description": "Reviews a pull request against its description and the existing codebase. Parallel reviewers per discipline plus a second reviewer from another model family, findings merged and checked by a skeptic validator pass. Output is local only: printed in chat, rendered as a temporary self-contained HTML report, and saved as a findings JSON file. Nothing is posted to GitHub. Use when asked to review someone else's PR by URL or owner/repo#number.",
       "category": "Code Review",
       "platforms": [
         "claude",
@@ -979,6 +1032,23 @@
       },
       "sourcePath": "skills/universal/review-pr/SKILL.md",
       "excerpt": "Review PR (senior-dev grade) Review a pull request against its description and the existing codebase. The review favors signal over volume. A skeptic pass validates every finding that reaches the final report, so false positives are rare. `$ARGUMENTS` is a PR URL or `owner/repo#number`. If empty, ru"
+    },
+    {
+      "id": "skill:review-pr-2-beta",
+      "type": "skill",
+      "name": "review-pr-2-beta",
+      "description": "Beta of review-pr, kept for evals. Reviews a pull request against its description and the existing codebase. Cheap parallel reviewers from two model families per shard, findings merged and checked by a free evidence check and tiered validators. Output is local only: printed in chat, rendered as a temporary self-contained HTML report, and saved as a findings JSON file. Nothing is posted to GitHub. Use when asked to review someone else's PR by URL or owner/repo#number.",
+      "category": "Other",
+      "platforms": [
+        "claude",
+        "codex"
+      ],
+      "compatibility": "universal",
+      "sources": {
+        "universal": "skills/universal/review-pr-2-beta/SKILL.md"
+      },
+      "sourcePath": "skills/universal/review-pr-2-beta/SKILL.md",
+      "excerpt": "Review PR 2 (beta) Review a pull request against its description and the existing codebase. Cheap reviewers from two model families flag every suspicious pattern they can quote evidence for. A free evidence check and tiered validators then remove false findings before the report. Recall comes from t"
     },
     {
       "id": "skill:sharpen",
@@ -1216,6 +1286,13 @@
       "sourcePath": "skills/_shared/no-github-writes.md"
     },
     {
+      "id": "shared-ref:review-findings-schema-2-beta",
+      "type": "shared-ref",
+      "name": "review-findings-schema-2-beta",
+      "description": "Shared reference used by `review-pr` and `review-code`. Not a standalone skill. Single source of truth for the findings JSON schema, the review lenses, and the filing rules. Consuming skills may add skill-specific lenses on top of this base.",
+      "sourcePath": "skills/_shared/review-findings-schema-2-beta.md"
+    },
+    {
       "id": "shared-ref:review-findings-schema",
       "type": "shared-ref",
       "name": "review-findings-schema",
@@ -1228,6 +1305,13 @@
       "name": "security-constraints",
       "description": "Standardized security boundary for all agents. Reference from agent prompts with: \"See `_shared/security-constraints.md`.\"",
       "sourcePath": "skills/_shared/security-constraints.md"
+    },
+    {
+      "id": "shared-ref:validator-skeptic-pass-2-beta",
+      "type": "shared-ref",
+      "name": "validator-skeptic-pass-2-beta",
+      "description": "Shared reference used by `review-pr` and `review-code`. Not a standalone skill. Single source of truth for the adversarial validator pass that checks each finding's evidence before it reaches the user. Consuming skills may add skill-specific self-challenge questions.",
+      "sourcePath": "skills/_shared/validator-skeptic-pass-2-beta.md"
     },
     {
       "id": "shared-ref:validator-skeptic-pass",
@@ -1253,6 +1337,12 @@
       "type": "mcp-server",
       "name": "codegraph",
       "description": "MCP server: codegraph"
+    },
+    {
+      "id": "mcp:slack-mcp",
+      "type": "mcp-server",
+      "name": "slack-mcp",
+      "description": "MCP server: slack-mcp"
     },
     {
       "id": "mcp:obsidian",
@@ -1374,6 +1464,12 @@
       "id": "edge:photon-lead->mcp->codegraph",
       "source": "agent:photon-lead",
       "target": "mcp:codegraph",
+      "type": "uses-mcp"
+    },
+    {
+      "id": "edge:photon-lead->mcp->slack-mcp",
+      "source": "agent:photon-lead",
+      "target": "mcp:slack-mcp",
       "type": "uses-mcp"
     },
     {
@@ -2153,9 +2249,9 @@
   "stats": {
     "counts": {
       "agents": 8,
-      "skills": 46,
-      "sharedRefs": 5,
-      "mcpServers": 5,
+      "skills": 50,
+      "sharedRefs": 7,
+      "mcpServers": 6,
       "workflows": 6
     },
     "profileDistribution": {
@@ -2186,15 +2282,15 @@
       "orchestration": 1
     },
     "skillCategories": {
-      "Other": 37,
+      "Other": 41,
       "Code Review": 4,
       "Development Workflows": 1,
       "Writing & Documentation": 3,
       "Meta": 1
     },
     "evals": {
-      "caseCount": 40,
-      "runCount": 45,
+      "caseCount": 81,
+      "runCount": 73,
       "byAgent": [
         {
           "agent": "builder",
@@ -2208,11 +2304,11 @@
         {
           "agent": "code-reviewer",
           "model": "sonnet",
-          "runs": 45,
-          "avgIn": 2,
-          "avgOut": 1009,
-          "avgDurationS": 15,
-          "totalCostUsd": 2.555639
+          "runs": 113,
+          "avgIn": 15,
+          "avgOut": 18919,
+          "avgDurationS": 111,
+          "totalCostUsd": 23.942780014999993
         },
         {
           "agent": "context-curator",
@@ -2289,11 +2385,11 @@
         {
           "agent": "validator",
           "model": "opus",
-          "runs": 15,
-          "avgIn": 2,
-          "avgOut": 253,
-          "avgDurationS": 7,
-          "totalCostUsd": 2.3887155
+          "runs": 33,
+          "avgIn": 17,
+          "avgOut": 9578,
+          "avgDurationS": 59,
+          "totalCostUsd": 6.89719211
         },
         {
           "agent": "valkey-glide-implementor",
@@ -2305,8 +2401,8 @@
           "totalCostUsd": 0.6927100000000002
         }
       ],
-      "grandRuns": 207,
-      "grandTotalCostUsd": 68.49333575000001
+      "grandRuns": 293,
+      "grandTotalCostUsd": 94.388953375
     }
   }
 }

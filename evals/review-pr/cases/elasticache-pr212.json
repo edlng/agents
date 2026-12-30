@@ -1,0 +1,203 @@
+{
+  "id": "elasticache-pr212",
+  "description": "Inline comments by edlng on awslabs/elasticache-integration-client#212 (Support Java clients using AWS SDK 2.25.70+), written on the commit below. A reference for what this reviewer says, not proof that each comment is right.",
+  "pr": {
+    "repo": "awslabs/elasticache-integration-client",
+    "number": 212,
+    "headSha": "118a3dfa8d862e22668e34c24bb638e5ea70aa8b",
+    "baseSha": "c5283420924b7141478f382b293f0a6c44d3b71b",
+    "baseRef": "main"
+  },
+  "fixture": {
+    "exclude": [],
+    "maxFileBytes": 204800
+  },
+  "shards": {
+    "1": [
+      ".github/workflows/compat.yml",
+      "java/README.md",
+      "java/build.gradle.kts",
+      "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsAsyncInterceptor.java",
+      "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsClient.java",
+      "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsInterceptor.java",
+      "java/src/test/java/software/amazon/elasticache/integrations/auth/IamAuthClientIntegrationTest.java",
+      "java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsClientTest.java",
+      "java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsHttpClientTest.java"
+    ]
+  },
+  "labels": [
+    {
+      "id": 1,
+      "file": "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsInterceptor.java",
+      "line": 183,
+      "comment": "is this the proper way to guarantee its a file or stream?",
+      "files": [
+        ".github/workflows/compat.yml",
+        "java/README.md",
+        "java/build.gradle.kts",
+        "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsAsyncInterceptor.java",
+        "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsClient.java",
+        "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsInterceptor.java",
+        "java/src/test/java/software/amazon/elasticache/integrations/auth/IamAuthClientIntegrationTest.java",
+        "java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsClientTest.java",
+        "java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsHttpClientTest.java"
+      ],
+      "match": []
+    },
+    {
+      "id": 2,
+      "file": "java/src/test/java/software/amazon/elasticache/integrations/auth/IamAuthClientIntegrationTest.java",
+      "line": 69,
+      "comment": "is there no other assertions we can do here with the generated client?",
+      "files": [
+        ".github/workflows/compat.yml",
+        "java/README.md",
+        "java/build.gradle.kts",
+        "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsAsyncInterceptor.java",
+        "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsClient.java",
+        "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsInterceptor.java",
+        "java/src/test/java/software/amazon/elasticache/integrations/auth/IamAuthClientIntegrationTest.java",
+        "java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsClientTest.java",
+        "java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsHttpClientTest.java"
+      ],
+      "match": []
+    },
+    {
+      "id": 3,
+      "file": "java/src/test/java/software/amazon/elasticache/integrations/auth/IamAuthClientIntegrationTest.java",
+      "line": 76,
+      "comment": "same as the comment on line 69: is there no other assertions we can do here with the generated client?",
+      "files": [
+        ".github/workflows/compat.yml",
+        "java/README.md",
+        "java/build.gradle.kts",
+        "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsAsyncInterceptor.java",
+        "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsClient.java",
+        "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsInterceptor.java",
+        "java/src/test/java/software/amazon/elasticache/integrations/auth/IamAuthClientIntegrationTest.java",
+        "java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsClientTest.java",
+        "java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsHttpClientTest.java"
+      ],
+      "match": []
+    },
+    {
+      "id": 4,
+      "file": "java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsHttpClientTest.java",
+      "line": 279,
+      "comment": "nit: indentation seems a little weird",
+      "files": [
+        ".github/workflows/compat.yml",
+        "java/README.md",
+        "java/build.gradle.kts",
+        "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsAsyncInterceptor.java",
+        "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsClient.java",
+        "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsInterceptor.java",
+        "java/src/test/java/software/amazon/elasticache/integrations/auth/IamAuthClientIntegrationTest.java",
+        "java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsClientTest.java",
+        "java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsHttpClientTest.java"
+      ],
+      "match": []
+    },
+    {
+      "id": 5,
+      "file": "java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsHttpClientTest.java",
+      "line": 289,
+      "comment": "import java.lang.reflect",
+      "files": [
+        ".github/workflows/compat.yml",
+        "java/README.md",
+        "java/build.gradle.kts",
+        "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsAsyncInterceptor.java",
+        "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsClient.java",
+        "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsInterceptor.java",
+        "java/src/test/java/software/amazon/elasticache/integrations/auth/IamAuthClientIntegrationTest.java",
+        "java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsClientTest.java",
+        "java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsHttpClientTest.java"
+      ],
+      "match": []
+    },
+    {
+      "id": 6,
+      "file": "java/README.md",
+      "line": 8,
+      "comment": "The PR body says 2.25.70 is the minimum, but this line and the 2.21.0 CI job say 2.21.0. Simple alignment fix. The verification section only reports a 2.25.70 run, so 2.21.0 is unproven.",
+      "files": [
+        ".github/workflows/compat.yml",
+        "java/README.md",
+        "java/build.gradle.kts",
+        "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsAsyncInterceptor.java",
+        "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsClient.java",
+        "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsInterceptor.java",
+        "java/src/test/java/software/amazon/elasticache/integrations/auth/IamAuthClientIntegrationTest.java",
+        "java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsClientTest.java",
+        "java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsHttpClientTest.java"
+      ],
+      "match": []
+    },
+    {
+      "id": 7,
+      "file": "java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsHttpClientTest.java",
+      "line": 294,
+      "comment": "This assumption turns the two new cases into skips on SDKs without those factories. The factories were added after 2.21.0, so the minimum job skips both. Should these cases assert on the SDKs that have the factories instead?",
+      "files": [
+        ".github/workflows/compat.yml",
+        "java/README.md",
+        "java/build.gradle.kts",
+        "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsAsyncInterceptor.java",
+        "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsClient.java",
+        "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsInterceptor.java",
+        "java/src/test/java/software/amazon/elasticache/integrations/auth/IamAuthClientIntegrationTest.java",
+        "java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsClientTest.java",
+        "java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsHttpClientTest.java"
+      ],
+      "match": []
+    },
+    {
+      "id": 8,
+      "file": "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsInterceptor.java",
+      "line": 162,
+      "comment": "Heuristic, not a guarantee. name() is authoritative on 2.31.64+. Below that we match class names and captured InputStream fields, and decline bodies without Content-Length. Worth saying so in the javadoc.",
+      "files": [
+        ".github/workflows/compat.yml",
+        "java/README.md",
+        "java/build.gradle.kts",
+        "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsAsyncInterceptor.java",
+        "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsClient.java",
+        "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsInterceptor.java",
+        "java/src/test/java/software/amazon/elasticache/integrations/auth/IamAuthClientIntegrationTest.java",
+        "java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsClientTest.java",
+        "java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsHttpClientTest.java"
+      ],
+      "match": []
+    },
+    {
+      "id": 9,
+      "file": "java/src/test/java/software/amazon/elasticache/integrations/auth/IamAuthClientIntegrationTest.java",
+      "line": 69,
+      "comment": "The removed assertion reads an empty view on 2.21.0 through 2.21.21, so it can't stay. The credential-call count and auth-attempt checks below still cover the signing path. Worth saying that in the PR body.",
+      "files": [
+        ".github/workflows/compat.yml",
+        "java/README.md",
+        "java/build.gradle.kts",
+        "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsAsyncInterceptor.java",
+        "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsClient.java",
+        "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsInterceptor.java",
+        "java/src/test/java/software/amazon/elasticache/integrations/auth/IamAuthClientIntegrationTest.java",
+        "java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsClientTest.java",
+        "java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsHttpClientTest.java"
+      ],
+      "match": []
+    }
+  ],
+  "prFiles": [
+    ".github/workflows/compat.yml",
+    "java/README.md",
+    "java/build.gradle.kts",
+    "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsAsyncInterceptor.java",
+    "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsClient.java",
+    "java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsInterceptor.java",
+    "java/src/test/java/software/amazon/elasticache/integrations/auth/IamAuthClientIntegrationTest.java",
+    "java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsClientTest.java",
+    "java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsHttpClientTest.java"
+  ]
+}

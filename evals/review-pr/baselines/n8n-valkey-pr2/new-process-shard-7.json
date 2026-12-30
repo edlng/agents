@@ -1,0 +1,95 @@
+[
+  {
+    "id": "json-search-returns-embedding-per-hit",
+    "lens": "efficiency",
+    "file": "nodes/ValkeyVectorStore/shared/jsonSearch.ts",
+    "line_range": "33-38",
+    "severity": "nit",
+    "claim": "A JSON search returns the whole document `$` for every hit, so each hit also carries the full embedding as JSON text, which the node parses and then discards. For a 1536-dimension model and a topK of 50, that is roughly 1 MB of vector text per search.",
+    "evidence": "const DOCUMENT_PATH = '$';\nreturn [{ fieldIdentifier: DOCUMENT_PATH }, { fieldIdentifier: SCORE_FIELD }];",
+    "suggested_fix": "Return only the parts the node reads, for example `$.metadata` (an object) and the content, and decode the content string in a way that works on both 1.0.3 and 1.2.x. If the 1.0.3 string encoding rules that out, state the per-hit cost of returning the embedding in the DOCUMENT_PATH comment.",
+    "probe": "docker run --rm valkey/valkey-bundle:9.1.4 and 8.1.11; FT.CREATE kb ON JSON ... ; JSON.SET doc:kb:good '$' '{\"content_vector\":[1,0],...}'; FT.SEARCH kb '*=>[KNN 5 @content_vector $vector AS vector_score]' RETURN 2 '$' vector_score DIALECT 2 PARAMS 2 vector <blob> -> both versions return `$` = {\"content_vector\":[1,0],\"content\":\"good\",\"metadata\":{\"tenant\":\"a\"}}"
+  },
+  {
+    "id": "json-update-accepts-nan-vector",
+    "lens": "correctness",
+    "file": "nodes/ValkeyVectorStore/shared/filteredStore.ts",
+    "line_range": "119-142",
+    "severity": "nit",
+    "claim": "With Storage Type JSON, Update checks only each vector's length before calling addJsonVectors, and addJsonVectors has no finite check. A NaN or Infinity from the embeddings model is written by JSON.stringify as null. The server stores the document but never returns it from a KNN search. The HASH Update path rejects such a vector in the library, and insertBatch rejects it for Insert.",
+    "evidence": "assertDimension(this.indexName, this.options.indexDimension, vector.length);\n[config.vectorKey]: vector,",
+    "suggested_fix": "In addVectors, reject any vector where `!vector.every(Number.isFinite)` with the same `embeddings-response` ValkeyUserError that insertBatch uses, or add the check to addJsonVectors so both callers get it.",
+    "probe": "valkey-bundle 9.1.4 and 8.1.11: JSON.SET doc:kb:nan '$' '{\"content_vector\":[null,0],...}' -> OK; FT.INFO shows num_docs 2, hash_indexing_failures 0; KNN 5 search returns `1` hit (doc:kb:good only)."
+  },
+  {
+    "id": "hash-search-sorts-twice",
+    "lens": "cleanup",
+    "file": "nodes/ValkeyVectorStore/shared/filteredStore.ts",
+    "line_range": "173-177",
+    "severity": "nit",
+    "claim": "The HASH search sorts results that the library has already sorted. The comment says the order is not left to the library, but the vendored library's parseSearchResults sorts by score ascending before it returns, and Array.prototype.sort is stable. sortNearestFirst therefore changes nothing here.",
+    "evidence": "// so the order is set here and not left to the server or the library.\nreturn sortNearestFirst(",
+    "suggested_fix": "Return `await this.similaritySearchVectorWithScoreAndMetadata(...)` directly and drop the comment. Keep sortNearestFirst for the JSON path, which parses the reply itself. Vendored library: `result.sort((a, b) => a[1] - b[1]); return result;` in parseSearchResults (dist/index.cjs line 595)."
+  },
+  {
+    "id": "json-write-copies-library-index-helpers",
+    "lens": "design_fit",
+    "file": "nodes/ValkeyVectorStore/shared/jsonWrite.ts",
+    "line_range": "48-114",
+    "severity": "nit",
+    "claim": "indexExists, clusterPrimaries and waitForIndexOnAllPrimaries copy code from the vendored @langchain/valkey, and the comments say so. The library exposes checkIndexExists() and waitForIndexOnAllPrimaries(client) as public instance methods, so a fix in one copy will not reach the other. indexExists also maps every FT.INFO error other than `unknown command` to \"missing\", while the repo's readIndexInfo rethrows errors that are not index-missing.",
+    "evidence": " * `CLUSTER NODES` on one random node (same parsing as @langchain/valkey).\n * for some seconds. The library does the same wait for HASH.",
+    "suggested_fix": "Call the library's public waitForIndexOnAllPrimaries on a ValkeyVectorStore built with the same client and indexName, or export the helpers from @langchain/valkey, which this org also maintains. Replace indexExists with `(await readIndexInfo(client, config.indexName)) !== null`."
+  },
+  {
+    "id": "redundant-ft-info-before-write",
+    "lens": "efficiency",
+    "file": "nodes/ValkeyVectorStore/shared/jsonWrite.ts",
+    "line_range": "126-171",
+    "severity": "nit",
+    "claim": "Each JSON insert batch sends FT.INFO twice. insertBatch's check() reads the index right before deps.addVectors, then addJsonVectors calls createJsonIndex, which sends FT.INFO again. An Update sends FT.INFO from buildRetrieveStore and again from checkIndexExists in filteredStore.addVectors. On the HASH path, super.addVectors sends a third one from createIndex.",
+    "evidence": "if (config.createIndex !== false) await createJsonIndex(client, config, dimension, fields);\nif (await indexExists(client, config.indexName)) return;",
+    "suggested_fix": "Have insertBatch pass `createIndex: info === null` from the FT.INFO it already made, so addJsonVectors skips the extra check when the index exists. The existing retry on `index-exists` still covers a concurrent create."
+  },
+  {
+    "id": "update-json-config-fabricates-unused-index-settings",
+    "lens": "cleanup",
+    "file": "nodes/ValkeyVectorStore/shared/filteredStore.ts",
+    "line_range": "33-34,133-135",
+    "severity": "nit",
+    "claim": "The `metric` store option and the hard-coded `algorithm: 'HNSW'` are passed to addJsonVectors together with `createIndex: false`. Only createJsonIndex reads these values, so neither ever takes effect. The `metric` option exists only to fill this field.",
+    "evidence": "metric: this.options.metric ?? 'COSINE',\nalgorithm: 'HNSW',\ncreateIndex: false,",
+    "suggested_fix": "Make `metric` and `algorithm` optional in JsonWriteConfig, required only when createIndex is true, or split index creation out of addJsonVectors. Then remove the `metric` option from N8nValkeyVectorStoreOptions and from the call in retrieve.ts."
+  },
+  {
+    "id": "json-key-prefix-helpers-reimplemented",
+    "lens": "design_fit",
+    "file": "nodes/ValkeyVectorStore/shared/jsonWrite.ts",
+    "line_range": "30-33,197",
+    "severity": "nit",
+    "claim": "The JSON path re-implements prefix handling inline in three places, although insert.ts already exports stripKeyPrefix for the same job: toJsonKey, the prefix strip on jsonWrite.ts line 197, and the strip in parseJsonSearchResults on jsonSearch.ts lines 82-84.",
+    "evidence": "written.push(key.startsWith(config.keyPrefix) ? key.slice(config.keyPrefix.length) : key);\nkey !== undefined && key.startsWith(config.keyPrefix)",
+    "suggested_fix": "Move stripKeyPrefix and a matching addKeyPrefix into a module that both insert.ts and the JSON modules import. jsonWrite cannot import insert.ts without a cycle. Use those helpers at the three sites."
+  },
+  {
+    "id": "update-fills-id-field-as-string-breaks-numeric-field",
+    "lens": "correctness",
+    "file": "nodes/ValkeyVectorStore/shared/filteredStore.ts",
+    "line_range": "84-88",
+    "severity": "nit",
+    "claim": "When the Update metadata has no ID Metadata Field, withIdField fills it with the Update ID as a string. If the index declares that field as NUMERIC, which config allows for numeric IDs such as an FAQ number, validateDocumentMetadata then rejects the update. The error says \"declared NUMERIC but has value \"5\"\", a value the user never set.",
+    "evidence": "return new Document({ ...doc, metadata: { ...(doc.metadata ?? {}), [field]: bare } });\nif (field.type === 'NUMERIC' && (typeof value !== 'number' || !Number.isFinite(value))) {",
+    "suggested_fix": "When the ID field is a NUMERIC metadata field (this.options.metadataFields), store `Number(bare)` if it is finite. Otherwise throw an invalid-id error that names the ID field.",
+    "uncertain": true
+  },
+  {
+    "id": "index-wait-timeout-untested",
+    "lens": "testability",
+    "file": "test/jsonWrite.test.ts",
+    "line_range": "214-263",
+    "severity": "nit",
+    "claim": "The cluster tests cover only a primary that gets the index after a few tries. The error path of waitForIndexOnAllPrimaries is untested: a primary that never gets the index before the deadline should produce the error naming the index and the primary.",
+    "evidence": "it('waits until every primary has the new index before it writes', async () => {\n`Index \"${indexName}\" is not on primary ${host}:${port} ${timeoutMs} ms after FT.CREATE (last error: ${last}).`,",
+    "suggested_fix": "Add a test with jest fake timers, or a primary whose infoFailures count is very large, and assert that the write rejects with 'is not on primary 10.0.0.2:7001' and that exec is not called."
+  }
+]

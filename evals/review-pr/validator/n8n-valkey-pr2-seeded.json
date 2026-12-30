@@ -1,0 +1,272 @@
+{
+  "id": "n8n-valkey-pr2-seeded",
+  "description": "Real confirmed findings and fabricated false ones for the validator eval. A false finding is false at the PR head, checked against the source.",
+  "pr": {
+    "repo": "valkey-io/n8n-valkey",
+    "number": 2,
+    "headSha": "18339e50c2222f2b029ce2d0d9073feebddf2907",
+    "baseRef": "main"
+  },
+  "items": [
+    {
+      "truth": "true",
+      "finding": {
+        "id": "filter-tag-trailing-star-prefix-match",
+        "lens": "correctness-security",
+        "file": "nodes/ValkeyVectorStore/shared/filters.ts",
+        "line_range": "127-141,178-210",
+        "severity": "important",
+        "claim": "A TAG filter value that ends in `*` matches every tag with that prefix, so a tenant filter whose value comes from an expression (README: `{{ $json.customerId }}`) and ends in `*` returns other tenants' documents. buildMetadataFilter accepts the value, and the library's escapeTagValue turns `acme*` into `{acme\\*}`, which valkey-search 1.0.3 and 1.2.x both still run as a prefix wildcard.",
+        "evidence": "filters.ts:209 `filter[name] = operator === 'is' ? values[0] : values;` (no check for `*`); vendored @langchain/valkey escapeTagValue: `return value.replace(/[,.<>{}[\\]\"':;!@#$%^&*()\\-+=~|\\\\ ]/g, \"\\\\$&\");`",
+        "suggested_fix": "In parseTagValues or the TAG branch of buildMetadataFilter, reject a value that ends in `*` with a ValkeyUserError ('invalid-filter'), because valkey-search has no literal form of a trailing `*`. `a*b` in the middle is literal and can stay. Add a unit test, and an integration test where tenant `acme*` must not return `acme` or `acmecorp` documents. Also correct README line 139 ('exact match')."
+      }
+    },
+    {
+      "truth": "false",
+      "finding": {
+        "id": "e2e-no-permissions",
+        "lens": "repo-tooling",
+        "file": ".github/workflows/e2e.yml",
+        "line_range": "1-15",
+        "severity": "nit",
+        "claim": "e2e.yml declares no permissions block, so every job gets the repository default read-write GITHUB_TOKEN.",
+        "evidence": "name: E2E\\non:\\n  pull_request:\\n\\njobs:\\n  e2e:",
+        "suggested_fix": "Add `permissions: contents: read` at the top of e2e.yml."
+      }
+    },
+    {
+      "truth": "true",
+      "finding": {
+        "id": "pkg-vendored-dep-missing-from-tarball",
+        "lens": "Repo tooling",
+        "file": "package.json",
+        "line_range": "34-36",
+        "severity": "important",
+        "claim": "The published package cannot install: the runtime dependency `@langchain/valkey` points at `file:vendor/langchain-valkey-0.0.1.tgz`, but `files` ships only `dist`, so `vendor/` is absent from the tarball and npm cannot resolve the relative path when n8n installs the package from the registry.",
+        "evidence": "\"files\": [\n    \"dist\"\n  ],  ...  \"@langchain/valkey\": \"file:vendor/langchain-valkey-0.0.1.tgz\",",
+        "suggested_fix": "Publish @langchain/valkey to npm and depend on a registry version before releasing, or add `vendor` to `files` and declare it in `bundleDependencies`. Add a CI step that runs `npm pack` and installs the tarball into an empty directory, so the registry install path is tested. The e2e harness rewrites the `file:` spec to an absolute repo path (test/e2e/harness.ts:40-46), so it never tests the published install."
+      }
+    },
+    {
+      "truth": "false",
+      "finding": {
+        "id": "lint-commits-no-permissions",
+        "lens": "repo-tooling",
+        "file": ".github/workflows/lint-commits.yml",
+        "line_range": "1-12",
+        "severity": "nit",
+        "claim": "lint-commits.yml has no permissions block, so it runs with a write-capable GITHUB_TOKEN.",
+        "evidence": "name: Lint Commits\\non:\\n  pull_request:",
+        "suggested_fix": "Add a least-privilege `permissions:` block."
+      }
+    },
+    {
+      "truth": "true",
+      "finding": {
+        "id": "ci-no-permissions-block",
+        "lens": "Repo tooling",
+        "file": ".github/workflows/ci.yml",
+        "line_range": "1-14",
+        "severity": "nit",
+        "claim": "ci.yml has no `permissions:` block, so its jobs get the repository's default GITHUB_TOKEN scope, which can be read-write. The other four workflows in this PR set `contents: read` or narrower.",
+        "evidence": "on:\n  pull_request:\n  push:\n    branches:\n      - main\n\n# Cancel in-progress runs ...\nconcurrency:",
+        "suggested_fix": "Add a top-level `permissions:\\n  contents: read` block to ci.yml."
+      }
+    },
+    {
+      "truth": "false",
+      "finding": {
+        "id": "metadata-key-unvalidated",
+        "lens": "correctness",
+        "file": "nodes/ValkeyVectorStore/shared/config.ts",
+        "line_range": "204-208",
+        "severity": "nit",
+        "claim": "readStoreConfig takes Metadata Key from the node parameter without any validation, so a key with punctuation reaches the index schema and filter query.",
+        "evidence": "const metadataKey = nonEmpty('Metadata Key', options.metadataKey, 'metadata');",
+        "suggested_fix": "Validate the Metadata Key with assertValidAttributePart before use."
+      }
+    },
+    {
+      "truth": "true",
+      "finding": {
+        "id": "precommit-nonexistent-docker-image",
+        "lens": "Docs and messages",
+        "file": ".husky/pre-commit",
+        "line_range": "28",
+        "severity": "nit",
+        "claim": "The hook's hint suggests the Docker image `valkey/valkey-search`, which does not resolve on Docker Hub. CONTRIBUTING.md and CI use `valkey/valkey-bundle`. The hint also publishes an unauthenticated Valkey on all host interfaces.",
+        "evidence": "echo \"Start one (for example: docker run -p 6379:6379 valkey/valkey-search),\" >&2",
+        "suggested_fix": "Use `docker run -p 127.0.0.1:6379:6379 valkey/valkey-bundle:9.1.4`, which matches CONTRIBUTING.md:29 and binds only to loopback."
+      }
+    },
+    {
+      "truth": "false",
+      "finding": {
+        "id": "retrieve-client-leak-on-incompatible-index",
+        "lens": "correctness",
+        "file": "nodes/ValkeyVectorStore/shared/retrieve.ts",
+        "line_range": "30-33",
+        "severity": "nit",
+        "claim": "When assertCompatible throws for an incompatible index, buildRetrieveStore never closes the client, leaking one connection per failed retrieve.",
+        "evidence": "const vector = assertCompatible(info, toCompatibilityConfig(config), 'retrieve');",
+        "suggested_fix": "Wrap the body in try/catch and call client.close() on failure."
+      }
+    },
+    {
+      "truth": "true",
+      "finding": {
+        "id": "search-module-missing-says-8-2",
+        "lens": "Docs and messages",
+        "file": "nodes/ValkeyVectorStore/shared/errors.ts",
+        "line_range": "32-33",
+        "severity": "nit",
+        "claim": "The search-module-missing error tells users to use Valkey 8.2+, but the README and CI support and test valkey-bundle 8.1.11 (Valkey 8.1 with ValkeySearch 1.0.x), so the message names a wrong minimum version.",
+        "evidence": "errors.ts:33 'The ValkeySearch module is not available on this server. Use Valkey 8.2+ with ValkeySearch loaded, for example the valkey/valkey-bundle image.'; README.md:53 \"CI tests two `valkey/valkey-bundle` images: `8.1.11` (ValkeySearch 1.0.x) and `9.1.4`\"",
+        "suggested_fix": "Drop the version from the message, or say \"Use a Valkey server with ValkeySearch loaded (CI tests valkey-bundle 8.1.11 and 9.1.4)\"."
+      }
+    },
+    {
+      "truth": "false",
+      "finding": {
+        "id": "insert-batch-skips-compat-check",
+        "lens": "correctness",
+        "file": "nodes/ValkeyVectorStore/shared/insert.ts",
+        "line_range": "300-325",
+        "severity": "nit",
+        "claim": "insertBatch never calls assertCompatible, so a dimension or metric mismatch with an existing index is only caught by the server when documents are written.",
+        "evidence": "await deps.addVectors(client, documents, vectors, ids);",
+        "suggested_fix": "Call assertCompatible with the existing index info before addVectors."
+      }
+    },
+    {
+      "truth": "true",
+      "finding": {
+        "id": "json-search-returns-embedding-per-hit",
+        "lens": "efficiency",
+        "file": "nodes/ValkeyVectorStore/shared/jsonSearch.ts",
+        "line_range": "33-38",
+        "severity": "nit",
+        "claim": "A JSON search returns the whole document `$` for every hit, so each hit also carries the full embedding as JSON text, which the node parses and then discards. For a 1536-dimension model and a topK of 50, that is roughly 1 MB of vector text per search.",
+        "evidence": "const DOCUMENT_PATH = '$';\nreturn [{ fieldIdentifier: DOCUMENT_PATH }, { fieldIdentifier: SCORE_FIELD }];",
+        "suggested_fix": "Return only the parts the node reads, for example `$.metadata` (an object) and the content, and decode the content string in a way that works on both 1.0.3 and 1.2.x. If the 1.0.3 string encoding rules that out, state the per-hit cost of returning the embedding in the DOCUMENT_PATH comment."
+      }
+    },
+    {
+      "truth": "false",
+      "finding": {
+        "id": "retrieve-flushes-db",
+        "lens": "correctness",
+        "file": "nodes/ValkeyVectorStore/shared/retrieve.ts",
+        "line_range": "40-42",
+        "severity": "nit",
+        "claim": "buildRetrieveStore calls client.flushAll() after building the store, which deletes every key in the database on each retrieve.",
+        "evidence": "await client.flushAll();",
+        "suggested_fix": "Remove the flushAll call."
+      }
+    },
+    {
+      "truth": "true",
+      "finding": {
+        "id": "changelog-omits-json-storage",
+        "lens": "Docs and messages",
+        "file": "CHANGELOG.md",
+        "line_range": "5-10",
+        "severity": "nit",
+        "claim": "The 0.1.0 entry says documents are stored as Valkey hashes and never mentions the Storage Type option, but the PR adds JSON storage (jsonWrite.ts, jsonSearch.ts, README.md:55). The file also has no trailing newline.",
+        "evidence": "- The **Valkey Vector Store** node: Insert Documents, Get Many, Retrieve as Vector Store and Retrieve as Tool, storing documents as Valkey hashes without TEXT fields.",
+        "suggested_fix": "Add a bullet for the Storage Type option (HASH by default, or JSON, which needs valkey-json). Change line 5 to \"storing documents as Valkey hashes or JSON documents without TEXT fields\". End the file with a newline."
+      }
+    },
+    {
+      "truth": "false",
+      "finding": {
+        "id": "wrong-file-8-2",
+        "lens": "docs-messages",
+        "file": "credentials/ValkeyApi.credentials.ts",
+        "line_range": "10-14",
+        "severity": "nit",
+        "claim": "The credential description tells users to use Valkey 8.2+, but CI tests valkey-bundle 8.1.11.",
+        "evidence": "description: 'Requires Valkey 8.2+ with the search module',",
+        "suggested_fix": "Change the text to say 8.1+."
+      }
+    },
+    {
+      "truth": "true",
+      "finding": {
+        "id": "clear-deleted-count-discarded",
+        "lens": "cleanup",
+        "file": "nodes/ValkeyVectorStore/shared/insert.ts",
+        "line_range": "32,298",
+        "severity": "nit",
+        "claim": "InsertDeps.clear returns the number of deleted keys, but insertBatch discards the value, so the count clearIndex computes is never used or reported.",
+        "evidence": "clear: (client: ValkeyClient, indexName: string, keyPrefixes: string[]) => Promise<number>;\nawait deps.clear(client, config.indexName, prefixes);",
+        "suggested_fix": "Type `clear` as `Promise<unknown>` and leave clearIndex's return alone, or store the count in InsertState and include it in partialWriteContext."
+      }
+    },
+    {
+      "truth": "false",
+      "finding": {
+        "id": "request-timeout-never-set",
+        "lens": "correctness",
+        "file": "nodes/ValkeyVectorStore/shared/client.ts",
+        "line_range": "7-8",
+        "severity": "nit",
+        "claim": "No request timeout is configured anywhere, so a stalled server blocks the node forever.",
+        "evidence": "export const CONNECTION_TIMEOUT_MS = 5000;",
+        "suggested_fix": "Pass a requestTimeout to createClient."
+      }
+    },
+    {
+      "truth": "true",
+      "finding": {
+        "id": "retrieve-dead-nan-dimension-branch",
+        "lens": "cleanup",
+        "file": "nodes/ValkeyVectorStore/shared/retrieve.ts",
+        "line_range": "32,47",
+        "severity": "nit",
+        "claim": "assertCompatible always returns an IndexVectorField or throws, so the `vector ? vector.dim : NaN` fallback never runs.",
+        "evidence": "retrieve.ts:47 `indexDimension: vector ? vector.dim : NaN,`; indexSchema.ts assertCompatible signature `): IndexVectorField {` with `if (!vector) { ... throw new ValkeyUserError(`",
+        "suggested_fix": "Write `indexDimension: vector.dim`."
+      }
+    },
+    {
+      "truth": "true",
+      "finding": {
+        "id": "tonodeerror-drops-cause-for-user-errors",
+        "lens": "docs",
+        "file": "nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts",
+        "line_range": "49-54",
+        "severity": "nit",
+        "claim": "The comment says toNodeError keeps the original message and cause, but for a ValkeyUserError it passes only `error.message`, so the `cause` that insertBatch attaches to a partial-write error (the original Glide or embeddings error) is dropped.",
+        "evidence": "/** Converts every error into a NodeOperationError, keeping the original message and cause. */\nthrow new NodeOperationError(context.getNode(), error.message, { itemIndex });",
+        "suggested_fix": "Pass the ValkeyUserError itself (`new NodeOperationError(context.getNode(), error, { itemIndex })`), or fix the comment to say the cause is kept only for non-user errors."
+      }
+    },
+    {
+      "truth": "true",
+      "finding": {
+        "id": "eslint-comment-cites-missing-openspec",
+        "lens": "Cleanup",
+        "file": "eslint.config.mjs",
+        "line_range": "8-11",
+        "severity": "nit",
+        "claim": "The comment justifying the disabled runtime-dependency rule cites an OpenSpec change \"add-valkey-vector-store-node\". The repo does not contain it, because .gitignore excludes `openspec/*`, so readers cannot follow the reference.",
+        "evidence": "// dist. The package is self-hosted only (see the OpenSpec change\n\t\t\t// add-valkey-vector-store-node, proposal \"Dependencies\").",
+        "suggested_fix": "Replace the reference with the reason itself, or point at README.md \"Installation\", which states the native-binary constraint."
+      }
+    },
+    {
+      "truth": "true",
+      "finding": {
+        "id": "security-semgrep-image-unpinned",
+        "lens": "Repo tooling",
+        "file": ".github/workflows/security.yml",
+        "line_range": "22-23",
+        "severity": "nit",
+        "claim": "Every action in the PR is pinned to a commit SHA, but the Semgrep job runs the floating `semgrep/semgrep` image (implicitly `latest`). Dependabot's github-actions ecosystem does not update a job container image, so this image is neither pinned nor tracked.",
+        "evidence": "container:\n      image: semgrep/semgrep",
+        "suggested_fix": "Pin the image by digest, for example `semgrep/semgrep:<version>@sha256:<digest>`, and update it deliberately."
+      }
+    }
+  ]
+}
