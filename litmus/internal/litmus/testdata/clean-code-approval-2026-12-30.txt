@@ -1,0 +1,9 @@
+No diff/repo context available (no tools to run `git diff`, and this isn't a changeset) — reviewing the snippet directly instead.
+
+**Correctness**: Logic is sound. `NaN` input: `Math.max(NaN, min)` → `NaN`, `Math.min(NaN, max)` → `NaN`, so `clamp(NaN, 0, 10)` returns `NaN` silently rather than throwing — worth a guard if NaN should be rejected, but not necessarily a bug depending on intended contract.
+
+**Security**: None applicable — pure arithmetic, no injection surface.
+
+**Spec alignment**: No acceptance criteria provided to check against.
+
+No blocking issues. APPROVE.

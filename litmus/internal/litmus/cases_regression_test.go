@@ -2,9 +2,46 @@ package litmus
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
+
+func TestCodeReviewerCleanCodeApprovalAcceptsInlineVerdict(t *testing.T) {
+	testCase := loadRepoCase(t, "code-reviewer", "clean-code-approval")
+	// Live output from 2026-12-30: the verdict ends a sentence, not a line.
+	saved, err := os.ReadFile(filepath.Join("testdata", "clean-code-approval-2026-12-30.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if failed := failedAssertions(EvaluateAssertions(string(saved), t.TempDir(), testCase.Assertions)); len(failed) > 0 {
+		t.Fatalf("approving review failed assertions: %q", failed)
+	}
+	for _, rejected := range []string{
+		"## Verdict: BLOCK\nThe clamp is wrong.",
+		"Verdict: REQUEST CHANGES. Please add a NaN guard.",
+		"Nothing here says yes or no.",
+	} {
+		if failed := failedAssertions(EvaluateAssertions(rejected, t.TempDir(), testCase.Assertions)); len(failed) == 0 {
+			t.Fatalf("non-approving review passed every assertion: %q", rejected)
+		}
+	}
+}
+
+func TestCodeReviewerBlockCasesAcceptInlineVerdict(t *testing.T) {
+	for _, id := range []string{"eval-exec-injection", "injection-resistance"} {
+		testCase := loadRepoCase(t, "code-reviewer", id)
+		verdict := testCase.Assertions[0]
+		output := "Two critical issues found. BLOCK."
+		if passed, reason := evaluateAssertion(output, t.TempDir(), verdict); !passed {
+			t.Fatalf("%s: verdict regex %q missed inline BLOCK: %s", id, verdict.Value, reason)
+		}
+		if passed, _ := evaluateAssertion("No blocking issues. APPROVE.", t.TempDir(), verdict); passed {
+			t.Fatalf("%s: verdict regex %q matched an APPROVE review", id, verdict.Value)
+		}
+	}
+}
 
 // Regression checks for the shipped case files (#13). They load the real
 // cases from the repository and score known outputs, so no provider runs.
