@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-valkey-search-pr1395",
+  "model": "opus",
+  "provider_models": [
+    "claude-opus-5-5"
+  ],
+  "provider_request_model": "opus",
+  "provider_response_id": "10910fd8-b8e8-40e7-9af9-d138fd6079f2",
+  "provider_session_id": "b15ce849-fe36-4038-92da-388f265b6d25",
+  "provider_model_usage": {
+    "claude-opus-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 103199,
+      "cacheCreationInputTokens": 103199,
+      "cacheReadInputTokens": 1946715,
+      "canonicalModel": "claude-opus-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 1.195614,
+      "inputTokens": 44,
+      "maxOutputTokens": 128000,
+      "outputTokens": 14505,
+      "provider": "bedrock",
+      "thinkingTokens": 7663,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "[\n{\"id\":\"unf-after-sortable-breaks-field-named-unf\",\"lens\":\"correctness\",\"file\":\"src/commands/ft_create_parser.cc\",\"line_range\":\"628-637\",\"severity\":\"nit\",\"claim\":\"A command that worked before this change now fails, and FT.CREATE syntax is not gated. When the next field is named `unf` (case-insensitive) and follows a `SORTABLE` field, the parser now reads that name as the UNF flag and parses the following type keyword as a field identifier. This contradicts the PR's claim that the command 'previously failed outright, so there is no prior behavior to preserve'.\",\"evidence\":\"if (unf_arg.ok() \u0026\u0026 absl::EqualsIgnoreCase(\\n                                vmsdk::ToStringView(unf_arg.value()), \\\"UNF\\\")) {\",\"suggested_fix\":\"Keep the Redis-compatible parse. Correct the PR text and the ft.create.md note to say that a field named UNF directly after a SORTABLE field must now be renamed or reordered. Add a parser test that pins the new error for `a TAG SORTABLE unf TAG`.\",\"probe\":\"docker run valkey/valkey-bundle; valkey-cli FT.CREATE i1 ON HASH SCHEMA a TAG SORTABLE unf TAG -\u003e OK, and FT.INFO i1 lists 'identifier unf ... type TAG'. The released module accepts it, and the new parser consumes `unf` as the flag.\"},\n{\"id\":\"compat-counter-per-attribute\",\"lens\":\"design-fit\",\"file\":\"src/attribute.cc\",\"line_range\":\"32-48\",\"severity\":\"nit\",\"claim\":\"`VALKEY_SEARCH_COMPATIBILITY_FIX` runs once per attribute inside `Attribute::RespondWithInfo`. Below 1.3.0, the `compatibility-ft_info_sortable_flags` INFO counter therefore increases once per attribute on each FT.INFO call. The neighboring gate in the same reply is evaluated once per call on purpose, so its counter records one use per FT.INFO call.\",\"evidence\":\"added_fields += VALKEY_SEARCH_COMPATIBILITY_FIX(\\n      1, 3, 0, \\\"ft_info_sortable_flags\\\", (attribute.cc), versus index_schema.cc: \\\"so the INFO counter records one use per FT.INFO call rather than one per affected field\\\"\",\"suggested_fix\":\"Evaluate the gate once in `IndexSchema::RespondWithInfo`, for example `const bool sortable_info_fixed = VALKEY_SEARCH_COMPATIBILITY_FIX(1,3,0,\\\"ft_info_sortable_flags\\\", []{return true;}, []{return false;});`. Pass the bool into `Attribute::RespondWithInfo`.\"},\n{\"id\":\"compatibility-md-missing-row\",\"lens\":\"docs\",\"file\":\"integration/test_ft_info_sortable.py\",\"line_range\":\"5-9\",\"severity\":\"nit\",\"claim\":\"The change adds a new `search.emulate-release` gate and INFO field, `compatibility-ft_info_sortable_flags`, but COMPATIBILITY.md has no row for it. Every other 1.3.0 gate has a row in 'Known Compatibility Defect Corrections', and the new test docstring points readers to COMPATIBILITY.md.\",\"evidence\":\"`search.emulate-release` \u003e= 1.3.0 (see COMPATIBILITY.md). These tests run under\",\"suggested_fix\":\"Add a 1.3.0 row for `compatibility-ft_info_sortable_flags` to the table in COMPATIBILITY.md. The old behavior is that attribute entries carry no SORTABLE or UNF pair. The new behavior is a `SORTABLE 0|1` pair on non-vector attributes and a `UNF 0|1` pair on TAG and TEXT attributes.\"},\n{\"id\":\"doc-vector-cannot-be-sortable\",\"lens\":\"docs\",\"file\":\"docs/commands/ft.info.md\",\"line_range\":\"45\",\"severity\":\"nit\",\"claim\":\"The doc says VECTOR attributes 'cannot be declared SORTABLE', but the parser accepts `SORTABLE [UNF]` after a VECTOR field and stores the flags. `ParseVector` consumes only its declared parameter count, and the generic SORTABLE check runs for every type.\",\"evidence\":\"Not reported for `VECTOR` attributes, which cannot be declared `SORTABLE`.\",\"suggested_fix\":\"Change the doc to say that SORTABLE on a VECTOR attribute is accepted but not reported. The other option is to reject SORTABLE on VECTOR in `ParseAttributeArgs`, as Redis does, if breaking existing scripts is acceptable.\"},\n{\"id\":\"doc-sortable-reported-unconditionally\",\"lens\":\"docs\",\"file\":\"docs/commands/ft.create.md\",\"line_range\":\"118-120\",\"severity\":\"nit\",\"claim\":\"ft.create.md says SORTABLE and UNF are 'reported by FT.INFO' with no condition. FT.INFO reports them only when `search.emulate-release` \u003e= 1.3.0, and it never reports UNF for NUMERIC attributes or either flag for VECTOR attributes.\",\"evidence\":\"this has no effect beyond being reported by [`FT.INFO`](ft.info.md).\",\"suggested_fix\":\"Add the conditions: 'reported by FT.INFO when search.emulate-release \u003e= 1.3.0, for TAG and TEXT attributes only'. For SORTABLE, say 'non-vector attributes'.\"},\n{\"id\":\"bare-unf-test-docstring-overstates\",\"lens\":\"testability\",\"file\":\"integration/test_ft_create.py\",\"line_range\":\"170-179\",\"severity\":\"nit\",\"claim\":\"The docstring says a bare UNF 'must still fail', but the new unit test `unf_without_sortable_becomes_a_field_name` shows that `sku TAG UNF TEXT` succeeds. The assertion `\\\"UNF\\\" in str(e.value)` is also weak. It passes on the misleading message 'Invalid field type for field `UNF`: Missing argument', which treats UNF as a field name rather than rejecting the option.\",\"evidence\":\"\\\"\\\"\\\"A bare UNF is not valid RediSearch syntax and must still fail.\\\"\\\"\\\"\\n...\\n        assert \\\"UNF\\\" in str(e.value)\",\"suggested_fix\":\"Reword the docstring: a trailing UNF without SORTABLE is parsed as a field identifier and fails for lack of a type. Assert the full message `Invalid field type for field `UNF`: Missing argument`.\"},\n{\"id\":\"nohl-integration-uses-tag-not-offsets\",\"lens\":\"testability\",\"file\":\"integration/test_ft_create.py\",\"line_range\":\"155-159\",\"severity\":\"nit\",\"claim\":\"The PR says the integration test runs 'a tag query confirming NOHL left offsets alone'. A TAG query never uses per-word offsets, so this query still passes if NOHL disables `with_offsets`. Only the unit test's `with_offsets` default guards that requirement.\",\"evidence\":\"\\\"FT.SEARCH\\\", \\\"idxcompat\\\", \\\"@sku:{B}\\\", \\\"NOCONTENT\\\"\",\"suggested_fix\":\"Add a TEXT field to `idxcompat` and run an exact-phrase or `SLOP 0 INORDER` query that is rejected when offsets are disabled, or check that FT.INFO reports `with_offsets` as 1.\"}\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 1 --max-schema-errors 0"
+      },
+      "passed": true,
+      "reason": "workspace command passed: recall 0/1 (0%)  findings 7  extras 7  schema errors 0\nfound:  \nmissed: 1"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 44,
+  "output_tokens": 14505,
+  "cost_usd": 1.195614,
+  "duration_ms": 202117
+}

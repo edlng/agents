@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-valkey-search-pr1656",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "197f28bd-15db-4fd6-be9a-a06cf9ceaeef",
+  "provider_session_id": "70ddfb87-ec4f-4c14-9e44-8f8efd621f71",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 126777,
+      "cacheCreationInputTokens": 126777,
+      "cacheReadInputTokens": 2237318,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.20333928499999998,
+      "inputTokens": 46,
+      "maxOutputTokens": 128000,
+      "outputTokens": 39752,
+      "provider": "bedrock",
+      "thinkingTokens": 29486,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "```json\n[\n  {\n    \"id\": \"ft-search-knn-count-cap-cluster-no-results\",\n    \"lens\": \"correctness-and-docs\",\n    \"file\": \"docs/commands/ft.search.md\",\n    \"line_range\": \"84-85\",\n    \"severity\": \"nit\",\n    \"uncertain\": true,\n    \"claim\": \"The Reply section says a KNN count is at most K, but the no-results branch replies the raw total_count with no cap. In cluster mode the fan-out sums per-shard totals, so the count can exceed K. Not confirmed at runtime: no cluster was run.\",\n    \"evidence\": \"docs/commands/ft.search.md:85 'For a KNN vector query the count is at most K.' | src/commands/ft_search.cc:499-500 'ValkeyModule_ReplyWithArray(ctx, cursor_options ? 3 : 1);' / 'ValkeyModule_ReplyWithLongLong(ctx, search_result.total_count);' | src/commands/ft_search.cc:59-61 'std::min(search_result.total_count, static_cast\u003csize_t\u003e(parameters.k))' (capped only on the normal path) | src/query/fanout.cc:143 'accumulated_total_count.fetch_add(response.total_count(),'\",\n    \"suggested_fix\": \"Replace the raw count at ft_search.cc:500 with ReplyAvailNeighbors(ctx, search_result, *this) so both branches cap KNN counts the same way. If the cap is not meant to apply there, qualify the doc sentence as standalone only.\",\n    \"probe\": \"Not run. Settling it needs a two-shard cluster with a KNN query using LIMIT 0 0 and a total above K. The released valkey-bundle module (66049, 1.1.1) cannot settle the PR head behavior.\"\n  },\n  {\n    \"id\": \"ft-search-withscores-relevance-doc\",\n    \"lens\": \"docs-messages\",\n    \"file\": \"docs/commands/ft.search.md\",\n    \"line_range\": \"89\",\n    \"severity\": \"nit\",\n    \"claim\": \"The Reply section says WITHSCORES always reports the key relevance score. For pure vector queries the code replies 0.\",\n    \"evidence\": \"docs/commands/ft.search.md:89 '* String: the key's relevance score, if `WITHSCORES` is specified.' | src/commands/ft_search.cc:385 'ReplyScoreTopLevel(ctx, format.has_relevance ? neighbor.score : 0.0f);' | src/query/search.cc:1788-1794 'bool SearchParameters::ScoreIsRelevance() const { ... return IsNonVectorQuery() || (!vector_score_only \u0026\u0026 (... kContainsText | kContainsTag))' (false for a pure KNN query)\",\n    \"suggested_fix\": \"Change the bullet to: 'String: the key's relevance score for queries with a text or tag predicate, or 0 for a pure vector query, if `WITHSCORES` is specified.'\",\n    \"probe\": \"Not possible: the released valkey-bundle module (66049, 1.1.1) rejects WITHSCORES with 'Unexpected argument `WITHSCORES`'. The claim rests on the code reading above.\"\n  },\n  {\n    \"id\": \"ft-aggregate-reply-duplicates-result\",\n    \"lens\": \"cleanup\",\n    \"file\": \"docs/commands/ft.aggregate.md\",\n    \"line_range\": \"65-73\",\n    \"severity\": \"nit\",\n    \"claim\": \"The new Reply section repeats the Result section text that already describes the WITHCURSOR two-element reply and the record count. The same duplication appears in docs/commands/ft.hybrid.md:57 and :67.\",\n    \"evidence\": \"docs/commands/ft.aggregate.md:65 'If `WITHCURSOR` is specified the output is a two element array. The first element is an array whose first element is the number of records returned...' | docs/commands/ft.aggregate.md:72 'If `WITHCURSOR` is specified, an array of two elements:'\",\n    \"suggested_fix\": \"Keep one description. Have the Result section point to ## Reply, or trim the Result paragraph to the sentence the Reply section does not repeat. Apply the same change to ft.hybrid.md.\"\n  },\n  {\n    \"id\": \"ft-dropindex-reply-omits-error\",\n    \"lens\": \"docs-messages\",\n    \"file\": \"docs/commands/ft.dropindex.md\",\n    \"line_range\": \"9-13\",\n    \"severity\": \"nit\",\n    \"claim\": \"The new Reply section lists only OK, but the same file's existing text says the response is OK or Error.\",\n    \"evidence\": \"docs/commands/ft.dropindex.md:9 '`RESPONSE` OK or Error.' | docs/commands/ft.dropindex.md:13 '`OK`.'\",\n    \"suggested_fix\": \"Change the Reply to: '`OK` on success, or an error.' This matches the error wording in the ft.create.md Reply section.\"\n  }\n]\n```",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 1 --max-schema-errors 0"
+      },
+      "passed": true,
+      "reason": "workspace command passed: recall 0/2 (0%)  findings 4  extras 4  schema errors 0\nfound:  \nmissed: 1 2"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 46,
+  "output_tokens": 39752,
+  "cost_usd": 0.20333928499999998,
+  "duration_ms": 220513
+}

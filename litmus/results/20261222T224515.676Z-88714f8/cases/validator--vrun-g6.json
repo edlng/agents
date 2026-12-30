@@ -1,0 +1,64 @@
+{
+  "agent": "validator",
+  "case_id": "vrun-g6",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5",
+    "global.anthropic.claude-sonnet-5[1m]"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "bd98c129-0f67-4bdf-b940-28f466513b48",
+  "provider_session_id": "aa24bc35-04d6-4633-aac1-6864214f179c",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 97154,
+      "cacheCreationInputTokens": 97154,
+      "cacheReadInputTokens": 582008,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.07219529,
+      "inputTokens": 16,
+      "maxOutputTokens": 128000,
+      "outputTokens": 24438,
+      "provider": "bedrock",
+      "thinkingTokens": 19366,
+      "webSearchRequests": 0
+    },
+    "global.anthropic.claude-sonnet-5[1m]": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 60807,
+      "cacheCreationInputTokens": 60807,
+      "cacheReadInputTokens": 0,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.1525555,
+      "inputTokens": 214,
+      "maxOutputTokens": 64000,
+      "outputTokens": 11,
+      "provider": "bedrock",
+      "thinkingTokens": 0,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "f0403576a09a7f48a7e5d837237513b75ede45b9241e5f3dd5113aaa986a48c4",
+  "output": "[\n{\"id\":\"t3:host-core-resolution\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"hostVectorStore.ts:39-42 resolves the host copy from @n8n/ai-utilities, but whether the retriever receives a different class needs installed node_modules, which are absent, so this stays unsettled.\"},\n{\"id\":\"p1s3:silent-host-langchain-fallback\",\"verdict\":\"REJECTED\",\"verdict_reason\":\"Lines 310-333 do not exist in the 98-line hostVectorStore.ts, and the same catch-all fallback at lines 43-44 is already reported as p2s3:silent-catch-host-langchain.\"},\n{\"id\":\"p2s3:silent-catch-host-langchain\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"hostVectorStore.ts:43-44 catches every error and returns undefined, and line 60 then returns the un-bridged store with no message.\"},\n{\"id\":\"p2s3:npm-install-claim-unverified\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"Lines 32-33 make a claim about n8n's installer that cannot be checked from the repo offline, so it stays a nit and unsettled.\"},\n{\"id\":\"t5:external-fields-omitted\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"indexSchema.ts:231 keeps only fields whose identifier starts with metadata_, insert.ts:315 writes only that set, and assertCompatible at 401-422 does not reject a TAG field named category. The quoted requirement is in REVIEW/requirements.md, which is not in the workspace, so the requirement text is unverified.\"},\n{\"id\":\"t5:multiple-prefix-id-roundtrip\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"indexSchema.ts:323 accepts any prefix list containing the configured prefix, so a hit under another prefix can reach Update with an ID the node does not reduce; whether the library returns that ID with its prefix needs a live server, so it stays unsettled.\"},\n{\"id\":\"t5:unreadable-prefixes-clear-wrong-keys\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"indexSchema.ts:168 falls back to an empty prefix list, insert.ts:297-298 then clears the configured prefix, and that clear runs before assertCompatible at insert.ts:310. Whether FT.INFO omits key_prefixes was not probed, so it stays unsettled.\"},\n{\"id\":\"t5:buffer-flag-drops-indexed-field\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"indexSchema.ts:118 does not recognize a Buffer flag, so asAttributeRecord at 133-138 can return undefined for a CASESENSITIVE attribute and the field is dropped at 182. Whether Glide returns Buffer flag values was not probed, so it stays unsettled.\"},\n{\"id\":\"t5:json-vector-alias-validation\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"config.ts:225 applies only nonEmpty to Embedding Key, and insert.ts:293-301 clears the index before createJsonIndex at jsonWrite.ts:126-139 runs FT.CREATE with the dotted alias from indexSchema.ts:492. Server rejection of the dotted alias was not probed, so it stays unsettled.\"},\n{\"id\":\"t5:json-duplicate-alias\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"indexSchema.ts:492 sets the vector alias to vectorKey and indexSchema.ts:503 sets each metadata alias to metadataKey_name, and neither config.ts nor assertCompatible checks for a collision. ValkeySearch's handling of duplicate aliases was not probed, so it stays unsettled.\"},\n{\"id\":\"t5:vector-data-type-unchecked\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"normalizeIndexInfo at indexSchema.ts:202-208 does not record the vector data type, assertCompatible never checks it, and filteredStore.ts:169 sends FLOAT32 buffers. Whether an existing index can use another vector type was not probed, so it stays unsettled.\"},\n{\"id\":\"t5:json-bracket-path-rejected\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"indexSchema.ts:373 matches only dotted metadata paths, so a bracket-notation field with alias metadata_\u003cname\u003e reaches the throw at 388-393. Whether ValkeySearch reports bracket paths in FT.INFO was not probed, so it stays unsettled.\"},\n{\"id\":\"p2s5:pick-rebuilds-lowercase-map-per-miss\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"indexSchema.ts:151 rebuilds the full lowercased record on every lookup that misses the direct key, and normalizeIndexInfo calls pick per field at 183-206.\"},\n{\"id\":\"p2s5:speculative-key-spellings-in-normalizer\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"indexSchema.ts:183, 205 and 206 accept the spellings dim and distance, and the only fixture that uses DIM and DISTANCE is the synthetic case at test/indexSchema.test.ts:68-69.\"},\n{\"id\":\"t6:tag-validation-after-clear\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"insert.ts:181 skips every string TAG value before the clear at insert.ts:298, and the vendored library rejects separator-containing values at dist index.mjs:81 on its write path at dist line 439, after the clear has already run.\"},\n{\"id\":\"t6:index-created-between-check-and-write\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"insert.ts:319 checks the index before addVectors, and the vendored createIndex at dist lines 257-259 returns silently when the index already exists, so the insert.ts:327 retry on 'already exists' never runs. The HSET write then uses the declared fields from insert.ts:309 and omits the index's fields. The race timing is not probed, and the requirement is in REVIEW/requirements.md, which is not in the workspace.\"},\n{\"id\":\"t6:concurrent-replacement-not-atomic\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"The vendored writer queues batch.del then batch.hset in one non-atomic Batch(false) at dist lines 472-473, so two writers replacing the same ID can interleave. The interleaving needs a live concurrent server test, so it stays unsettled.\"},\n{\"id\":\"t6:missing-index-prefix-fallback\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"insert.ts:220 falls back to the configured prefix when an existing index reports no prefixes, which is the same mechanism as t5:unreadable-prefixes-clear-wrong-keys. The requirement at REVIEW/requirements.md:23 cannot be checked because that file is not in the workspace.\"},\n{\"id\":\"t6:inherited-id-field\",\"verdict\":\"DOWNGRADE\",\"verdict_reason\":\"insert.ts:111 reads the ID field by plain property access, so a missing ID field named constructor is treated as a value and rejected at insert.ts:116-121, while validateDocumentMetadata at insert.ts:172 uses hasOwn. The defect is real but needs an ID field named after an Object.prototype member, so it is a nit.\"},\n{\"id\":\"t6:prefix-only-document-id\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"insert.ts:102 strips an ID equal to the key prefix to an empty string, readDocumentId at insert.ts:114 accepts it as non-blank, and filteredStore.ts:88 writes the empty bare ID into metadata. This is a nit.\"}\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 230,
+  "output_tokens": 24449,
+  "cost_usd": 0.22475079,
+  "duration_ms": 117973
+}

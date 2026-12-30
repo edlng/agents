@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-n8n-valkey-pr2-shard-4",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "1a8c91ae-309a-43d5-96ec-b4e3a0a7b4ff",
+  "provider_session_id": "421c7bfa-8228-4b19-8392-ff07d74be6d9",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 112109,
+      "cacheCreationInputTokens": 112109,
+      "cacheReadInputTokens": 569810,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.094415685,
+      "inputTokens": 14,
+      "maxOutputTokens": 128000,
+      "outputTokens": 26706,
+      "provider": "bedrock",
+      "thinkingTokens": 21500,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "```json\n[\n{\"id\":\"key-prefix-overlap-explicit-prefix-bypass\",\"lens\":\"correctness-security\",\"file\":\"nodes/ValkeyVectorStore/shared/config.ts\",\"line_range\":\"209-218\",\"severity\":\"important\",\"claim\":\"The index-name overlap guard runs only when Key Prefix is blank, so an explicit Key Prefix that falls under another index's default prefix is accepted (CWE-284, cross-index authorization). Delete Index and Documents on the other index then deletes these documents.\",\"evidence\":\"Line 213: `if (!keyPrefix \u0026\u0026 indexName.includes(':')) {`. Line 215: `Valkey Index \\\"${indexName}\\\" contains \\\":\\\", so its default key prefix ... Set Key Prefix, or remove the \\\":\\\" from the index name.` Lines 209-212 comment: \\\"Valkey matches key prefixes as plain strings ... would also cover the keys of kb:archive\\\". test/config.test.ts line 87: `it('accepts an index name containing \\\":\\\" when Key Prefix is set'`. Input: Valkey Index `kb` (prefix `doc:kb:`) plus Valkey Index `kb:archive` with Key Prefix `doc:kb:archive:`. The guard is skipped, and `doc:kb:archive:` starts with `doc:kb:`. The error message's own remedy produces this input.\",\"suggested_fix\":\"Apply the overlap check to the effective prefix in every case, not only when the default is used. Reject a prefix that starts with, or is a prefix of, another index's prefix. Use FT._LIST and FT.INFO to find existing indexes, or at minimum reject a prefix that starts with `doc:${otherIndex}:`. Add tests for `kb:archive` with Key Prefix `doc:kb:archive:` and for `kb` against an explicit prefix `doc:kb:`.\"},\n{\"id\":\"content-vector-metadata-key-collision\",\"lens\":\"correctness-security\",\"file\":\"nodes/ValkeyVectorStore/shared/config.ts\",\"line_range\":\"183-229\",\"severity\":\"important\",\"claim\":\"Content Key, Embedding Key, and Metadata Key are never checked for distinctness, so two of them can name the same hash field or JSON key and overwrite each other's data.\",\"evidence\":\"Line 223: `contentKey: nonEmpty('Content Key', options.contentKey, 'content'),`. Line 224: `metadataKey,`. Line 225: `vectorKey: nonEmpty('Embedding Key', options.vectorKey, 'content_vector'),`. No equality check exists in readStoreConfig (lines 183-229). Input: Content Key `content_vector` with Embedding Key left blank gives both fields the name `content_vector`. Input: Content Key `metadata` with the default Metadata Key `metadata` also collides.\",\"suggested_fix\":\"After trimming, reject any two of contentKey, metadataKey, and vectorKey that are equal, with ValkeyUserError code 'invalid-parameter' and a message naming both fields. Add one test per pair in test/config.test.ts.\"},\n{\"id\":\"clear-index-string-flag-silently-false\",\"lens\":\"correctness\",\"file\":\"nodes/ValkeyVectorStore/shared/config.ts\",\"line_range\":\"333\",\"severity\":\"nit\",\"claim\":\"clearIndex reads only a real boolean, so the string \\\"true\\\" that an expression produces is treated as false, and Insert keeps the old documents. This contradicts the file's own rule for boolean expressions.\",\"evidence\":\"Line 333: `clearIndex: options.clearIndex === true,`. Lines 82-85 comment: \\\"A boolean field set by an expression arrives as a string, for example \\\\\\\"true\\\\\\\" from {{ $env.VALKEY_TLS }}. ... reject anything else instead of treating it as false.\\\" The same file routes tls and cluster through booleanFlag (line 161 and line 163).\",\"suggested_fix\":\"Export booleanFlag and use `clearIndex: booleanFlag('Clear Index', options.clearIndex, false, 'invalid-parameter'),`. Add a test that the string \\\"true\\\" clears and that \\\"yes\\\" is rejected.\"},\n{\"id\":\"blank-username-not-trimmed\",\"lens\":\"correctness\",\"file\":\"nodes/ValkeyVectorStore/shared/config.ts\",\"line_range\":\"132-139\",\"severity\":\"nit\",\"claim\":\"Username is not trimmed, unlike Host. A whitespace-only username is truthy, so it either fails the password rule for a blank name or is sent to the server as the ACL user \\\"   \\\".\",\"evidence\":\"Line 132: `const username =`. Line 133: `text(\\\"The Valkey credential's Username\\\", data.username, 'invalid-credential') || undefined;`. Line 129 trims Host: `.trim();`. Line 138: `if (username \u0026\u0026 !password) {`. Input: Username `   ` with Password `p` yields username `   `, and authentication fails. Input: Username `   ` with an empty Password throws the \\\"needs a Password\\\" error for a blank name.\",\"suggested_fix\":\"Append `.trim()` to the username expression, as the host line does, so a blank username becomes undefined.\"},\n{\"id\":\"cluster-mode-ignored-database-still-validated\",\"lens\":\"design-fit\",\"file\":\"nodes/ValkeyVectorStore/shared/config.ts\",\"line_range\":\"156-165\",\"severity\":\"nit\",\"claim\":\"The comment says Database Number is ignored in cluster mode, but wholeNumber still rejects an invalid value, so an ignored field can still fail the credential.\",\"evidence\":\"Line 161: `// Cluster mode uses a cluster client; Database Number is ignored, since`. Line 156: `database: wholeNumber(\\\"The Valkey credential's Database Number\\\", data.database, {`. Input: cluster `true` with database `-1` throws \\\"must be a whole number 0 or more\\\".\",\"suggested_fix\":\"Either skip the database check when cluster is true, or drop the word \\\"ignored\\\" from the comment to match the validation.\"},\n{\"id\":\"update-mode-id-field-not-required\",\"lens\":\"requirements\",\"file\":\"nodes/ValkeyVectorStore/shared/config.ts\",\"line_range\":\"338-350\",\"severity\":\"nit\",\"claim\":\"UNCERTAIN: readUpdateConfig never requires an ID Metadata Field. Without one, insertBatch writes random IDs, so Update can never match an existing document, which would break AC7 (Update creates or replaces by ID). Settle by reading the update write path, which is outside this shard.\",\"evidence\":\"Line 343: `updateMode: true,`. insert.ts line 266: `const ids = config.idField ? batchIds(documents, config, state) : undefined;`. readUpdateConfig spreads readStoreConfig and never checks idField.\",\"suggested_fix\":\"If Update needs an ID, reject an unset idField in readUpdateConfig with ValkeyUserError code 'invalid-parameter' and a message that names the ID Metadata Field option.\"},\n{\"id\":\"ttl-no-server-safe-upper-bound\",\"lens\":\"correctness\",\"file\":\"nodes/ValkeyVectorStore/shared/config.ts\",\"line_range\":\"112-113\",\"severity\":\"nit\",\"claim\":\"UNCERTAIN: TTL has no upper bound below 2^53-1 seconds. Valkey may reject the millisecond expiry this produces, which would surface as a runtime error mid-insert. Settle by running EXPIRE with that value against a Valkey server, which this review cannot do.\",\"evidence\":\"Line 112: `const { fallback, min, max = Number.MAX_SAFE_INTEGER, code } = rules;`. Line 296: `const ttl = wholeNumber('TTL (Seconds)', options.ttl, {` with no max in the rules.\",\"suggested_fix\":\"Set an explicit max for TTL that the server accepts, for example one year in seconds, and add a test for the boundary.\"},\n{\"id\":\"booleanflag-local-shadows-text-helper\",\"lens\":\"cleanup\",\"file\":\"nodes/ValkeyVectorStore/shared/config.ts\",\"line_range\":\"96\",\"severity\":\"nit\",\"claim\":\"Inside booleanFlag, the local `text` shadows the module-level text() function defined on line 69, which hides the helper from readers.\",\"evidence\":\"Line 96: `const text = value.trim().toLowerCase();`. Line 69: `function text(label: string, value: unknown, code: ValkeyErrorCode = 'invalid-parameter'): string {`.\",\"suggested_fix\":\"Rename the local to `normalized`.\"},\n{\"id\":\"overlap-test-asserts-string-prefix-not-guard\",\"lens\":\"testability\",\"file\":\"test/config.test.ts\",\"line_range\":\"95-99\",\"severity\":\"nit\",\"claim\":\"The default-prefix test checks only that two strings do not start with each other. It never runs the guard, and no test covers the explicit-prefix overlap from the first finding. The test at lines 87-93 instead accepts that overlap.\",\"evidence\":\"Line 98: `expect(archive.startsWith(live)).toBe(false);`. Line 87: `it('accepts an index name containing \\\":\\\" when Key Prefix is set', () =\u003e {`.\",\"suggested_fix\":\"Replace line 98 with assertions that call readStoreConfig for `kb` and for `kb:archive` with the default prefix, and expect the overlap rejection. After the fix, change the test at line 87 to expect a rejection for an explicit prefix under `doc:kb:`.\"}\n]\n```",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 4 --min-recall 0.3 --max-schema-errors 0"
+      },
+      "passed": true,
+      "reason": "workspace command passed: recall 2/3 (67%)  findings 9  extras 7  schema errors 0\nfound:  6 11\nmissed: 38"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 14,
+  "output_tokens": 26706,
+  "cost_usd": 0.094415685,
+  "duration_ms": 118022
+}

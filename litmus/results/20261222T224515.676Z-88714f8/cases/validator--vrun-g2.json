@@ -1,0 +1,47 @@
+{
+  "agent": "validator",
+  "case_id": "vrun-g2",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "f5ab0cbc-c797-4b36-8bfe-706040682dd9",
+  "provider_session_id": "a1704029-b764-412d-8dc8-dd3692762eb9",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 83763,
+      "cacheCreationInputTokens": 83763,
+      "cacheReadInputTokens": 438671,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.022949985,
+      "inputTokens": 14,
+      "maxOutputTokens": 128000,
+      "outputTokens": 16183,
+      "provider": "bedrock",
+      "thinkingTokens": 11442,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "f0403576a09a7f48a7e5d837237513b75ede45b9241e5f3dd5113aaa986a48c4",
+  "output": "[\n  {\"id\": \"p1s1:pre-commit-e2e-ollama-unchecked\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"The hook at .husky/pre-commit:40-50 checks only the n8n CLI, and test/e2e/harness.ts:12 says the harness needs Ollama, so a missing Ollama server is not checked. Whether the resulting failure message is unexplained needs a run, which is not possible here, so that part is unsettled.\"},\n  {\"id\": \"p1s1:pre-commit-valkey-search-image-mismatch\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"The hook at .husky/pre-commit:28 suggests valkey/valkey-search, while CONTRIBUTING.md:29 and .github/workflows/ci.yml:87 use valkey-bundle. Whether valkey-search alone lacks the FT.* commands or JSON support cannot be settled from source.\"},\n  {\"id\": \"p2s1:hook-error-points-to-missing-doc-section\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \".husky/pre-commit:44 sends the reader to an 'End-to-end tests' section of CONTRIBUTING.md, and the file contains no such heading and no mention of e2e, N8N_E2E_BIN, or test:e2e.\"},\n  {\"id\": \"p2s1:pre-commit-runs-e2e-every-commit\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \".husky/pre-commit:40-50 runs the e2e suite on every commit and exits 1 when the n8n CLI is missing, so docs-only commits are blocked on machines without it.\"},\n  {\"id\": \"t1:json-storage-changelog\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"CHANGELOG.md:5 says documents are stored as Valkey hashes, while README.md:55 documents Storage Type HASH (default) or JSON. This duplicates p1s1:changelog-storage-type-omitted.\"},\n  {\"id\": \"p1s1:changelog-storage-type-omitted\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"CHANGELOG.md:5 names only hash storage, while README.md:55 documents the JSON Storage Type that the code supports. This is the same defect as t1:json-storage-changelog.\"},\n  {\"id\": \"p2s1:changelog-update-mode-missing-id-rejection\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"CHANGELOG.md:5 omits Update Documents from the mode list, and the entry at line 10 omits the rejection of a different ID that filteredStore.ts:81 implements and valkey.int.test.ts:994 tests.\"},\n  {\"id\": \"p2s1:contributing-hooks-omits-e2e\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"CONTRIBUTING.md:75-77 lists four commands for pre-commit, but .husky/pre-commit:49-50 also runs npm run test:e2e.\"},\n  {\"id\": \"p2s9:contributing-omits-e2e-suite\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"CONTRIBUTING.md lists test commands only through test:int at line 48, and nowhere mentions test:e2e, N8N_E2E_BIN, OLLAMA_BASE_URL, or E2E_EMBEDDING_MODEL.\"},\n  {\"id\": \"t2:hidden-cluster-database-validation\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"credentials/ValkeyApi.credentials.ts:68-73 hides Database Number in cluster mode and says it is ignored, but nodes/ValkeyVectorStore/shared/config.ts:156-160 validates it before the cluster flag is read, so an invalid stored value throws first.\"},\n  {\"id\": \"t1:missing-openspec-reference\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"eslint.config.mjs:8-11 cites the OpenSpec change as the source of the rationale, and .gitignore:32 excludes openspec/*, so the cited document is not in the repository. This duplicates p1s1:eslint-comment-references-ignored-openspec and p2s1:eslint-references-gitignored-openspec.\"},\n  {\"id\": \"p1s1:eslint-comment-references-ignored-openspec\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"eslint.config.mjs:9-10 cites the OpenSpec change, and .gitignore:32 excludes openspec/*, so the reference points to an absent document. This is the same defect as t1:missing-openspec-reference.\"},\n  {\"id\": \"p2s1:eslint-references-gitignored-openspec\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"eslint.config.mjs:10-11 cites the OpenSpec change, and .gitignore:32 excludes openspec/*, so the reference points to an absent document. This is the same defect as t1:missing-openspec-reference.\"},\n  {\"id\": \"t6:clear-deletes-unrelated-keys\", \"verdict\": \"DOWNGRADE\", \"verdict_reason\": \"Severity nit: clearIndex.ts:36 and :59 do delete every key under the prefix, but the option description at nodes/ValkeyVectorStore/shared/descriptions.ts:156 states this and warns against shared prefixes, and the option is opt-in; the missing ownership check is a hardening gap.\"},\n  {\"id\": \"t6:drop-permission-checked-after-deletion\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"clearIndex.ts:108 deletes all keys before FT.DROPINDEX runs at line 120, and clearIndex.test.ts:170-177 confirms the documents are gone when the drop fails with NOPERM.\"},\n  {\"id\": \"t6:missing-module-error-omits-deletions\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"clearIndex.ts:108 deletes keys, then line 124 throws SEARCH_MODULE_MISSING with no deletion count, unlike the failure message at lines 126-128 which includes it.\"},\n  {\"id\": \"p2s6:clear-cluster-branch-untested\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"test/clearIndex.test.ts uses only plain object fakes (line 10) and never constructs GlideClusterClient, and the integration call at valkey.int.test.ts:1092 runs on an empty keyspace, so no test deletes keys through the cluster branch. The requirements.md cited as the source of the edge case is not in the workspace, but the core claim holds.\"},\n  {\"id\": \"p2s6:valkey-8-2-freeze-claim-unverified\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"clearIndex.ts:84-86 states that Valkey 8.2 freezes on a MULTI/EXEC of deletes plus FT.DROPINDEX, and nothing in the workspace tests or cites that behavior, so the server claim cannot be settled from source.\"},\n  {\"id\": \"t3:acl-requires-info\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"client.ts:51 runs INFO before any other command and client.ts:58-61 rethrows the error, so a denied INFO fails the connection. Whether an ACL user with only the vector commands is denied INFO is a runtime question that source cannot settle.\"},\n  {\"id\": \"p2s3:clientfactory-doc-mismatch\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"client.ts:13 describes ClientFactory as the minimal surface of a connected client, but client.ts:14-15 declares a factory function that returns the full ValkeyClient union.\"}\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 14,
+  "output_tokens": 16183,
+  "cost_usd": 0.022949985,
+  "duration_ms": 77009
+}

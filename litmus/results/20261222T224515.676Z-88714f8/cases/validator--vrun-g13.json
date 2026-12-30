@@ -1,0 +1,47 @@
+{
+  "agent": "validator",
+  "case_id": "vrun-g13",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "af14b75e-ea04-43b9-b9f6-18d0ef5d778c",
+  "provider_session_id": "3b683742-58f4-4a46-9781-851d94fa65d4",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 58175,
+      "cacheCreationInputTokens": 58175,
+      "cacheReadInputTokens": 112988,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.011828855,
+      "inputTokens": 6,
+      "maxOutputTokens": 128000,
+      "outputTokens": 6853,
+      "provider": "bedrock",
+      "thinkingTokens": 5135,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "f0403576a09a7f48a7e5d837237513b75ede45b9241e5f3dd5113aaa986a48c4",
+  "output": "[\n  {\n    \"id\": \"p2s8:leftover-history-comment-test\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"test/retrieve.test.ts:42 is the stale comment that describes a removed read-mode guard and an earlier revision of the test.\"\n  },\n  {\n    \"id\": \"p1s9:smoke-test-restates-implementation\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"test/smoke.test.ts:5-6 compare the setup.ts exports to VALKEY_HOST, so the test cannot show that integration suites actually skip when VALKEY_HOST is unset.\"\n  },\n  {\n    \"id\": \"p2s9:smoke-tautological-assertions\",\n    \"verdict\": \"DOWNGRADE\",\n    \"verdict_reason\": \"Stays nit: test/smoke.test.ts:10 checks only the RUN_PREFIX regex, not isolation, but lines 5-6 would fail on wrong setup exports, so 'cannot fail if the wiring is wrong' overstates it.\"\n  },\n  {\n    \"id\": \"p1s1:tsconfig-test-types-node-undeclared\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"test/tsconfig.json:8 lists the node types and package.json declares only @types/jest, but whether the type check fails depends on a transitive @types/node install, which needs npm ls in a clean checkout and is not settled from source.\"\n  },\n  {\n    \"id\": \"p1s1:tsconfig-disables-unknown-catch\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"tsconfig.json:3 enables strict and line 9 sets useUnknownInCatchVariables to false, so the catch variable at nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts:95 is typed any.\"\n  },\n  {\n    \"id\": \"p2s1:root-tsconfig-includes-package-json\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"tsconfig.json:24 includes package.json with outDir ./dist/, but whether tsc emits dist/package.json into the published dist folder is not settled from source and needs the build output.\"\n  }\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 6,
+  "output_tokens": 6853,
+  "cost_usd": 0.011828855,
+  "duration_ms": 30045
+}

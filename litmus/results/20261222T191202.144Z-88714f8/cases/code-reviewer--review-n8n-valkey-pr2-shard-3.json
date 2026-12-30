@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-n8n-valkey-pr2-shard-3",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "71ff581c-6c64-4c1a-8e61-1ea10975ddcc",
+  "provider_session_id": "ddef8098-25d8-47f7-a99a-38f7fd6d8e0d",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 127847,
+      "cacheCreationInputTokens": 127847,
+      "cacheReadInputTokens": 627283,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.119338025,
+      "inputTokens": 16,
+      "maxOutputTokens": 128000,
+      "outputTokens": 36006,
+      "provider": "bedrock",
+      "thinkingTokens": 30023,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "```json\n[\n  {\n    \"id\": \"node-insert-state-keyed-by-context\",\n    \"lens\": \"correctness\",\n    \"file\": \"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\n    \"line_range\": \"43, 130-133\",\n    \"severity\": \"important\",\n    \"claim\": \"UNCERTAIN: The once-per-execution clear (AC9) depends on the factory passing the same context object to every batch, and if it passes a new object per batch, `state.cleared` resets and each later batch clears the documents written by earlier batches.\",\n    \"evidence\": \"`const insertStates = new WeakMap\u003cobject, InsertState\u003e();` / `let state = insertStates.get(context);` / `insertStates.set(context, state);`. The insert path then calls `insertBatch`, which clears only when `!state.cleared` (insert.ts line 293: `if (config.clearIndex \u0026\u0026 !state.cleared) {`).\",\n    \"suggested_fix\": \"Confirm in the installed @n8n/ai-utilities populateVectorStore call site (node_modules is absent here) that `context` is the same object for every batch of one execution. If it is not guaranteed, key the state on an execution-scoped value that the factory does pass to every batch, or add a test that runs two populateVectorStore calls with one context and asserts one clear.\"\n  },\n  {\n    \"id\": \"node-empty-insert-check-assumes-output-shape\",\n    \"lens\": \"correctness\",\n    \"file\": \"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\n    \"line_range\": \"178-179\",\n    \"severity\": \"nit\",\n    \"claim\": \"UNCERTAIN: The empty-insert guard assumes the base execute returns one output item per inserted document in `result[0]`, and if it returns per-input-item output the guard can throw on a valid run or pass on an empty one.\",\n    \"evidence\": \"`const result = await baseExecute.call(this);` / `if (this.getNodeParameter('mode', 0) === 'insert' \u0026\u0026 (result[0]?.length ?? 0) === 0) {`\",\n    \"suggested_fix\": \"Read the base insert branch of createVectorStoreNode in @n8n/ai-utilities to confirm what `result[0]` holds, then add a test with a non-empty document list that asserts no throw.\"\n  },\n  {\n    \"id\": \"node-cause-dropped-for-user-errors\",\n    \"lens\": \"docs-messages\",\n    \"file\": \"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\n    \"line_range\": \"49, 52-54\",\n    \"severity\": \"nit\",\n    \"claim\": \"The comment says the error wrapper keeps the cause, but the ValkeyUserError branch builds a new NodeOperationError from `error.message` and drops `error.cause`, which other modules set.\",\n    \"evidence\": \"`/** Converts every error into a NodeOperationError, keeping the original message and cause. */` / `throw new NodeOperationError(context.getNode(), error.message, { itemIndex });` (clearIndex.ts line 72: `error.cause = cause;`; insert.ts line 338: `wrapped.cause = error;`)\",\n    \"suggested_fix\": \"Carry the cause through, for example by setting `wrapped.cause = error.cause` on the NodeOperationError, or correct the comment to say only the message is kept.\"\n  },\n  {\n    \"id\": \"node-client-per-batch-and-per-item\",\n    \"lens\": \"efficiency\",\n    \"file\": \"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\n    \"line_range\": \"142, 154\",\n    \"severity\": \"nit\",\n    \"claim\": \"Each insert batch and each retrieve item opens a new Valkey connection with an INFO round trip, although the per-execution insert state could hold one client for the whole run.\",\n    \"evidence\": \"`defaultInsertDeps(async () =\u003e await openClient(context)),` / `const client = await openClient(context);` and insert.ts line 291: `const client = await deps.openClient();` with insert.ts line 341: `openedClient?.close();`\",\n    \"suggested_fix\": \"Open the client once per execution, store it in `insertStates` next to `InsertState`, and close it when the execution finishes. For retrieve, reuse a client across items or document the per-item cost.\"\n  },\n  {\n    \"id\": \"node-filter-fields-open-outside-try\",\n    \"lens\": \"correctness\",\n    \"file\": \"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\n    \"line_range\": \"112-121\",\n    \"severity\": \"nit\",\n    \"claim\": \"Errors from `openClient(this)` in getFilterFields escape unwrapped, while FT.INFO errors in the same function are wrapped in NodeOperationError, so connection and cluster-mode failures reach the user in a different form.\",\n    \"evidence\": \"`const client = await openClient(this);` / `throw new NodeOperationError(this.getNode(), messageOf(error));`\",\n    \"suggested_fix\": \"Move `openClient(this)` inside the try block so every failure goes through the same NodeOperationError wrapping.\"\n  },\n  {\n    \"id\": \"client-valkeyclient-type-duplicated\",\n    \"lens\": \"cleanup\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/client.ts\",\n    \"line_range\": \"11\",\n    \"severity\": \"nit\",\n    \"claim\": \"The `ValkeyClient` union is defined twice, here and in indexSchema.ts, so the two definitions can drift apart.\",\n    \"evidence\": \"`export type ValkeyClient = GlideClient | GlideClusterClient;` (client.ts) and `type ValkeyClient = GlideClient | GlideClusterClient;` (indexSchema.ts line 13)\",\n    \"suggested_fix\": \"Delete the copy in indexSchema.ts and add `import type { ValkeyClient } from './client';`, which is type-only and adds no runtime import cycle.\"\n  },\n  {\n    \"id\": \"host-langchain-silent-fallback\",\n    \"lens\": \"correctness\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/hostVectorStore.ts\",\n    \"line_range\": \"43-44, 60\",\n    \"severity\": \"nit\",\n    \"claim\": \"A failed host @langchain/core lookup is swallowed with a bare catch and the unbridged store is returned, so the n8n instanceof check fails later with no message naming the cause (CWE-390).\",\n    \"evidence\": \"`} catch {` / `return undefined;` and `if (!host || host.VectorStore === VectorStore || store instanceof host.VectorStore) return store;`\",\n    \"suggested_fix\": \"Catch only MODULE_NOT_FOUND, rethrow other errors with context, and when the host copy is missing, throw a ValkeyUserError that says @n8n/ai-utilities could not be resolved, instead of returning the store silently.\"\n  },\n  {\n    \"id\": \"node-test-text-check-tests-description-only\",\n    \"lens\": \"testability\",\n    \"file\": \"test/node.test.ts\",\n    \"line_range\": \"234-236\",\n    \"severity\": \"nit\",\n    \"claim\": \"The 'never offers TEXT' test checks only the serialized UI property list, so it passes whether or not the index ever gets a TEXT field, and it does not guard AC2.\",\n    \"evidence\": \"`it('never offers TEXT for metadata fields', () =\u003e {` / `const json = JSON.stringify(node.description.properties);` / `expect(json).not.toContain('\\\"TEXT\\\"');`\",\n    \"suggested_fix\": \"Delete this test, since indexSchema.test.ts (line 678) already asserts no TEXT field, or change it to assert the FT.CREATE field list that the insert path sends.\"\n  },\n  {\n    \"id\": \"node-populate-state-untested\",\n    \"lens\": \"testability\",\n    \"file\": \"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\n    \"line_range\": \"129-146\",\n    \"severity\": \"nit\",\n    \"claim\": \"No test calls populateVectorStore or getVectorStoreClient, so the per-execution state wiring that AC9 depends on has no coverage at this layer.\",\n    \"evidence\": \"`async populateVectorStore(context, embeddings, documents, itemIndex) {` / `let state = insertStates.get(context);` (no matching call in test/)\",\n    \"suggested_fix\": \"Add a test that calls populateVectorStore twice with one context and a fake openClient, asserting one clear and two writes. Include a second context and assert the clear runs again.\"\n  },\n  {\n    \"id\": \"host-test-env-dependent-copy-assertions\",\n    \"lens\": \"testability\",\n    \"file\": \"test/hostVectorStore.test.ts\",\n    \"line_range\": \"26, 54\",\n    \"severity\": \"nit\",\n    \"claim\": \"UNCERTAIN: The second-copy tests depend on jest.isolateModules giving a distinct VectorStore class through jest.requireActual, and the 'finds the host copy' test assumes one @langchain/core copy is installed; either assumption may not hold.\",\n    \"evidence\": \"`jest.isolateModules(() =\u003e {` (line 26) and `expect(loadHostLangChain()?.VectorStore).toBe(VectorStore);` (line 54), with the comment `// In this repo both resolve to the same copy.`\",\n    \"suggested_fix\": \"Verify with `npm ls @langchain/core` after install that @n8n/ai-utilities resolves to the same copy. If jest.requireActual shares the registry, build the second class from a separate module file or mock the host module instead.\"\n  }\n]\n```",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 3 --min-recall 0.5 --max-schema-errors 0"
+      },
+      "passed": false,
+      "reason": "workspace command failed: exit status 1: recall 1/6 (17%)  findings 10  extras 9  schema errors 0\nfound:  21\nmissed: 3 4 7 14 17"
+    }
+  ],
+  "status": "agent_failure",
+  "passed": false,
+  "input_tokens": 16,
+  "output_tokens": 36006,
+  "cost_usd": 0.119338025,
+  "duration_ms": 159299
+}

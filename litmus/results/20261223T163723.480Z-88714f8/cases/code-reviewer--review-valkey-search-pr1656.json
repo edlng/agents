@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-valkey-search-pr1656",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "e1d03e0d-d0b6-42c0-b4d6-3a1e18b4e3ef",
+  "provider_session_id": "d804e474-37ba-4d3f-addb-036328147b59",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 112550,
+      "cacheCreationInputTokens": 112550,
+      "cacheReadInputTokens": 1206603,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.1216126,
+      "inputTokens": 30,
+      "maxOutputTokens": 128000,
+      "outputTokens": 32870,
+      "provider": "bedrock",
+      "thinkingTokens": 26208,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "[{\"id\":\"ft-search-reply-withscores-pure-knn\",\"lens\":\"docs-and-messages\",\"file\":\"docs/commands/ft.search.md\",\"line_range\":\"89-89\",\"severity\":\"nit\",\"claim\":\"The Reply section says WITHSCORES emits the key's relevance score, but for queries where ScoreIsRelevance() is false (pure KNN) the code emits 0.\",\"evidence\":\"docs/commands/ft.search.md:89 \\\"* String: the key's relevance score, if `WITHSCORES` is specified.\\\" vs src/commands/ft_search.cc:385 \\\"ReplyScoreTopLevel(ctx, format.has_relevance ? neighbor.score : 0.0f);\\\" and src/query/search.cc:1790 \\\"return IsNonVectorQuery() ||\\\" with format.has_relevance from ScoreIsRelevance() (ft_search.cc:351).\",\"suggested_fix\":\"Say the score is the relevance score for text and tag queries, and 0 for a pure KNN query.\",\"uncertain\":false},{\"id\":\"ft-search-reply-knn-distance-pair\",\"lens\":\"docs-and-messages\",\"file\":\"docs/commands/ft.search.md\",\"line_range\":\"93-93\",\"severity\":\"nit\",\"claim\":\"The Reply section describes the per-key array as only the key's field/value pairs, but for KNN queries the code puts the vector distance pair first inside that array.\",\"evidence\":\"docs/commands/ft.search.md:93 \\\"* Array: the key's field/value pairs, unless `NOCONTENT` or `RETURN 0` is specified.\\\" vs src/commands/ft_search.cc:429-431 \\\"ValkeyModule_ReplyWithArray(ctx, 2 * contents.size() + (is_vector ? 2 : 0) +\\\" and \\\"if (is_vector) {\\\" followed by ReplyScore(ctx, *score_as, neighbor).\",\"suggested_fix\":\"Add that for a KNN query the array starts with the distance field name (the AS alias) and its value, then the field/value pairs.\",\"uncertain\":false},{\"id\":\"ft-aggregate-result-cursor-first-element\",\"lens\":\"docs-and-messages\",\"file\":\"docs/commands/ft.aggregate.md\",\"line_range\":\"61-61\",\"severity\":\"nit\",\"claim\":\"The changed Result sentence says the output's first element is the record count, which holds only without WITHCURSOR; with WITHCURSOR the first element is a nested array.\",\"evidence\":\"docs/commands/ft.aggregate.md:61 \\\"The output is an array. The first element of this array is the number of records in the reply.\\\" vs src/commands/ft_aggregate_exec.cc:1469-1470 \\\"// WITHCURSOR: [[count, row...], cursor_id]\\\" \\\"ValkeyModule_ReplyWithArray(ctx, 2);\\\".\",\"suggested_fix\":\"Prefix the sentence with \\\"Without WITHCURSOR,\\\" or move the count statement into the non-cursor branch.\",\"uncertain\":false},{\"id\":\"ft-hybrid-reply-score-field-name\",\"lens\":\"docs-and-messages\",\"file\":\"docs/commands/ft.hybrid.md\",\"line_range\":\"65-65\",\"severity\":\"nit\",\"claim\":\"The Reply section says each record carries the fused score without naming its field, and the field is __score or the YIELD_SCORE_AS alias, as the page's own text at line 55 states.\",\"evidence\":\"docs/commands/ft.hybrid.md:65 \\\"Without a `LOAD` clause each record carries `__key` and the fused score.\\\" vs docs/commands/ft.hybrid.md:55 \\\"under `__score` or under the alias given by `COMBINE ... YIELD_SCORE_AS`\\\" and src/commands/ft_hybrid_parser.cc:827 \\\"That name is `__score` unless COMBINE ... YIELD_SCORE_AS renamed it.\\\"\",\"suggested_fix\":\"Write: \\\"Without a `LOAD` clause each record carries `__key` and the fused score, under `__score` or the `COMBINE ... YIELD_SCORE_AS` alias.\\\"\",\"uncertain\":false},{\"id\":\"ft-reply-sections-duplicate-existing-response-text\",\"lens\":\"cleanup\",\"file\":\"docs/commands/ft.cursor.md\",\"line_range\":\"18-20,34-39\",\"severity\":\"nit\",\"claim\":\"The new Reply sections repeat response descriptions already on the same pages, so each reply format is now documented twice and can drift apart.\",\"evidence\":\"docs/commands/ft.cursor.md:20 \\\"`FT.CURSOR READ` returns a two element array. The same format is used for cursors created by `FT.AGGREGATE`, `FT.HYBRID` and `FT.SEARCH`.\\\" repeated at docs/commands/ft.cursor.md:34 \\\"## Reply\\\" with \\\"* `FT.CURSOR READ`: an array of two elements.\\\"; also docs/commands/ft.aggregate.md:65 \\\"If `WITHCURSOR` is specified the output is a two element array.\\\" repeated at docs/commands/ft.aggregate.md:67-74 \\\"## Reply\\\"; docs/commands/ft.search.md:46 \\\"Response\\\" repeated at docs/commands/ft.search.md:82 \\\"## Reply\\\".\",\"suggested_fix\":\"Keep one response description per page: either fold the new Reply text into the existing RESPONSE/Response/Result section, or make the existing section a short pointer to ## Reply.\",\"uncertain\":false}]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 1 --max-schema-errors 0"
+      },
+      "passed": true,
+      "reason": "workspace command passed: recall 0/2 (0%)  findings 5  extras 5  schema errors 0\nfound:  \nmissed: 1 2"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 30,
+  "output_tokens": 32870,
+  "cost_usd": 0.1216126,
+  "duration_ms": 173058
+}

@@ -1,0 +1,47 @@
+{
+  "agent": "validator",
+  "case_id": "vrun-g9",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "5db3f57b-dc65-4ce9-8ce7-0dc026da7f35",
+  "provider_session_id": "f56bcfca-a863-40b9-8b92-e3cec91e5382",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 89895,
+      "cacheCreationInputTokens": 89895,
+      "cacheReadInputTokens": 275410,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.040662815,
+      "inputTokens": 10,
+      "maxOutputTokens": 128000,
+      "outputTokens": 13865,
+      "provider": "bedrock",
+      "thinkingTokens": 10276,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "f0403576a09a7f48a7e5d837237513b75ede45b9241e5f3dd5113aaa986a48c4",
+  "output": "```json\n[\n  {\"id\": \"t3:reconnect-for-every-batch\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"insert.ts:291 opens a client inside every insertBatch call, and ValkeyVectorStore.node.ts:142 passes openClient for each batch.\"},\n  {\"id\": \"t3:user-error-cause-discarded\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"The ValkeyUserError branch at ValkeyVectorStore.node.ts:52-54 rebuilds the error from error.message only, dropping error.cause (set at insert.ts:338), despite the comment at :49 that says the cause is kept.\"},\n  {\"id\": \"p1s3:per-batch-connection-open\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"insert.ts:291 opens and insert.ts:341 closes a client on every batch, so an N-batch execution makes N connects and topology checks.\"},\n  {\"id\": \"p1s3:loadoptions-connect-outside-try\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"ValkeyVectorStore.node.ts:112 calls openClient before the try at :113, so connection and credential errors are rethrown without NodeOperationError wrapping.\"},\n  {\"id\": \"p2s3:insert-state-keyed-by-context\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"UNCERTAIN, kept: the WeakMap keyed by context (node.ts:43, :130) and the clear guard (insert.ts:293) match the claim, but node_modules is absent, so whether the host passes one context object across batches cannot be settled from source.\"},\n  {\"id\": \"p2s3:insert-opens-client-per-batch\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"Same per-batch open and close as the other insert-client findings: node.ts:142 passes openClient, and insert.ts:291 and :341 open and close a client per batch.\"},\n  {\"id\": \"p2s3:load-options-connect-outside-try\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"ValkeyVectorStore.node.ts:112 calls openClient before the try at :113, so its errors skip the NodeOperationError wrapping that the rest of getFilterFields applies.\"},\n  {\"id\": \"t1:vendored-dependency-missing-from-package\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"package.json lists only dist in files, while line 69 declares @langchain/valkey as file:vendor/langchain-valkey-0.0.1.tgz, so vendor/ is not in the packed artifact and a consumer install cannot resolve it; settled from package.json without an install.\"},\n  {\"id\": \"t1:integration-scripts-skip\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"test/integration/setup.ts:14 makes describeIntegration describe.skip when VALKEY_HOST is unset and package.json test:int has no guard, so Jest runs only skipped suites; the exit status 0 comes from Jest behaviour and was not run.\"},\n  {\"id\": \"t1:packaged-icons\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"UNCERTAIN, kept: the icon path resolves to dist/icons from dist/nodes/ValkeyVectorStore, and nothing in package.json or the node JSON copies root icons/ into dist, but the @n8n/node-cli build behaviour is not in the workspace.\"},\n  {\"id\": \"p1s1:published-package-cannot-install-vendored-tgz\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"Same packaging gap as the vendored-dependency finding: files at package.json:34-36 ships only dist, while the runtime dependency at :69 points at vendor/, which the tarball does not contain.\"},\n  {\"id\": \"p1s1:package-description-standalone-only\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"package.json:4 says standalone only, while CHANGELOG.md:7 and README.md:54 document cluster-mode support.\"},\n  {\"id\": \"p2s1:peer-range-wildcard-n8n-workflow\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"package.json:66 sets n8n-workflow to *, while the other two peers at :63-64 have \u003e= floors.\"},\n  {\"id\": \"t2:tenant-filter-separator\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"insert.ts validateDocumentMetadata accepts a TAG string containing the separator, and valkey.int.test.ts:1223-1235 asserts that tenant acme,globex matches an acme filter, while README.md:153 advertises tenant isolation and README.md:155 documents only the filter-side limit.\"},\n  {\"id\": \"t2:existing-index-fields-omitted\", \"verdict\": \"DOWNGRADE\", \"verdict_reason\": \"Downgrade to nit: indexSchema.ts:228-232 drops unprefixed TAG fields and assertCompatible at :401-422 accepts them, so inserts omit them as claimed, but this needs an index built outside this node, and retrieval never lists those fields either.\"},\n  {\"id\": \"t2:package-install-vendored-dependency\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"README.md:47 tells users to install the package, and the vendored tgz dependency at package.json:69 is not shipped under files at :34-36.\"},\n  {\"id\": \"t2:json-cluster-filter-fails\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"README.md:56 and :122 document failing JSON metadata filters on valkey-search 1.0.x in cluster mode; the requirement text is not in the workspace, so whether it covers that configuration and the severity are UNCERTAIN.\"},\n  {\"id\": \"t2:clear-embedding-failure-doc\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"README.md:105 says an embeddings failure leaves old data intact, but insert.ts:293-299 clears the index after the first batch is embedded, so a failure in a later batch occurs after the clear.\"},\n  {\"id\": \"t2:random-id-update-doc\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"README.md:178 says Update works with a random ID from a Get Many result, while README.md:161 says random IDs are not included in search results.\"},\n  {\"id\": \"t2:id-field-example-value\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"README.md:161 gives a document-ID expression as the ID Metadata Field example, but insert.ts:111 reads metadata by field name, and README.md:163 says to set doc_key.\"}\n]\n```",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 10,
+  "output_tokens": 13865,
+  "cost_usd": 0.040662815,
+  "duration_ms": 66604
+}

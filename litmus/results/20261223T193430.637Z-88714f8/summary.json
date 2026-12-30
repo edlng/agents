@@ -1,0 +1,147 @@
+{
+  "id": "20261223T193430.637Z-88714f8",
+  "timestamp": "2026-12-23T19:34:30.637768Z",
+  "revision": "88714f8",
+  "budget_usd": 5,
+  "totals": {
+    "cases": 9,
+    "passed": 4,
+    "failed": 5,
+    "agent_failures": 5,
+    "infrastructure_errors": 0,
+    "grader_errors": 0,
+    "input_tokens": 130,
+    "output_tokens": 268968,
+    "total_tokens": 269098,
+    "cost_usd": 0.70536568,
+    "duration_ms": 1215960
+  },
+  "cases": [
+    {
+      "agent": "code-reviewer",
+      "case_id": "review-elasticache-pr212",
+      "provider_models": [
+        "claude-haiku-5-5"
+      ],
+      "status": "pass",
+      "passed": true,
+      "input_tokens": 8,
+      "output_tokens": 26066,
+      "cost_usd": 0.050986615,
+      "duration_ms": 114015,
+      "detail_path": "cases/code-reviewer--review-elasticache-pr212.json"
+    },
+    {
+      "agent": "code-reviewer",
+      "case_id": "review-elasticache-pr223",
+      "provider_models": [
+        "claude-haiku-5-5"
+      ],
+      "status": "pass",
+      "passed": true,
+      "input_tokens": 16,
+      "output_tokens": 14341,
+      "cost_usd": 0.021879069999999997,
+      "duration_ms": 74938,
+      "detail_path": "cases/code-reviewer--review-elasticache-pr223.json"
+    },
+    {
+      "agent": "code-reviewer",
+      "case_id": "review-elasticache-pr242",
+      "provider_models": [
+        "claude-haiku-5-5"
+      ],
+      "status": "pass",
+      "passed": true,
+      "input_tokens": 18,
+      "output_tokens": 14163,
+      "cost_usd": 0.024202215000000003,
+      "duration_ms": 76359,
+      "detail_path": "cases/code-reviewer--review-elasticache-pr242.json"
+    },
+    {
+      "agent": "code-reviewer",
+      "case_id": "review-elasticache-pr318",
+      "provider_models": [
+        "claude-haiku-5-5"
+      ],
+      "status": "agent_failure",
+      "passed": false,
+      "input_tokens": 20,
+      "output_tokens": 44735,
+      "cost_usd": 0.139602045,
+      "duration_ms": 201553,
+      "detail_path": "cases/code-reviewer--review-elasticache-pr318.json"
+    },
+    {
+      "agent": "code-reviewer",
+      "case_id": "review-elasticache-pr340",
+      "provider_models": [
+        "claude-haiku-5-5"
+      ],
+      "status": "agent_failure",
+      "passed": false,
+      "input_tokens": 14,
+      "output_tokens": 49084,
+      "cost_usd": 0.131691575,
+      "duration_ms": 207541,
+      "detail_path": "cases/code-reviewer--review-elasticache-pr340.json"
+    },
+    {
+      "agent": "code-reviewer",
+      "case_id": "review-elasticache-pr358",
+      "provider_models": [
+        "claude-haiku-5-5"
+      ],
+      "status": "agent_failure",
+      "passed": false,
+      "input_tokens": 14,
+      "output_tokens": 19686,
+      "cost_usd": 0.054763925,
+      "duration_ms": 92857,
+      "detail_path": "cases/code-reviewer--review-elasticache-pr358.json"
+    },
+    {
+      "agent": "code-reviewer",
+      "case_id": "review-elasticache-pr70",
+      "provider_models": [
+        "claude-haiku-5-5"
+      ],
+      "status": "agent_failure",
+      "passed": false,
+      "input_tokens": 10,
+      "output_tokens": 10494,
+      "cost_usd": 0.019121175,
+      "duration_ms": 52558,
+      "detail_path": "cases/code-reviewer--review-elasticache-pr70.json"
+    },
+    {
+      "agent": "code-reviewer",
+      "case_id": "review-elasticache-pr71",
+      "provider_models": [
+        "claude-haiku-5-5"
+      ],
+      "status": "pass",
+      "passed": true,
+      "input_tokens": 18,
+      "output_tokens": 26669,
+      "cost_usd": 0.080314575,
+      "duration_ms": 124953,
+      "detail_path": "cases/code-reviewer--review-elasticache-pr71.json"
+    },
+    {
+      "agent": "code-reviewer",
+      "case_id": "review-elasticache-pr75",
+      "provider_models": [
+        "claude-haiku-5-5"
+      ],
+      "status": "agent_failure",
+      "passed": false,
+      "input_tokens": 12,
+      "output_tokens": 63730,
+      "cost_usd": 0.18280448500000002,
+      "duration_ms": 271186,
+      "detail_path": "cases/code-reviewer--review-elasticache-pr75.json"
+    }
+  ]
+}

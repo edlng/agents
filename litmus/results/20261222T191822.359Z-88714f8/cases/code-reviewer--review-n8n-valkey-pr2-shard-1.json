@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-n8n-valkey-pr2-shard-1",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "1f5ee2f0-3463-4967-8160-e32043e47332",
+  "provider_session_id": "412e9065-3e1e-4ab3-9060-adaea4fe2321",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 94261,
+      "cacheCreationInputTokens": 94261,
+      "cacheReadInputTokens": 591103,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.065363935,
+      "inputTokens": 16,
+      "maxOutputTokens": 128000,
+      "outputTokens": 24488,
+      "provider": "bedrock",
+      "thinkingTokens": 18364,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "[{\"id\":\"lockfile-missing-npm-ci-fails\",\"lens\":\"repo-tooling\",\"file\":\".github/workflows/ci.yml\",\"line_range\":\"34-34\",\"severity\":\"important\",\"claim\":\"No package-lock.json is in the PR or the workspace, so every `npm ci` step fails, including in the lint, build, unit, integration, and cluster jobs.\",\"evidence\":\".github/workflows/ci.yml:34 `run: 'npm ci'`; also ci.yml:64, 112, 173, lint-commits.yml:30, e2e.yml:63. The workspace has no package-lock.json (ls shows none), and diff.patch adds none. security.yml:59-64 and the dependency-review comment say the audit and review read the repository lockfile.\",\"suggested_fix\":\"Commit package-lock.json generated from the final package.json, including the file: vendor dependency, and confirm `npm ci` succeeds on Node 22, 24, and 26.\"},{\"id\":\"vendored-tgz-dependency-not-installable-from-registry\",\"lens\":\"repo-tooling\",\"file\":\"package.json\",\"line_range\":\"34-35,68-70\",\"severity\":\"important\",\"claim\":\"The published package declares a file: dependency on a vendored tarball that `files` does not ship, so a registry install likely fails to resolve @langchain/valkey (uncertain: npm resolves file: specs relative to the installed package, which I could not run).\",\"evidence\":\"package.json:34-35 `\\\"files\\\": [\\\"dist\\\"]`; package.json:69 `\\\"@langchain/valkey\\\": \\\"file:vendor/langchain-valkey-0.0.1.tgz\\\"`; .gitignore:10 `# The @langchain/valkey build the node depends on (not published to npm yet)`.\",\"suggested_fix\":\"Do not release 0.1.0 while the dependency is a file: tarball. Publish @langchain/valkey to npm and depend on its version, or add vendor/ to `files` and verify with `npm pack` and a clean install of the tarball.\"},{\"id\":\"pre-commit-points-to-missing-contributing-section\",\"lens\":\"docs-and-messages\",\"file\":\".husky/pre-commit\",\"line_range\":\"44-45\",\"severity\":\"nit\",\"claim\":\"The pre-commit hook tells contributors to see an \\\"End-to-end tests\\\" section in CONTRIBUTING.md and to install the n8n CLI at a default path, but CONTRIBUTING.md has no such section and no N8N_E2E_BIN or .n8n-e2e text.\",\"evidence\":\".husky/pre-commit:44 `echo \\\"Install it (see \\\\\\\"End-to-end tests\\\\\\\" in CONTRIBUTING.md), set N8N_E2E_BIN,\\\" \u003e\u00262`; a search of CONTRIBUTING.md for e2e, end-to-end, ollama, and n8n finds only the Local n8n instance steps (lines 55-65).\",\"suggested_fix\":\"Add an \\\"End-to-end tests\\\" section to CONTRIBUTING.md that gives the install command, the default N8N_E2E_BIN path (`$HOME/.n8n-e2e/lib/node_modules/n8n/bin/n8n`), and the Ollama model, or change the hook message to point at the section that exists.\"},{\"id\":\"precommit-valkey-search-image-hint-mismatch\",\"lens\":\"docs-and-messages\",\"file\":\".husky/pre-commit\",\"line_range\":\"28-28\",\"severity\":\"nit\",\"claim\":\"The hook suggests `valkey/valkey-search` as the way to start a local server, but CONTRIBUTING.md and every CI job use `valkey/valkey-bundle` (uncertain: whether the valkey-search image runs a standalone server with FT.* commands, which I could not check).\",\"evidence\":\".husky/pre-commit:28 `echo \\\"Start one (for example: docker run -p 6379:6379 valkey/valkey-search),\\\" \u003e\u00262`; CONTRIBUTING.md:29 `docker run -d --name valkey -p 6379:6379 valkey/valkey-bundle:9.1.4`; ci.yml:89 `image: ${{ matrix.image }}` with valkey-bundle images.\",\"suggested_fix\":\"Use the same image as CONTRIBUTING.md, `valkey/valkey-bundle:9.1.4`, in the hook message.\"},{\"id\":\"eslint-comment-cites-gitignored-openspec\",\"lens\":\"cleanup\",\"file\":\"eslint.config.mjs\",\"line_range\":\"10-10\",\"severity\":\"nit\",\"claim\":\"The eslint comment cites an OpenSpec change as the source for the decision, but openspec/ is gitignored and absent from the repository, so the reference points at a file that does not exist.\",\"evidence\":\"eslint.config.mjs:10 `// dist. The package is self-hosted only (see the OpenSpec change`; .gitignore:31-32 `# OpenSpec working files` / `openspec/*`.\",\"suggested_fix\":\"Put the rationale in the comment, or in CONTRIBUTING.md or the README, and drop the reference to the untracked OpenSpec change.\"},{\"id\":\"gitignore-comment-cites-missing-claude-skill\",\"lens\":\"cleanup\",\"file\":\".gitignore\",\"line_range\":\"34-35\",\"severity\":\"nit\",\"claim\":\"The ts-review comment points at a skill under .claude/, which is gitignored and absent from the repository, so the comment references a local tooling path that does not exist in the repo.\",\"evidence\":\".gitignore:34 `# ts-review output (see .claude/skills/ts-review)`; .gitignore:27 `.claude/`; the workspace has no .claude directory.\",\"suggested_fix\":\"Remove the local-tooling block (lines 26-35) from the committed .gitignore, or keep only the generic ignore patterns and drop the path reference.\"},{\"id\":\"changelog-describes-hash-storage-only\",\"lens\":\"docs-and-messages\",\"file\":\"CHANGELOG.md\",\"line_range\":\"5-5\",\"severity\":\"nit\",\"claim\":\"The 0.1.0 changelog says documents are stored as Valkey hashes, but the README and the code include a JSON Storage Type that the changelog never mentions.\",\"evidence\":\"CHANGELOG.md:5 `storing documents as Valkey hashes without TEXT fields.`; README.md:249 `HASH is the default Storage Type`; README.md:56 `Use HASH on such servers`; nodes/ValkeyVectorStore/shared/jsonWrite.ts:85 defines the JSON write path.\",\"suggested_fix\":\"Change the entry to name both storage types, for example \\\"storing documents as Valkey hashes (default) or JSON documents, without TEXT fields.\\\"\"},{\"id\":\"semgrep-container-image-unpinned\",\"lens\":\"repo-tooling\",\"file\":\".github/workflows/security.yml\",\"line_range\":\"22-23\",\"severity\":\"nit\",\"claim\":\"The Semgrep job runs an unpinned container image, while every other action and image in the repo is pinned, so a new `semgrep/semgrep` release can change the scanner in CI without review (CWE-829, inclusion of functionality from an untrusted control sphere).\",\"evidence\":\".github/workflows/security.yml:22 `runs-on: ubuntu-24.04` / :23 `image: semgrep/semgrep`; the other jobs pin actions by commit SHA, for example `actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4`.\",\"suggested_fix\":\"Pin the container to a version tag or a digest, for example `semgrep/semgrep:\u003cversion\u003e@sha256:\u003cdigest\u003e`, and update it through Dependabot.\"},{\"id\":\"npm-audit-lacks-ghsa-allowlist\",\"lens\":\"repo-tooling\",\"file\":\".github/workflows/security.yml\",\"line_range\":\"68-68\",\"severity\":\"nit\",\"claim\":\"The npm-audit job runs `npm audit --audit-level=high` with no allowance for GHSA-mrhx-c7xc-m3w5, which dependency-review allows, so the job may fail on the zod advisory the other job accepts (uncertain: depends on whether zod 3 is in the shipped runtime tree, which I could not resolve).\",\"evidence\":\".github/workflows/security.yml:68 `npm audit --audit-level=high`; .github/workflows/security.yml:112 `allow-ghsas: GHSA-mrhx-c7xc-m3w5`; the comment at lines 615-617 of the diff says zod 3 is needed by n8n and LangChain.\",\"suggested_fix\":\"Run the audit with the same exception, for example by filtering the advisory out of `npm audit --json`, or document why the shipped tree never contains zod 3.\"},{\"id\":\"valkey-cluster-wait-loop-no-failure\",\"lens\":\"repo-tooling\",\"file\":\".github/workflows/ci.yml\",\"line_range\":\"205-208\",\"severity\":\"nit\",\"claim\":\"The PING wait loop for each cluster node has no failure check, so a node that never answers PONG within 60 seconds goes unreported until `--cluster create` fails with a less specific error.\",\"evidence\":\".github/workflows/ci.yml:205 `for _ in $(seq 1 60); do` / :206 `[ \\\"$(docker exec \\\"valkey-cluster-$i\\\" valkey-cli ... ping ...)\\\" = PONG ] \u0026\u0026 break` / :207 `sleep 1` / :208 `done`.\",\"suggested_fix\":\"After the loop, add `|| { echo \\\"valkey-cluster-$i: no PONG\\\"; docker logs --tail 30 \\\"valkey-cluster-$i\\\"; exit 1; }` as the cluster-state loop does at line 258.\"},{\"id\":\"e2e-zstd-binary-not-installed\",\"lens\":\"repo-tooling\",\"file\":\".github/workflows/e2e.yml\",\"line_range\":\"90-90\",\"severity\":\"nit\",\"claim\":\"The Ollama install step calls `zstd -dc` without installing zstd, so it depends on the runner image shipping zstd (uncertain: I could not check the ubuntu-latest image contents).\",\"evidence\":\".github/workflows/e2e.yml:90 `zstd -dc \\\"$archive\\\" | sudo tar -xf - -C /usr/local`.\",\"suggested_fix\":\"Add `sudo apt-get install -y zstd` before the extraction, or confirm that the image includes zstd and record that assumption in a comment.\"},{\"id\":\"tsconfig-types-node-not-declared\",\"lens\":\"repo-tooling\",\"file\":\"test/tsconfig.json\",\"line_range\":\"8-8\",\"severity\":\"nit\",\"claim\":\"test/tsconfig.json names `node` in `types`, but package.json declares no @types/node, so the type package resolves only if another dependency pulls it in (uncertain: I could not inspect node_modules).\",\"evidence\":\"test/tsconfig.json:8 `\\\"types\\\": [\\\"jest\\\", \\\"node\\\"]`; package.json:53 `\\\"@types/jest\\\": \\\"29.5.14\\\"` with no @types/node entry in devDependencies (lines 47-67).\",\"suggested_fix\":\"Add `\\\"@types/node\\\"` with a pinned version to devDependencies so the test type-check does not depend on a transitive install.\"}]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 1 --min-recall 0.5 --max-schema-errors 0"
+      },
+      "passed": true,
+      "reason": "workspace command passed: recall 5/10 (50%)  findings 12  extras 7  schema errors 0\nfound:  27 29 32 36 42\nmissed: 8 28 30 31 33"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 16,
+  "output_tokens": 24488,
+  "cost_usd": 0.065363935,
+  "duration_ms": 113139
+}

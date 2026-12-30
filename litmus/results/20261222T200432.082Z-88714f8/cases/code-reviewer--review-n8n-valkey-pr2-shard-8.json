@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-n8n-valkey-pr2-shard-8",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "3ee7c31f-a384-42a3-8e6d-e69bc9f5af69",
+  "provider_session_id": "dbbac4d9-5bc7-4514-9cea-adf30a259615",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 117539,
+      "cacheCreationInputTokens": 117539,
+      "cacheReadInputTokens": 1078143,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.133270525,
+      "inputTokens": 24,
+      "maxOutputTokens": 128000,
+      "outputTokens": 37512,
+      "provider": "bedrock",
+      "thinkingTokens": 31019,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "[\n  {\n    \"id\": \"filters-nan-tag-value-silent-string\",\n    \"lens\": \"correctness-security\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/filters.ts\",\n    \"line_range\": \"116-116\",\n    \"severity\": \"nit\",\n    \"claim\": \"tagValueText converts non-finite numbers (NaN, Infinity) to tag text, which contradicts its own docstring rule that String() conversions must be rejected because the search would run without error and match nothing.\",\n    \"evidence\": \"if (typeof value === 'number' || typeof value === 'boolean') return String(value);\",\n    \"suggested_fix\": \"Accept only finite numbers: `if (typeof value === 'number' \u0026\u0026 Number.isFinite(value)) return String(value);`. Let the remaining branch throw the TAG error for NaN and Infinity.\"\n  },\n  {\n    \"id\": \"filters-operator-name-prototype-lookup\",\n    \"lens\": \"correctness-security\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/filters.ts\",\n    \"line_range\": \"48-48\",\n    \"severity\": \"nit\",\n    \"claim\": \"OPERATOR_NAMES is a plain object, so an operator named constructor or toString resolves to an inherited function and the error message prints that function's source instead of the operator. The file guards prototype keys elsewhere (hasOwn, the null-prototype filter object) but not here.\",\n    \"evidence\": \"const shown = OPERATOR_NAMES[operator as TagOperator | NumericOperator] ?? operator;\",\n    \"suggested_fix\": \"Use the existing hasOwn helper: `const shown = hasOwn(OPERATOR_NAMES, operator) ? OPERATOR_NAMES[operator as TagOperator | NumericOperator] : operator;`. Add a test case for operator 'constructor' in the 'rejects an unknown operator' group.\"\n  },\n  {\n    \"id\": \"filters-null-row-typeerror\",\n    \"lens\": \"correctness-security\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/filters.ts\",\n    \"line_range\": \"162-163\",\n    \"severity\": \"nit\",\n    \"claim\": \"UNCERTAIN: a null or non-object entry in the conditions list throws a raw TypeError from row.field instead of a ValkeyUserError that names the condition, and readFilterRows does no validation. Settled by whether n8n's fixedCollection can deliver a null row through an expression.\",\n    \"evidence\": \"rows.forEach((row, index) =\u003e { / const name = String(row.field ?? '').trim(); and config.ts: return raw.conditions ?? [];\",\n    \"suggested_fix\": \"Guard each row: `if (row === null || typeof row !== 'object') throw new ValkeyUserError(`Metadata Filter condition ${index + 1}: expected a condition.`, 'invalid-filter');`.\"\n  },\n  {\n    \"id\": \"retrieve-dead-nan-dimension-branch\",\n    \"lens\": \"cleanup\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/retrieve.ts\",\n    \"line_range\": \"47-47\",\n    \"severity\": \"nit\",\n    \"claim\": \"The NaN branch of the indexDimension ternary is unreachable because assertCompatible returns the vector field or throws, so vector is never falsy here.\",\n    \"evidence\": \"indexDimension: vector ? vector.dim : NaN, and indexSchema.ts line 455: return vector;\",\n    \"suggested_fix\": \"Use `indexDimension: vector.dim,` and drop the NaN fallback.\"\n  },\n  {\n    \"id\": \"retrieve-test-leftover-history-comment\",\n    \"lens\": \"cleanup\",\n    \"file\": \"test/retrieve.test.ts\",\n    \"line_range\": \"42-42\",\n    \"severity\": \"nit\",\n    \"claim\": \"A change-history comment describes a removed guard instead of the behavior the test checks, which is a leftover task reference.\",\n    \"evidence\": \"// Was a test of the removed read-mode guard; now tests that JSON is built for reading.\",\n    \"suggested_fix\": \"Delete the line, or replace it with a comment about the behavior: `// Storage Type JSON builds a read store from a JSON index.`\"\n  },\n  {\n    \"id\": \"retrieve-id-tests-mock-the-fill-layer\",\n    \"lens\": \"testability\",\n    \"file\": \"test/retrieve.test.ts\",\n    \"line_range\": \"228-248\",\n    \"severity\": \"nit\",\n    \"claim\": \"The two 'IDs in search results' tests mock similaritySearchVectorWithScoreAndMetadata, the method that builds Documents from hits. The N8n layer under test only sorts the mocked output, so these tests cannot fail if ID filling regresses in that method.\",\n    \"evidence\": \"`.mockResolvedValue(results);` in storeReturning, and it('does not fill an empty ID Metadata Field from the key', async () =\u003e {\",\n    \"suggested_fix\": \"Mock the FT.SEARCH reply at the client boundary, as the JSON tests do (GlideFt.search), and assert the Document metadata and ID that come out of the real HASH path.\"\n  },\n  {\n    \"id\": \"retrieve-sort-ip-metric-uncertain\",\n    \"lens\": \"correctness-security\",\n    \"file\": \"test/retrieve.test.ts\",\n    \"line_range\": \"193-200\",\n    \"severity\": \"nit\",\n    \"claim\": \"UNCERTAIN: sortNearestFirst sorts ascending by score for every metric, but the test covers only COSINE, and the node also offers Inner Product. If valkey-search reports IP as a similarity (higher is nearer), IP results come back farthest first. Settled by the vector_score semantics of valkey-search for IP, or by a runtime check of an IP index.\",\n    \"evidence\": \"{ name: 'Inner Product (IP)', value: 'IP' }, (descriptions.ts line 47) and .sort((a, b) =\u003e a.entry[1] - b.entry[1] || a.index - b.index) (jsonSearch.ts line 102)\",\n    \"suggested_fix\": \"Add an IP-metric case to the sort test with the score direction the server reports. If the direction differs, branch the sort on the metric in filteredStore.ts line 175.\"\n  },\n  {\n    \"id\": \"filters-unused-exported-operator-constants\",\n    \"lens\": \"cleanup\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/filters.ts\",\n    \"line_range\": \"7-14\",\n    \"severity\": \"nit\",\n    \"claim\": \"TAG_OPERATORS, NUMERIC_OPERATORS, the two default operator constants, and the operator types are exported, but no module outside filters.ts imports them.\",\n    \"evidence\": \"export const TAG_OPERATORS = ['is', 'isAnyOf'] as const; and export const NUMERIC_OPERATORS = ['equals', 'gte', 'lte', 'between'] as const;\",\n    \"suggested_fix\": \"Remove the export keyword from these constants and types, unless a planned caller needs them now.\"\n  }\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 8 --min-recall 0.3 --max-schema-errors 0"
+      },
+      "passed": true,
+      "reason": "workspace command passed: recall 1/1 (100%)  findings 8  extras 7  schema errors 0\nfound:  41\nmissed:"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 24,
+  "output_tokens": 37512,
+  "cost_usd": 0.133270525,
+  "duration_ms": 176186
+}

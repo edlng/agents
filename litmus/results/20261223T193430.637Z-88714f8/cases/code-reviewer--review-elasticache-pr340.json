@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-elasticache-pr340",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "d364ec61-8e3c-457c-98bd-db9d735f36c6",
+  "provider_session_id": "70deb042-8d94-4bbb-9926-3ae83ac11edf",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 111869,
+      "cacheCreationInputTokens": 111869,
+      "cacheReadInputTokens": 550813,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.131691575,
+      "inputTokens": 14,
+      "maxOutputTokens": 128000,
+      "outputTokens": 49084,
+      "provider": "bedrock",
+      "thinkingTokens": 42570,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "[\n{\"id\":\"dotnet-unit-step-unsupported-xunit-switches\",\"lens\":\"correctness\",\"file\":\".github/workflows/dotnet-ci.yml\",\"line_range\":\"53-58\",\"severity\":\"important\",\"uncertain\":true,\"claim\":\"The unit step passes switches that may not be xUnit v3 runner options. `-trait-` is not the documented include switch (`-trait`), and the documented exclude switch is `-notrait`. `-result-xml` is not a switch I can confirm for xUnit v3, and the XML check reads the xUnit v2 `assemblies/assembly` shape. If the runner rejects the arguments, all matrix jobs fail. If it ignores `-trait-`, the alignment tests run in the unit job. The alignment tests carry `[Trait(\\\"Category\\\", \\\"alignment\\\")]` at ProtocolVectorTests.cs:11.\",\"evidence\":\"dotnet exec --fx-version \\\"$runtime\\\" $assembly -trait- Category=alignment -result-xml $results ... if ([int]$report.assemblies.assembly.total -lt 1) {\",\"suggested_fix\":\"Use `-notrait \\\"Category=alignment\\\"` and the XML report switch that xUnit v3 4.0.2 documents. Confirm both with `dotnet exec \u003cdll\u003e --help`. Settles: read the runner help for the pinned xunit.v3 version, or run the step once.\"},\n{\"id\":\"dotnet-snapshot-sha-is-merge-commit\",\"lens\":\"correctness\",\"file\":\"dotnet/test/dependency_snapshot.py\",\"line_range\":\"52-53\",\"severity\":\"important\",\"uncertain\":true,\"claim\":\"On pull_request events GITHUB_SHA is the synthetic merge commit, not the PR head commit. The snapshot is keyed to that SHA, and dependency-review-action checks the PR head. The review may then find no NuGet snapshot and warn after the 300-second retry window. The PR body says the graph is submitted for PR review, so that requirement would not be met on PRs.\",\"evidence\":\"\\\"sha\\\": os.environ[\\\"GITHUB_SHA\\\"], ... retry-on-snapshot-warnings-timeout: 300\",\"suggested_fix\":\"For pull_request events, pass github.event.pull_request.head.sha into the script and use it as sha, as the Gradle submission does. Settles: check the dependency-submission docs for the SHA that PR reviews read, or inspect how gradle/actions/dependency-submission picks its SHA on pull_request.\"},\n{\"id\":\"dotnet-graph-job-runs-pr-code-with-write\",\"lens\":\"security\",\"file\":\".github/workflows/ci.yml\",\"line_range\":\"179-185\",\"severity\":\"nit\",\"claim\":\"CWE-272 (least privilege violation). The dotnet-dependency-graph job grants contents: write on same-repo pull_request events, then runs dotnet/test/dependency_snapshot.py from the PR checkout inside that write-scoped job. The job comment says the write-scoped job avoids untrusted code. Exposure is limited to same-repo branches, because the if condition skips fork PRs.\",\"evidence\":\"permissions: contents: write ... run: python3 dotnet/test/dependency_snapshot.py \u003e \\\"$RUNNER_TEMP/nuget-snapshot.json\\\"\",\"suggested_fix\":\"Run the reader from the base ref, or limit the job to push events. Alternatively, split an unprivileged job that uploads the JSON as an artifact from a job that only runs gh api with the write token.\"},\n{\"id\":\"dotnet-snapshot-logic-untested\",\"lens\":\"testability\",\"file\":\"dotnet/test/dependency_snapshot.py\",\"line_range\":\"13-37\",\"severity\":\"nit\",\"claim\":\"The new manifest translation has no unit test. It covers lowercase keying, Project filtering, the Direct versus indirect relationship, and the dependency set union. It runs only in the CI step that submits to GitHub, so a wrong key or relationship surfaces as a bad graph, not a test failure.\",\"evidence\":\"packages = {name: entry for name, entry in framework.items() if entry[\\\"type\\\"] != \\\"Project\\\"} ... if entry[\\\"type\\\"] == \\\"Direct\\\": package[\\\"relationship\\\"] = \\\"direct\\\"\",\"suggested_fix\":\"Add a small test under dotnet/test with a fixture lockfile containing one Direct, one CentralTransitive, and one Project entry. Assert the emitted resolved keys and relationships.\"},\n{\"id\":\"dotnet-snapshot-dependency-keyerror\",\"lens\":\"correctness\",\"file\":\"dotnet/test/dependency_snapshot.py\",\"line_range\":\"30\",\"severity\":\"nit\",\"uncertain\":true,\"claim\":\"urls[dependency.lower()] raises KeyError if a package lists a dependency that has no non-Project entry in the same framework block. The committed lockfiles do not trigger this, but a lockfile with a multi-target or unusual entry would abort the CI step with no useful message.\",\"evidence\":\"dependencies = (urls[dependency.lower()] for dependency in entry.get(\\\"dependencies\\\", {}))\",\"suggested_fix\":\"Fail with a message naming the lockfile, framework, and package, or skip names that have no entry. Settles: run the script against a multi-target lockfile in which a dependency appears only under another framework.\"},\n{\"id\":\"dotnet-snapshot-cwd-relative-paths\",\"lens\":\"cleanup\",\"file\":\"dotnet/test/dependency_snapshot.py\",\"line_range\":\"43\",\"severity\":\"nit\",\"claim\":\"The script resolves lockfiles relative to the current working directory with Path(\\\"dotnet\\\", directory). verify_package.py anchors its paths to __file__ with DOTNET_DIR. The two scripts in the same directory use different path conventions, and this one works only when run from the repository root.\",\"evidence\":\"lockfiles = sorted(Path(\\\"dotnet\\\", directory).glob(\\\"*/packages.lock.json\\\"))  versus  DOTNET_DIR = Path(__file__).resolve().parents[1]\",\"suggested_fix\":\"Anchor the lookup to Path(__file__).resolve().parents[1], as verify_package.py does.\"},\n{\"id\":\"coverage-baseline-comment-mismatch\",\"lens\":\"docs\",\"file\":\"dotnet/test/Amazon.ElastiCache.Integrations.Tests/Amazon.ElastiCache.Integrations.Tests.csproj\",\"line_range\":\"13\",\"severity\":\"nit\",\"claim\":\"The comment gives a unit baseline of 97.64% line coverage, but the PR body reports 97.72% line coverage. The comment also says 95% is rounded down from the baseline, which is a floor set below the measured value, not a rounding.\",\"evidence\":\"\u003c!-- Rounded down from the unit baseline of 97.64% line and 93.70% branch coverage. --\u003e versus PR body: \\\"Coverage reached 97.72% line and 93.70% branch coverage.\\\"\",\"suggested_fix\":\"Use the baseline from the cited run. Describe the 95 and 90 values as a floor below the measured baseline, not as rounded values.\"},\n{\"id\":\"root-agents-dotnet-gate-stale\",\"lens\":\"docs\",\"file\":\"AGENTS.md\",\"line_range\":\"48\",\"severity\":\"nit\",\"claim\":\"The root AGENTS.md still lists the .NET complete local gate as format, build, and test. The change adds the locked restore, the coverage gate, and verify_package.py. The Source of truth section of this file says affected guidance must be updated in the same change.\",\"evidence\":\"- .NET: use `dotnet format --verify-no-changes`, `dotnet build -warnaserror` and `dotnet test` for the complete local gate.\",\"suggested_fix\":\"Point this entry at dotnet/README.md#validation, or list dotnet restore --locked-mode, the coverage gate, and python3 test/verify_package.py.\"},\n{\"id\":\"dependabot-nuget-missing-versioning-strategy\",\"lens\":\"repo-tooling\",\"file\":\".github/dependabot.yml\",\"line_range\":\"57-64\",\"severity\":\"nit\",\"uncertain\":true,\"claim\":\"The nuget entry omits versioning-strategy: increase-if-necessary. The npm and pip library entries in this file set it, with a comment saying consumers should not be forced to upgrade. Without it, Dependabot can raise the AWSSDK minimum version on each minor update, which forces consumers to upgrade.\",\"evidence\":\"- package-ecosystem: nuget / directory: /dotnet / schedule: / interval: weekly / groups: / dotnet-aws-sdk: patterns: [\\\"AWSSDK.*\\\"]\",\"suggested_fix\":\"Add versioning-strategy: increase-if-necessary with the same library comment, if the Dependabot nuget ecosystem accepts that option. Settles: the Dependabot nuget configuration docs.\"},\n{\"id\":\"package-validation-no-baseline\",\"lens\":\"docs\",\"file\":\"dotnet/README.md\",\"line_range\":\"50\",\"severity\":\"nit\",\"uncertain\":true,\"claim\":\"The README says the package check runs SDK package validation. The csproj sets EnablePackageValidation without PackageValidationBaselineVersion, so the API comparison may have no baseline and check little or nothing. The claim depends on SDK behavior I cannot confirm here.\",\"evidence\":\"The package check runs SDK package validation, compares the packaged payload and portable PDB across two clean builds ... versus \u003cEnablePackageValidation\u003etrue\u003c/EnablePackageValidation\u003e\",\"suggested_fix\":\"Set PackageValidationBaselineVersion once a version is published, or reword the README to say what is checked without a baseline. Settles: the SDK docs for EnablePackageValidation without a baseline.\"},\n{\"id\":\"pathmap-trailing-comma\",\"lens\":\"correctness\",\"file\":\"dotnet/Directory.Build.targets\",\"line_range\":\"5\",\"severity\":\"nit\",\"uncertain\":true,\"claim\":\"When PathMap is empty, the expression yields a value with a trailing comma. Whether the compiler accepts an empty trailing entry is not shown by the change, and a failure would break the deterministic package build.\",\"evidence\":\"\u003cPathMap\u003e$(ArtifactsPath)=/_/artifacts,$(PathMap)\u003c/PathMap\u003e\",\"suggested_fix\":\"Set PathMap only when it is empty, or build the list without a trailing separator. Settles: build with ContinuousIntegrationBuild and an empty PathMap, then check the compiler output for a PathMap error.\"}\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 1 --max-schema-errors 0"
+      },
+      "passed": false,
+      "reason": "workspace command failed: exit status 1: recall 0/6 (0%)  findings 11  extras 11  schema errors 1\nfound:  \nmissed: 1 2 3 4 5 6\nschema: root-agents-dotnet-gate-stale: AGENTS.md is not a file in the PR"
+    }
+  ],
+  "status": "agent_failure",
+  "passed": false,
+  "input_tokens": 14,
+  "output_tokens": 49084,
+  "cost_usd": 0.131691575,
+  "duration_ms": 207541
+}

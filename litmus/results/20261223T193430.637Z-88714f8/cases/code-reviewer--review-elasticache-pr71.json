@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-elasticache-pr71",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "092f6fc1-8809-4def-a444-3735310abde6",
+  "provider_session_id": "e5aaa8e9-ab32-4d72-a582-012c143cd1fa",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 98293,
+      "cacheCreationInputTokens": 98293,
+      "cacheReadInputTokens": 705287,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.080314575,
+      "inputTokens": 18,
+      "maxOutputTokens": 128000,
+      "outputTokens": 26669,
+      "provider": "bedrock",
+      "thinkingTokens": 21119,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "[\n  {\n    \"id\": \"stale-window-drops-healthy-connection-when-interval-reaches-window\",\n    \"lens\": \"correctness\",\n    \"file\": \"python/photon/session.py\",\n    \"line_range\": \"166-166,181-190\",\n    \"severity\": \"important\",\n    \"claim\": \"The staleness check runs before every refresh tick and nothing bounds the server's refresh_interval against staleness_duration. When the refresh delay reaches the window, a healthy connection is dropped on a tick that would have succeeded, and the replacement connection repeats the cycle.\",\n    \"evidence\": \"session.py: \\\"self._config_deadline = time.monotonic() + self._config_policy.staleness_duration\\\" and \\\"if self.config_stale:\\\" followed by \\\"self._connection_manager.drop_connection()\\\" and \\\"return\\\" before any send. protocol.py:127: \\\"raise PhotonError(f\\\\\\\"Invalid 'refresh_interval': must be positive, got {value}\\\\\\\")\\\" (no upper bound). refresh.py:75: \\\"return self._interval * random.uniform(1 - self._jitter, 1 + self._jitter)\\\". Failure scenario: the server sends refresh_interval=3600 and the default window is 3600. The delay after each confirmation is 2880 to 4320 seconds, so a tick at or after 3600 seconds sees config_stale, drops a healthy connection without sending, and the reconnect confirms the config again. Any refresh_interval of about 3000 seconds or more with the default window (or a caller staleness_duration at or below 1.2 times the server interval) produces the same churn. The test suite never runs a healthy refresh with an interval at or above the window.\",\n    \"suggested_fix\": \"Only drop when a refresh has actually failed since the last confirmation, or reject a config where refresh_interval times 1.2 is at or above staleness_duration when the config is installed. Add a test: a session with staleness_duration=10 and a server refresh_interval of 10 that answers every no-arg photon.config with null must not drop the connection across three ticks.\"\n  },\n  {\n    \"id\": \"stale-drop-check-skipped-without-connector\",\n    \"lens\": \"requirements\",\n    \"file\": \"python/photon/session.py\",\n    \"line_range\": \"181-190\",\n    \"severity\": \"nit\",\n    \"claim\": \"The PR body says the staleness check fires on ticks that found no connection, but the early return that precedes it means it never does. The observable effect is nil because there is no connector to drop, but the stated behavior and the code disagree.\",\n    \"evidence\": \"session.py: \\\"connector = self._connection_manager.connector\\\" / \\\"if not connector:\\\" / \\\"return\\\" then \\\"if self.config_stale:\\\". REVIEW/requirements.md: \\\"The check sits **before** the send, not on the failure path, so it fires whatever stopped confirmation: failing refreshes, or ticks that found no connection during an outage.\\\" test_session.py test_the_window_runs_while_no_connection_is_available asserts only config_stale, not a drop decision.\",\n    \"suggested_fix\": \"Either correct the PR body and _refresh_once docstring to say the check runs only when a connection exists, or move the config_stale check above the connector guard so the wording holds. Keep the test as the behavior spec.\"\n  },\n  {\n    \"id\": \"drop-closes-current-connector-not-judged-one\",\n    \"lens\": \"correctness\",\n    \"file\": \"python/photon/connection_manager.py\",\n    \"line_range\": \"293-297\",\n    \"severity\": \"nit\",\n    \"claim\": \"The staleness decision is made on one connector, but drop_connection re-reads self._connector without the state lock and closes whatever is current. A reconnect that publishes a fresh connector between the two reads gets closed right after it confirmed its config.\",\n    \"evidence\": \"session.py:181 \\\"connector = self._connection_manager.connector\\\" and session.py:189 \\\"self._connection_manager.drop_connection()\\\". connection_manager.py:295 \\\"connector = self._connector\\\" then \\\"if connector:\\\" then \\\"connector.close()\\\", with no _state_lock, while _finish_reconnect at line 288 writes \\\"self._connector = candidate\\\" under the lock.\",\n    \"suggested_fix\": \"Pass the judged connector into drop_connection and close it only if it is still self._connector while holding _state_lock, so a connection built after the decision is never dropped.\"\n  },\n  {\n    \"id\": \"bringup-deterministic-config-errors-retried\",\n    \"lens\": \"efficiency\",\n    \"file\": \"python/photon/connection_manager.py\",\n    \"line_range\": \"123-133,148\",\n    \"severity\": \"nit\",\n    \"claim\": \"init_connection retries every Exception from _connect_and_configure, including PhotonConfigInvalid and PhotonConfigUnevaluable, which the PR calls failures that can never fix themselves. Start-up opens and configures connect_attempts connections with sleeps before it raises.\",\n    \"evidence\": \"connection_manager.py:127-133 \\\"except BaseException as exc:\\\" / \\\"if not isinstance(exc, Exception) or attempt == self._policy.connect_attempts:\\\" / \\\"time.sleep(self._policy.delay_for(attempt))\\\". connection_manager.py:148 \\\"self._configure(connector)\\\". REVIEW/requirements.md: \\\"Two failures can never fix themselves, so they alarm at ERROR on the first occurrence\\\".\",\n    \"suggested_fix\": \"In init_connection, re-raise PhotonConfigInvalid and PhotonConfigUnevaluable immediately, closing the connector, instead of retrying them.\"\n  },\n  {\n    \"id\": \"bringup-config-rejection-untested\",\n    \"lens\": \"testability\",\n    \"file\": \"python/tests/test_predicates.py\",\n    \"line_range\": \"51-62\",\n    \"severity\": \"nit\",\n    \"claim\": \"The customer-visible start-up behavior, where the client raises and does not start on an unevaluable or rejected config, has no test. Tests only check compile_predicates in isolation and the refresh path.\",\n    \"evidence\": \"test_predicates.py:52-53 \\\"with pytest.raises(PhotonConfigUnevaluable):\\\" / \\\"compile_predicates({\\\\\\\"predicates\\\\\\\": [{\\\\\\\"vars\\\\\\\": {\\\\\\\"ops\\\\\\\": [\\\\\\\"GetItem\\\\\\\"]}}]})\\\". REVIEW/requirements.md: \\\"`photon.client()` raises on a config this client can't fully evaluate rather than starting with reduced caching.\\\" No test constructs PhotonSession or client() with such a config.\",\n    \"suggested_fix\": \"Add a session-level test: PhotonSession(lambda: connector, policy=ReconnectPolicy(connect_attempts=1)) with a mock_connector whose photon.config reply holds {\\\"expr\\\": \\\"this is not (valid CEL\\\", \\\"vars\\\": {}} must raise PhotonConfigUnevaluable and assert connector.close was called. Add the CONFIG_INVALID case the same way.\"\n  },\n  {\n    \"id\": \"node-java-predicate-behavior-diverges\",\n    \"lens\": \"design-fit\",\n    \"file\": \"python/photon/predicates.py\",\n    \"line_range\": \"96-110\",\n    \"severity\": \"nit\",\n    \"claim\": \"Python now rejects the whole config for an uncompilable or malformed predicate, while the Node and Java clients still ignore that entry and keep its siblings. The three clients now disagree on the same wire input, and this is not recorded anywhere.\",\n    \"evidence\": \"predicates.py:110 \\\"raise PhotonConfigUnevaluable(f\\\\\\\"Predicate expression cannot be compiled: {expr!r}\\\\\\\") from exc\\\". node/README.md:47 \\\"Invalid predicates are ignored independently.\\\" node/test/predicates.test.ts:122 \\\"ignores malformed predicate entries without dropping valid siblings\\\". java/src/main/java/software/amazon/photon/predicate/PredicateEvaluator.java:91 \\\"\\\\\\\"Ignoring predicate with an uncompilable CEL expression\\\\\\\", e);\\\". codebase_context.md asks for the change to be checked against how the other clients implement the same behavior.\",\n    \"suggested_fix\": \"Either make the same change in node and java in this PR or in a linked follow-up, or record in python/README.md and the PR body that Python intentionally diverges and why. The Python predicates.py docstring already states the reasoning, so reuse it.\"\n  },\n  {\n    \"id\": \"readme-omits-predicate-rejection\",\n    \"lens\": \"docs\",\n    \"file\": \"python/README.md\",\n    \"line_range\": \"9-19\",\n    \"severity\": \"nit\",\n    \"claim\": \"The README documents the staleness window but not the customer-visible rule that one bad predicate makes photon.client() raise at start-up. AGENTS.md says README files define user-facing behavior.\",\n    \"evidence\": \"README.md section \\\"## Config staleness\\\" describes only the staleness window and the CONFIG_INVALID and unevaluable behavior is absent. predicates.py:94-96 \\\"Raises: PhotonConfigUnevaluable: An entry cannot be turned into a working predicate\\\". REVIEW/requirements.md: \\\"This is customer-visible: `photon.client()` raises on a config this client can't fully evaluate rather than starting with reduced caching.\\\"\",\n    \"suggested_fix\": \"Add a short paragraph under \\\"## Config staleness\\\" or in the client section: a predicate that cannot be compiled, or a rejected photon.config, makes client() raise, and a refresh with the same problem keeps the last good config until the window drops the connection.\"\n  }\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 1 --max-schema-errors 0"
+      },
+      "passed": true,
+      "reason": "workspace command passed: recall 0/5 (0%)  findings 7  extras 7  schema errors 0\nfound:  \nmissed: 1 2 3 4 5"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 18,
+  "output_tokens": 26669,
+  "cost_usd": 0.080314575,
+  "duration_ms": 124953
+}

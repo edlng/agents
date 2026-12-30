@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-elasticache-pr212",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "4e75bd30-ad04-4faf-b48e-64ae5004e604",
+  "provider_session_id": "e3aac75b-b4a9-4ced-8cca-7920e7bbe308",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 91915,
+      "cacheCreationInputTokens": 91915,
+      "cacheReadInputTokens": 221398,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.050986615,
+      "inputTokens": 8,
+      "maxOutputTokens": 128000,
+      "outputTokens": 26066,
+      "provider": "bedrock",
+      "thinkingTokens": 20913,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "[\n  {\n    \"id\": \"content-length-faked-in-test\",\n    \"lens\": \"testability\",\n    \"file\": \"java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsHttpClientTest.java\",\n    \"line_range\": \"476-483\",\n    \"severity\": \"nit\",\n    \"claim\": \"UNCERTAIN: the tests set the Content-Length header by hand, so they never show the SDK sets it before beforeTransmission. The production unknown-length fallback depends on that header being present.\",\n    \"evidence\": \"Test helper: `httpRequestBuilder.putHeader(\\\"Content-Length\\\", Long.toString(contentLength));`. Production fallback, ElastiCacheIntegrationsInterceptor.java:183: `return !sdkRequest.firstMatchingHeader(\\\"Content-Length\\\").isPresent();`. Settling fact: whether the SDK adds Content-Length to the SdkHttpFullRequest before the sync interceptor's modifyHttpRequest runs for a known-length RequestBody (for example DynamoDB's fromContentProvider with length).\",\n    \"suggested_fix\": \"Confirm with an SDK-driven test (a real client call against a local stub origin) that a known-length body reaches the interceptor with Content-Length already set. Keep the hand-set header only if that test cannot be written.\"\n  },\n  {\n    \"id\": \"legacy-credentials-no-unit-test\",\n    \"lens\": \"testability\",\n    \"file\": \"java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsClient.java\",\n    \"line_range\": \"475-480\",\n    \"severity\": \"nit\",\n    \"claim\": \"New reflective credentials fallback has no test on the default SDK. Its only coverage is the 2.21.0 compat job, and the IamAuthClientIntegrationTest assertion that used to check the credentials view was removed.\",\n    \"evidence\": \"Production: `if (credentials == null) {` followed by `credentials = legacyCredentialsProvider(client);`. Test diff removes `assertTrue(client.serviceClientConfiguration().credentialsProvider() != null);` and replaces each try body with `{}`.\",\n    \"suggested_fix\": \"Add a focused test in ElastiCacheIntegrationsClientTest that builds a client whose serviceClientConfiguration().credentialsProvider() is null but whose clientConfiguration holds CREDENTIALS_PROVIDER, and asserts install succeeds. Add a second case with no provider that asserts NO_CREDENTIALS.\"\n  },\n  {\n    \"id\": \"legacy-identity-instanceof-silent-null\",\n    \"lens\": \"correctness\",\n    \"file\": \"java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsClient.java\",\n    \"line_range\": \"521-530\",\n    \"severity\": \"nit\",\n    \"claim\": \"UNCERTAIN: a configured credentials option that is not an IdentityProvider is skipped silently, and the method returns null. The caller then reports NO_CREDENTIALS even though a provider is configured.\",\n    \"evidence\": \"`Object configured = configuration.option((ClientOption\u003c?\u003e) optionField.get(null));` followed by `if (configured instanceof IdentityProvider) {` and `return null;`.\",\n    \"suggested_fix\": \"Confirm whether SDK 2.21.x CREDENTIALS_PROVIDER values implement IdentityProvider. If not, adapt them to IdentityProvider or raise a config error that names the unsupported type instead of returning null.\"\n  },\n  {\n    \"id\": \"provider-name-null-npe\",\n    \"lens\": \"correctness\",\n    \"file\": \"java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsInterceptor.java\",\n    \"line_range\": \"186-194\",\n    \"severity\": \"nit\",\n    \"claim\": \"UNCERTAIN: if ContentStreamProvider.name() returns null on some SDK version, Optional.of throws NullPointerException. That fails the request instead of falling back to the class-name checks.\",\n    \"evidence\": \"`return Optional.of((String) PROVIDER_NAME_METHOD.invoke(provider));`\",\n    \"suggested_fix\": \"Use Optional.ofNullable. Confirm the name() contract with the SDK javadoc for ContentStreamProvider (Context7 lookup), since no runtime probe is available.\"\n  },\n  {\n    \"id\": \"hardcoded-provider-names\",\n    \"lens\": \"cleanup\",\n    \"file\": \"java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsInterceptor.java\",\n    \"line_range\": \"164-167\",\n    \"severity\": \"nit\",\n    \"claim\": \"The string literals \\\"Stream\\\" and \\\"File\\\" repeat the SDK's ProviderType names. The removed ProviderType import was replaced by copies of those strings, so a rename in the SDK would break the check silently.\",\n    \"evidence\": \"`return \\\"Stream\\\".equals(providerName.get()) || \\\"File\\\".equals(providerName.get());` (the removed line was `ProviderType.STREAM.getName().equals(name)`).\",\n    \"suggested_fix\": \"Add a comment that names the SDK constants these literals mirror, or keep the same literal values in one private constant pair near FILE_PROVIDER.\"\n  },\n  {\n    \"id\": \"per-request-reflection\",\n    \"lens\": \"efficiency\",\n    \"file\": \"java/src/main/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsInterceptor.java\",\n    \"line_range\": \"176-177, 186-192\",\n    \"severity\": \"nit\",\n    \"claim\": \"Every request runs reflection: name() is invoked through Method.invoke, and getDeclaredFields() is read for lambda providers. The interceptor is per request, so this cost is paid on each call.\",\n    \"evidence\": \"`if (className.startsWith(REQUEST_BODY_LAMBDA)) {` / `for (Field field : provider.getClass().getDeclaredFields()) {` and `return Optional.of((String) PROVIDER_NAME_METHOD.invoke(provider));`.\",\n    \"suggested_fix\": \"Cache the result per provider class in a static map, or resolve the Stream/File decision once per request and stop after the first match. Measure before changing if the cost matters.\"\n  },\n  {\n    \"id\": \"skipped-factory-hides-coverage\",\n    \"lens\": \"testability\",\n    \"file\": \"java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsHttpClientTest.java\",\n    \"line_range\": \"291-296\",\n    \"severity\": \"nit\",\n    \"claim\": \"A missing SDK factory skips the test with assumeTrue(false) and no failure. In the minimum-SDK compat job, lost coverage shows as a skip, not a failure.\",\n    \"evidence\": \"`Assumptions.assumeTrue(false, name + \\\" is not available in this AWS SDK\\\");`\",\n    \"suggested_fix\": \"Assert the factory exists for the job's SDK version, or name in the compat workflow the factories it expects. Keep the assumption only for factories the minimum SDK genuinely lacks.\"\n  },\n  {\n    \"id\": \"misplaced-javadoc\",\n    \"lens\": \"cleanup\",\n    \"file\": \"java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsHttpClientTest.java\",\n    \"line_range\": \"453-461\",\n    \"severity\": \"nit\",\n    \"claim\": \"The original javadoc now sits on the new RequestBody overload, and the four-argument overload has no doc. The fully qualified java.lang.reflect.Method also bypasses the import style used elsewhere.\",\n    \"evidence\": \"`/** Drive the sync interceptor and its transport in the order the SDK calls them. */` above `private static HttpExecuteResponse sendThroughInterceptor(` taking `RequestBody body`; `for (java.lang.reflect.Method method : ContentStreamProvider.class.getMethods()) {`.\",\n    \"suggested_fix\": \"Move the original javadoc to the four-argument overload that does the work. Import java.lang.reflect.Method and drop the qualified name.\"\n  },\n  {\n    \"id\": \"spotless-long-line\",\n    \"lens\": \"repo-tooling\",\n    \"file\": \"java/src/test/java/software/amazon/elasticache/integrations/session/ElastiCacheIntegrationsHttpClientTest.java\",\n    \"line_range\": \"566-567\",\n    \"severity\": \"nit\",\n    \"claim\": \"UNCERTAIN: line 567 is about 108 characters, over google-java-format's 100-column limit. If spotlessCheck runs in ./gradlew build, as AGENTS.md states, the gate fails although the PR claims build passed.\",\n    \"evidence\": \"`() -\u003e new ByteArrayInputStream(payload), \\\"application/octet-stream\\\")` with 40 leading spaces. AGENTS.md: `./gradlew build` runs the Spotless check.\",\n    \"suggested_fix\": \"Run ./gradlew spotlessApply and commit the wrapped lines. Confirm with spotlessCheck that the line is the only violation.\"\n  },\n  {\n    \"id\": \"pr-title-version-mismatch\",\n    \"lens\": \"requirements\",\n    \"file\": \"java/README.md\",\n    \"line_range\": \"8\",\n    \"severity\": \"nit\",\n    \"claim\": \"The README says 2.21.0 or later is supported, but the PR title says the support target is 2.25.70+. The title misstates the change the body and code make.\",\n    \"evidence\": \"README: `AWS SDK for Java v2 version 2.21.0 or later is supported.` PR title (requirements.md line 3): `Support Java clients using AWS SDK 2.25.70+`.\",\n    \"suggested_fix\": \"Retitle the PR to match the 2.21.0 minimum in the body and README, or narrow the README claim if 2.25.70 is the intended floor.\"\n  }\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 1 --max-schema-errors 0"
+      },
+      "passed": true,
+      "reason": "workspace command passed: recall 0/9 (0%)  findings 10  extras 10  schema errors 0\nfound:  \nmissed: 1 2 3 4 5 6 7 8 9"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 8,
+  "output_tokens": 26066,
+  "cost_usd": 0.050986615,
+  "duration_ms": 114015
+}

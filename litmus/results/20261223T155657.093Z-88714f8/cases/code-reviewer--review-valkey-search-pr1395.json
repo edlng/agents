@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-valkey-search-pr1395",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "e8be0a86-47c1-44e8-bde8-bb96b11503d5",
+  "provider_session_id": "ad871632-c08e-41cb-8a6a-bb493b248bf6",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 108374,
+      "cacheCreationInputTokens": 108374,
+      "cacheReadInputTokens": 731549,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.12134156,
+      "inputTokens": 18,
+      "maxOutputTokens": 128000,
+      "outputTokens": 36672,
+      "provider": "bedrock",
+      "thinkingTokens": 31895,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "[\n  {\n    \"id\": \"sortable-unf-consumes-next-field-name\",\n    \"lens\": \"correctness\",\n    \"file\": \"src/commands/ft_create_parser.cc\",\n    \"line_range\": \"624-636\",\n    \"severity\": \"important\",\n    \"claim\": \"A schema that FT.CREATE accepted before this change now fails. After SORTABLE, the parser unconditionally consumes a following UNF as an option, so a field named UNF that follows a SORTABLE field is no longer read as a field identifier. The PR says the FT.CREATE syntax is not gated because the command 'previously failed outright', which is false for this input.\",\n    \"evidence\": \"Pre-change: \\\"-  // Check for SORTABLE option and ignore it\\\" with \\\"if (absl::EqualsIgnoreCase(order_str, \\\\\\\"SORTABLE\\\\\\\")) {\\\" followed by \\\"itr.Next();\\\" only. Post-change: \\\"+        attribute_proto-\u003eset_sortable(true);\\\" then \\\"+        if (unf_arg.ok() \u0026\u0026 absl::EqualsIgnoreCase(\\\" then \\\"+          itr.Next();\\\". Input `SCHEMA sku TAG SORTABLE UNF TAG` worked before, because the old code left UNF for the outer loop as the identifier of a TAG field. Now UNF is consumed and TAG is read as the identifier, so the type is missing or wrong. requirements.md: \\\"Both are no-ops... the command previously failed outright, so there is no prior behavior to preserve.\\\"\",\n    \"suggested_fix\": \"Gate the UNF consumption with VALKEY_SEARCH_COMPATIBILITY_FIX (or options::EnabledInVersion) at 1.3.0, so an emulated older release keeps the old parse. Alternatively, state the break in the PR and COMPATIBILITY.md. Add a parser case for `sku TAG SORTABLE UNF TAG` that asserts the behavior under both emulate-release values.\"\n  },\n  {\n    \"id\": \"vector-sortable-doc-contradicts-parser\",\n    \"lens\": \"docs\",\n    \"file\": \"docs/commands/ft.info.md\",\n    \"line_range\": \"45\",\n    \"severity\": \"nit\",\n    \"claim\": \"The doc says VECTOR attributes cannot be declared SORTABLE. The parser accepts SORTABLE on VECTOR, sets the flag, and stores it, although FT.INFO does not report it. The doc in ft.create.md also lists [SORTABLE [UNF]] under the VECTOR grammar.\",\n    \"evidence\": \"ft.info.md: \\\"Not reported for `VECTOR` attributes, which cannot be declared `SORTABLE`.\\\" ft_create_parser.cc: \\\"case indexes::IndexerType::kVector:\\\" → \\\"VMSDK_RETURN_IF_ERROR(ParseVector(itr, *index_proto));\\\" → \\\"break;\\\", then after the switch: \\\"+        attribute_proto-\u003eset_sortable(true);\\\". ft.create.md: \\\"+            [SORTABLE [UNF]]\\\".\",\n    \"suggested_fix\": \"Either reject SORTABLE and UNF after a VECTOR type in ParseAttributeArgs, which matches the Redis behavior the PR cites, or reword the ft.info.md sentence to say that FT.CREATE accepts and ignores SORTABLE on VECTOR and FT.INFO omits it.\"\n  },\n  {\n    \"id\": \"ft-create-doc-omits-emulate-release-gate\",\n    \"lens\": \"docs\",\n    \"file\": \"docs/commands/ft.create.md\",\n    \"line_range\": \"37\",\n    \"severity\": \"nit\",\n    \"claim\": \"The FT.CREATE doc says SORTABLE is reported by FT.INFO without saying that the report needs search.emulate-release \u003e= 1.3.0. ft.info.md states that requirement, so the two pages disagree by omission.\",\n    \"evidence\": \"ft.create.md: \\\"It is recorded on the attribute and reported by [`FT.INFO`](ft.info.md), but does not otherwise affect indexing or query behavior.\\\" ft.info.md: \\\"Requires `search.emulate-release` \u003e= 1.3.0. RediSearch reports this as a bare token present only when declared.\\\"\",\n    \"suggested_fix\": \"Add to the ft.create.md SORTABLE paragraph: \\\"The FT.INFO report requires search.emulate-release 1.3.0 or later.\\\"\"\n  },\n  {\n    \"id\": \"sortable-test-debug-mode-rationale-stale\",\n    \"lens\": \"docs\",\n    \"file\": \"integration/test_ft_info_sortable.py\",\n    \"line_range\": \"8-9\",\n    \"severity\": \"nit\",\n    \"claim\": \"The docstring says the tests need debug mode to lift the emulate-release ceiling to the unreleased 1.3.0. The module version is already 1.3.0, and the validator allows any value up to the module version without debug mode, so the stated reason is wrong. The class also inherits ValkeySearchTestCaseDebugMode for no needed reason.\",\n    \"evidence\": \"Docstring: \\\"`search.emulate-release` \u003e= 1.3.0 (see COMPATIBILITY.md). These tests run under\\\" / \\\"debug-mode so the ceiling can be lifted to the (as yet unreleased) fix version.\\\" src/version.h: \\\"constexpr auto kModuleVersion = vmsdk::ValkeyVersion(1, 3, 0);\\\". src/valkey_search_options.cc: \\\"if (!config::IsDebugModeEnabled() \u0026\u0026 v \u003e kModuleVersion) {\\\". Class: \\\"class TestFtInfoSortable(ValkeySearchTestCaseDebugMode):\\\"\",\n    \"suggested_fix\": \"Remove the debug-mode sentence and, if no other test needs it, switch the base class to ValkeySearchTestCaseBase. The sibling integration/test_aggregate_load_as.py repeats the same wording and needs the same check.\"\n  }\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 1 --max-schema-errors 0"
+      },
+      "passed": true,
+      "reason": "workspace command passed: recall 0/1 (0%)  findings 4  extras 4  schema errors 0\nfound:  \nmissed: 1"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 18,
+  "output_tokens": 36672,
+  "cost_usd": 0.12134156,
+  "duration_ms": 173655
+}

@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-elasticache-pr358",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "09cad75c-4890-4f19-aa53-cab5dacfbd04",
+  "provider_session_id": "ac55fbe2-f7a5-4ebb-be34-e395402e665a",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 94571,
+      "cacheCreationInputTokens": 94571,
+      "cacheReadInputTokens": 453483,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.054763925,
+      "inputTokens": 14,
+      "maxOutputTokens": 128000,
+      "outputTokens": 19686,
+      "provider": "bedrock",
+      "thinkingTokens": 15952,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "[\n  {\n    \"id\": \"changelog-missing-entry\",\n    \"lens\": \"docs-and-messages\",\n    \"file\": \"CHANGELOG.md\",\n    \"line_range\": \"3-13\",\n    \"severity\": \"nit\",\n    \"claim\": \"The PR changes install() behavior (concurrent install refusal, destroy/close during startup) in Node.js and Python but adds no entry under the Unreleased Fixes section, which lists earlier Node.js and Java fixes.\",\n    \"evidence\": \"CHANGELOG.md: \\\"## Unreleased\\\" / \\\"### Fixes\\\" / \\\"* Node.js: An idle cache client no longer keeps the process running...\\\". The diff does not touch CHANGELOG.md; it changes only node/README.md, node/src/client.ts, node/src/middleware.ts, node/test/*, python/README.md, python/aws_elasticache_integration_client/client.py, python/aws_elasticache_integration_client/hooks.py, python/tests/test_client.py.\",\n    \"suggested_fix\": \"Add Fixes entries for Node.js and Python that cite #343 and #338, stating that a concurrent or repeated install() now raises ElastiCacheIntegrationsConfigError and that close()/destroy() during startup aborts the install.\"\n  },\n  {\n    \"id\": \"node-credentials-destroy-untested\",\n    \"lens\": \"testability\",\n    \"file\": \"node/src/client.ts\",\n    \"line_range\": \"124-133 (resolvedCredentials block) and 112-133 (checkOpen calls)\",\n    \"severity\": \"nit\",\n    \"claim\": \"The new pending.checkOpen() after credential resolution, and the destroy-during-startup path through buildCacheAuthProvider/initialize, have no test. Only destroy during the region await and during the cache handshake are covered.\",\n    \"evidence\": \"node/src/client.ts: \\\"resolvedCredentials = await sdkClient.config.credentials();\\\" followed by \\\"pending.checkOpen();\\\". node/test/client.test.ts adds only \\\"it(\\\\\\\"stops startup when destroy runs before the region resolves\\\\\\\"\\\". node/test/client-e2e.test.ts adds only \\\"it(\\\\\\\"rejects installation when destroy runs during the cache handshake\\\\\\\"\\\".\",\n    \"suggested_fix\": \"Add a client.test.ts case that calls sdkClient.destroy() while the FakeClient credentials promise is pending, then asserts install() rejects with ElastiCacheIntegrationsConnectionError and buildCacheAuthProvider or the session constructor is never called.\"\n  },\n  {\n    \"id\": \"node-discarded-handle-constructor\",\n    \"lens\": \"cleanup\",\n    \"file\": \"node/src/client.ts\",\n    \"line_range\": \"325\",\n    \"severity\": \"nit\",\n    \"claim\": \"initialize() now discards the ElastiCacheIntegrationsHandle instance and relies on the constructor's side effect of installing middleware. The original code returned the handle, so the value is never used and the side effect is hidden.\",\n    \"evidence\": \"node/src/client.ts: \\\"pending.prepareToAttach();\\\" then \\\"new ElastiCacheIntegrationsHandle(sdkClient, session, service);\\\". The removed line was \\\"const handle = new ElastiCacheIntegrationsHandle(sdkClient, session, service);\\\" followed by \\\"return handle;\\\".\",\n    \"suggested_fix\": \"Keep the constructor call as the only statement in that block, with a comment saying it attaches middleware and sets the client's HANDLE symbol. Or move that attach step into a named function such as attachHandle(sdkClient, session, service) so the reader sees the side effect.\"\n  },\n  {\n    \"id\": \"node-readme-connection-error-uncertain\",\n    \"lens\": \"docs-and-messages\",\n    \"file\": \"node/README.md\",\n    \"line_range\": \"54\",\n    \"severity\": \"nit\",\n    \"claim\": \"UNCERTAIN: the README says destroy() during startup makes install() reject with ElastiCacheIntegrationsConnectionError. The code gives that error only on the prepareToAttach/checkOpen paths. If session.open() rejects first with a different error, the catch in initialize() rethrows that error unchanged. Settling this needs the runtime error that session.open() raises when session.destroy() runs mid-open.\",\n    \"evidence\": \"node/README.md: \\\"If you call `destroy()` during startup, installation rejects with `ElastiCacheIntegrationsConnectionError` and cleans up the cache resources.\\\" node/src/client.ts (initialize catch): \\\"} catch (error) {\\\" / \\\"pending.onDestroy?.();\\\" / \\\"throw error;\\\". node/src/session.ts raises ElastiCacheIntegrationsConnectionError at lines 326, 338, 355, and 701, which suggests the README claim holds.\",\n    \"suggested_fix\": \"Confirm with the mid-open destroy test in node/test/client-e2e.test.ts, which already asserts ElastiCacheIntegrationsConnectionError. If every destroy-during-open path rejects with that class, keep the README. If not, wrap the error in initialize() when pending.checkOpen() is true.\"\n  }\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 1 --max-schema-errors 0"
+      },
+      "passed": false,
+      "reason": "workspace command failed: exit status 1: recall 0/7 (0%)  findings 4  extras 4  schema errors 2\nfound:  \nmissed: 1 2 3 4 5 6 7\nschema: changelog-missing-entry: CHANGELOG.md is not a file in the PR\nschema: node-credentials-destroy-untested: line_range \"124-133 (resolvedCredentials block) and 112-133 (checkOpen calls)\" is not a line number or range"
+    }
+  ],
+  "status": "agent_failure",
+  "passed": false,
+  "input_tokens": 14,
+  "output_tokens": 19686,
+  "cost_usd": 0.054763925,
+  "duration_ms": 92857
+}

@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-n8n-valkey-pr2-shard-5",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "9544ab58-dfb4-4e29-a401-110db672133f",
+  "provider_session_id": "1b31bd93-9d07-4e42-bfe6-80e8580f1040",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 120571,
+      "cacheCreationInputTokens": 120571,
+      "cacheReadInputTokens": 1189643,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.17358370499999998,
+      "inputTokens": 22,
+      "maxOutputTokens": 128000,
+      "outputTokens": 44099,
+      "provider": "bedrock",
+      "thinkingTokens": 38512,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "```json\n[\n  {\n    \"id\": \"multi-prefix-index-accepted-clear-deletes-foreign-keys\",\n    \"lens\": \"correctness-security\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/indexSchema.ts\",\n    \"line_range\": \"323-328\",\n    \"severity\": \"important\",\n    \"claim\": \"assertCompatible accepts an index whose prefixes list also covers other apps' keys (CWE-284). Insert with Delete Index and Documents then unlinks keys under every index prefix, and Retrieve searches them. This violates the implicit no-data-loss-of-other-apps'-keys constraint.\",\n    \"evidence\": \"indexSchema.ts:323 `if (!info.prefixes.includes(config.keyPrefix)) {` only checks membership. insert.ts:220 `const prefixes = existingPrefixes?.length ? existingPrefixes : [configuredPrefix];` and insert.ts:297 `const prefixes = prefixesToClear(existing?.prefixes, config.keyPrefix);` pass every index prefix on. clearIndex.ts:107-108 `for (const prefix of keyPrefixes) { await scanAndUnlink(client, prefix, progress); }`. Test gap: indexSchema.test.ts:243 `it('rejects a different prefix', () =\u003e {` covers only one wrong prefix, and no test uses a multi-prefix index.\",\n    \"suggested_fix\": \"Require exactly one index prefix equal to the configured one: if `info.prefixes.length !== 1 || info.prefixes[0] !== config.keyPrefix`, throw the existing index-incompatible error, and name every prefix in the message. Add a test with prefixes ['doc:kb:', 'other:'] that expects a throw from assertCompatible in both modes.\"\n  },\n  {\n    \"id\": \"fixture-task-reference-and-local-path\",\n    \"lens\": \"cleanup\",\n    \"file\": \"test/fixtures/ftInfo.ts\",\n    \"line_range\": \"103-104\",\n    \"severity\": \"nit\",\n    \"claim\": \"Fixture comments carry a leftover task reference, a sandbox log path under /tmp, and a personal host name.\",\n    \"evidence\": \"ftInfo.ts:103 ` * (Task 1a, 2026-12-16, from the redis-cli log /tmp/n8n-valkey-1a.log on implap;` and indexSchema.test.ts:643 `it('uses JSON paths with dotless AS attributes, as tested in Task 1a', () =\u003e {`\",\n    \"suggested_fix\": \"Remove the task name, the /tmp log path, and the host name. Keep the server image, server version, and capture date, and state the source once in plain words.\"\n  },\n  {\n    \"id\": \"recorded-fixtures-are-hand-edited\",\n    \"lens\": \"docs-messages\",\n    \"file\": \"test/fixtures/ftInfo.ts\",\n    \"line_range\": \"47-51\",\n    \"severity\": \"nit\",\n    \"claim\": \"Fixtures and tests described as recorded from a real server were edited by hand, so the 'real server' test does not prove the shape the library reads.\",\n    \"evidence\": \"ftInfo.ts:47 ` * Recorded from valkey/valkey-bundle:latest (Valkey 9.1.2, search 1.2.1) via` and ftInfo.ts:50-51 ` * ... The metadata identifier was changed from `metadata.year` to` / ` * `metadata_year`, the hash field the library now writes.` indexSchema.test.ts:30 `it('normalizes a reply recorded from a real ValkeySearch server', () =\u003e {` and indexSchema.test.ts:85-87 `with the hash fields renamed to the `metadata_\u003cname\u003e` layout the library`.\",\n    \"suggested_fix\": \"Describe these fixtures as hand-adjusted from a recording, and rename the test to match. Or re-record the reply from a server that writes the metadata_\u003cname\u003e layout and keep the comment accurate.\"\n  },\n  {\n    \"id\": \"duplicate-missing-dimension-test\",\n    \"lens\": \"cleanup\",\n    \"file\": \"test/indexSchema.test.ts\",\n    \"line_range\": \"336-344\",\n    \"severity\": \"nit\",\n    \"claim\": \"The test 'rejects a missing dimension even when the embedding dimension is not known' repeats the 'missing' row of the it.each above it. Both reach the same unconditional Number.isInteger check in assertCompatible.\",\n    \"evidence\": \"indexSchema.test.ts:336 `it('rejects a missing dimension even when the embedding dimension is not known', () =\u003e {` and indexSchema.test.ts:325 `])('rejects a dimension that is %s', (_label, dimension) =\u003e {` with the row `['missing', undefined],`.\",\n    \"suggested_fix\": \"Delete the standalone test at lines 336-344, since the 'missing' row already asserts the same message and code.\"\n  },\n  {\n    \"id\": \"pick-rebuilds-lowercase-map-per-miss\",\n    \"lens\": \"efficiency\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/indexSchema.ts\",\n    \"line_range\": \"146-156\",\n    \"severity\": \"nit\",\n    \"claim\": \"pick builds a new lowercased copy of the whole record on every lookup miss. normalizeIndexInfo calls it several times for each field, so the cost grows with fields times keys.\",\n    \"evidence\": \"indexSchema.ts:151 `const lower = Object.fromEntries(Object.entries(record).map(([k, v]) =\u003e [k.toLowerCase(), v]));` runs inside `function pick(...)`, which normalizeIndexInfo calls per field (indexSchema.ts:183-206, for example `const type = str(pick(field, 'type')).toUpperCase();`).\",\n    \"suggested_fix\": \"Compare keys case-insensitively with one loop over Object.keys(record) and no allocation, or normalize each attribute record once in asAttributeRecord and read from that.\"\n  },\n  {\n    \"id\": \"speculative-key-spellings-in-normalizer\",\n    \"lens\": \"design-fit\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/indexSchema.ts\",\n    \"line_range\": \"183-206\",\n    \"severity\": \"nit\",\n    \"claim\": \"normalizeIndexInfo accepts alias spellings that match no recorded reply (dim, distance, DIM, DISTANCE). Their only exercise is a synthetic test, so this is an option for a need that does not exist yet.\",\n    \"evidence\": \"indexSchema.ts:183 `const identifier = str(pick(field, 'identifier', 'field_name', 'attribute'));`, indexSchema.ts:205 `dim: Number(pick(params, 'dimension', 'dimensions', 'dim')),`, indexSchema.ts:206 `metric: str(pick(params, 'distance_metric', 'distance')).toUpperCase(),`. The only test input with these spellings is indexSchema.test.ts:62-72 `index_definition: { key_type: Buffer.from('HASH'), prefixes: [Buffer.from('doc:kb:')] },` with `DIM: 4,` and `DISTANCE: 'L2',`.\",\n    \"suggested_fix\": \"Keep only the keys in the recorded fixtures (dimension or dimensions, distance_metric, attribute). Drop dim, distance, and the uppercase DIM, DISTANCE, ALGORITHM test case, unless a recorded reply shows them.\"\n  }\n]\n```",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 5 --min-recall 0.3 --max-schema-errors 0"
+      },
+      "passed": false,
+      "reason": "workspace command failed: exit status 1: recall 1/4 (25%)  findings 6  extras 5  schema errors 0\nfound:  35\nmissed: 19 37 39"
+    }
+  ],
+  "status": "agent_failure",
+  "passed": false,
+  "input_tokens": 22,
+  "output_tokens": 44099,
+  "cost_usd": 0.17358370499999998,
+  "duration_ms": 196257
+}

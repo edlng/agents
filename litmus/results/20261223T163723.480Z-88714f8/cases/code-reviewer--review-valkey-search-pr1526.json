@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-valkey-search-pr1526",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "f4ccae5c-1fa0-43c1-935c-d3d92f5cb8c3",
+  "provider_session_id": "80707067-3894-4d0d-a8a0-0d6d92660670",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 118882,
+      "cacheCreationInputTokens": 118882,
+      "cacheReadInputTokens": 1789341,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.14509162,
+      "inputTokens": 40,
+      "maxOutputTokens": 128000,
+      "outputTokens": 30083,
+      "provider": "bedrock",
+      "thinkingTokens": 24821,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "[{\"id\":\"search-md-refilter-untracked-match-all\",\"lens\":\"docs-and-messages\",\"file\":\"docs/topics/search.md\",\"line_range\":\"73\",\"severity\":\"nit\",\"claim\":\"The doc says revalidation removes candidates no longer tracked by the index, including documents excluded by an index-level FILTER. For a match-all query (`*`), the code never runs that check, so such candidates are returned.\",\"evidence\":\"docs/topics/search.md:73 \\\"The revalidation also removes candidates that are no longer tracked by the index, including documents excluded by an index-level `FILTER`.\\\" | src/query/response_generator.cc:357 `if (parameters.filter_parse_results.filter_identifiers.empty()) {` returns content before `VerifyFilter` (the untracked-key check lives only in VerifyFilter, response_generator.cc:211-219). src/commands/filter_parser.cc:651 `results.is_match_all = true;` returns with no root_predicate and no filter_identifiers, so VerifyFilter is never reached for `*`. The same gate is at response_generator.cc:464 for the JSON path.\",\"suggested_fix\":\"Scope the sentence to queries with query conditions, for example: \\\"For queries with query conditions, the revalidation also removes candidates no longer tracked by the index, including documents excluded by an index-level FILTER. A match-all `*` query does not run this check.\\\" Alternatively, extend the gate at response_generator.cc:357 and :464 to run the sequence-number membership check when the query has no predicate, then keep the doc as written. Runtime race not reproduced; finding rests on code reading (uncertain only about whether the race window matters in practice).\"}]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 1 --max-schema-errors 0"
+      },
+      "passed": true,
+      "reason": "workspace command passed: recall 0/3 (0%)  findings 1  extras 1  schema errors 0\nfound:  \nmissed: 1 2 3"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 40,
+  "output_tokens": 30083,
+  "cost_usd": 0.14509162,
+  "duration_ms": 158578
+}

@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-n8n-valkey-pr2-shard-8",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "a8b022fa-f021-4350-803a-6984c50a6a69",
+  "provider_session_id": "86f3f364-f644-4a7a-9c44-41a593850750",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 156384,
+      "cacheCreationInputTokens": 156384,
+      "cacheReadInputTokens": 1822308,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.25721582000000004,
+      "inputTokens": 32,
+      "maxOutputTokens": 128000,
+      "outputTokens": 55174,
+      "provider": "bedrock",
+      "thinkingTokens": 46030,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "[\n  {\n    \"id\": \"tenant-separator-split-json-write\",\n    \"lens\": \"Lens 2: Correctness \u0026 Security (CWE-284)\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/filters.ts\",\n    \"line_range\": \"195-202\",\n    \"severity\": \"important\",\n    \"uncertain\": true,\n    \"claim\": \"CWE-284, cross-tenant read on Storage Type JSON: a stored TAG tenant value that contains the separator is indexed as several tags, so a Retrieve as Tool filter for one tenant returns another tenant's document. The filter side rejects such a value, but nothing on the write side does. UNCERTAIN: settle by storing tenant 'acme,globex' on a JSON index, then running a filter with tenant 'globex' and checking whether that document is returned.\",\n    \"evidence\": \"filters.ts:195-197 `// Valkey splits a stored TAG value on the field's separator, so a value` / `const separator = byName.get(name)?.separator ?? ',';`; insert.ts:181 `if (typeof value === 'string') continue;` (no separator check for stored TAG strings); README.md:123 `Use a comma-separated string, for example `a,b`, which is indexed as the tags `a` and `b`.`; README.md:153 `the agent cannot change it, which makes it suitable for tenant isolation.`\",\n    \"suggested_fix\": \"In validateDocumentMetadata (insert.ts), reject a declared TAG string value that contains the field's separator, with code invalid-metadata, as buildMetadataFilter already does for query values. Update the insert test that accepts 'a,b'. If comma tenants are meant to match several tenants, remove 'suitable for tenant isolation' from README.md:153 and state the overlap.\"\n  },\n  {\n    \"id\": \"tag-case-insensitive-tenant-match\",\n    \"lens\": \"Lens 2: Correctness \u0026 Security (CWE-284), Lens 5: Docs \u0026 messages\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/filters.ts\",\n    \"line_range\": \"89-91\",\n    \"severity\": \"important\",\n    \"uncertain\": true,\n    \"claim\": \"CWE-284: CASESENSITIVE is set only when the existing index already has it, so an index the node creates treats TAG values that differ only by case as the same tag, and tenant 'Acme' matches tenant 'acme'. README promises exact match. UNCERTAIN: settle with FT.INFO on an index the node created (check whether the field has CASESENSITIVE), then a Retrieve as Tool query for 'acme' against a document stored as 'Acme'.\",\n    \"evidence\": \"filters.ts:89-91 `const tag: CustomSchemaField = { type: SchemaFieldTypes.TAG };` / `if (field.caseSensitive) tag.CASESENSITIVE = true;`; insert.ts:80 `customSchema: fields.length ? toCustomSchema(fields) : undefined,`; README.md:139 `- **TAG**: exact match on strings or arrays of strings, for example `source`, `tenant`.`\",\n    \"suggested_fix\": \"Pass CASESENSITIVE: true for every TAG field in toCustomSchema when the node creates the index, or make the Metadata Fields UI set it. Then the index matches the README's exact-match wording. If the default stays case-insensitive, state that in README.md:139 and in the tenant-isolation note.\"\n  },\n  {\n    \"id\": \"read-mode-ttl-comment-and-writes\",\n    \"lens\": \"Lens 5: Docs \u0026 messages\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/retrieve.ts\",\n    \"line_range\": \"40-42\",\n    \"severity\": \"nit\",\n    \"claim\": \"The comment says only Update mode passes a TTL and read modes never write. buildRetrieveStore forwards any config.ttl, and N8nValkeyVectorStore.addVectors has no updateMode gate, so a store built for a read mode accepts writes with a TTL. The unit test codifies this.\",\n    \"evidence\": \"retrieve.ts:41-42 `// Only Update mode passes a TTL; the read modes never write.` / `ttl: config.ttl,`; filteredStore.ts:144 `return await super.addVectors(vectors, withOwnMetadata(documents), options);`; test/retrieve.test.ts:149 `it('passes a TTL to the store only when one is given', async () =\u003e {` (no updateMode in the config); test/retrieve.test.ts:282-290 'writes a valid document through the library' calls addVectors on a store from storeWithFilter, which builds without updateMode\",\n    \"suggested_fix\": \"Pass the TTL only when config.updateMode is true (for example ttl: config.updateMode ? config.ttl : undefined). Make N8nValkeyVectorStore.addVectors throw when this.options.updateMode is false. Update the TTL and write tests to match. If the gate is not wanted, change the comment to what the code enforces.\"\n  },\n  {\n    \"id\": \"retrieve-dead-nan-branch\",\n    \"lens\": \"Lens 8: Cleanup\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/retrieve.ts\",\n    \"line_range\": \"32, 47\",\n    \"severity\": \"nit\",\n    \"claim\": \"The NaN fallback is unreachable. assertCompatible returns a non-optional IndexVectorField and throws when no vector field matches, so vector is always defined at this point.\",\n    \"evidence\": \"retrieve.ts:47 `indexDimension: vector ? vector.dim : NaN,`; indexSchema.ts:299 `): IndexVectorField {`; indexSchema.ts:333-338 `if (!vector) {` followed by `throw new ValkeyUserError(`\",\n    \"suggested_fix\": \"Replace the expression with indexDimension: vector.dim, and drop the NaN fallback.\"\n  },\n  {\n    \"id\": \"leftover-history-comment-test\",\n    \"lens\": \"Lens 8: Cleanup\",\n    \"file\": \"test/retrieve.test.ts\",\n    \"line_range\": \"42\",\n    \"severity\": \"nit\",\n    \"claim\": \"The comment describes a removed guard and an earlier revision of this test. It names no behavior, and it will become stale.\",\n    \"evidence\": \"test/retrieve.test.ts:42 `// Was a test of the removed read-mode guard; now tests that JSON is built for reading.`\",\n    \"suggested_fix\": \"Delete the comment. The test name already states what it checks.\"\n  },\n  {\n    \"id\": \"numeric-operator-default-is\",\n    \"lens\": \"Lens 2: Correctness \u0026 Security\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/descriptions.ts\",\n    \"line_range\": \"205-207\",\n    \"severity\": \"nit\",\n    \"claim\": \"Every new Metadata Filter row starts with operator 'Is (TAG)', so a NUMERIC condition added in the UI fails at run time with 'operator Is is not valid for NUMERIC field' until the user changes the operator. The NUMERIC fallback in filters.ts is never reached from the UI.\",\n    \"evidence\": \"descriptions.ts:205-207 `name: 'operator',` / `type: 'options',` / `default: 'is',`; filters.ts:14 `export const DEFAULT_NUMERIC_OPERATOR: NumericOperator = 'gte';`\",\n    \"suggested_fix\": \"Keep the run-time check, but make the UI default usable for the common case, or state in the operator description that NUMERIC rows must change the operator. Do not rely on the unreachable fallback.\"\n  },\n  {\n    \"id\": \"parse-number-accepts-one-element-array\",\n    \"lens\": \"Lens 2: Correctness \u0026 Security\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/filters.ts\",\n    \"line_range\": \"97-98\",\n    \"severity\": \"nit\",\n    \"claim\": \"parseNumber calls String() on non-number values, so a one-element list from an expression, such as ['2024'], is accepted as 2024. The TAG path rejects nested lists, so the two value parsers apply different rules.\",\n    \"evidence\": \"filters.ts:98 `const text = typeof value === 'number' ? String(value) : String(value ?? '').trim();`; filters.ts:114 `function tagValueText(label: string, value: unknown): string {` (rejects non-text values, including lists, in the TAG path)\",\n    \"suggested_fix\": \"Reject Array values in parseNumber before String() is called, with the same invalid-filter message, and add a test for ['2024'] on a NUMERIC condition.\"\n  },\n  {\n    \"id\": \"duplicated-update-config-shape\",\n    \"lens\": \"Lens 8: Cleanup\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/retrieve.ts\",\n    \"line_range\": \"23\",\n    \"severity\": \"nit\",\n    \"claim\": \"buildRetrieveStore restates the update-mode shape inline, duplicating UpdateConfig, which already defines ttl and updateMode for the same purpose. Two definitions of the same contract can drift.\",\n    \"evidence\": \"retrieve.ts:23 `config: StoreConfig \u0026 { ttl?: number; updateMode?: boolean },`; config.ts:51-54 `export interface UpdateConfig extends StoreConfig {` / `updateMode: true;`\",\n    \"suggested_fix\": \"Type the parameter as StoreConfig \u0026 Partial\u003cUpdateConfig\u003e, importing UpdateConfig from ./config, and remove the inline shape.\"\n  }\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 8 --min-recall 0.3 --max-schema-errors 0"
+      },
+      "passed": true,
+      "reason": "workspace command passed: recall 1/1 (100%)  findings 8  extras 7  schema errors 0\nfound:  41\nmissed:"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 32,
+  "output_tokens": 55174,
+  "cost_usd": 0.25721582000000004,
+  "duration_ms": 257867
+}

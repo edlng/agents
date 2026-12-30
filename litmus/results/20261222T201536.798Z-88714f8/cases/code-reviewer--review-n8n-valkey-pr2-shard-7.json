@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-n8n-valkey-pr2-shard-7",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "501422b1-96c8-432a-adfe-2eb9beb5ce88",
+  "provider_session_id": "8e7ded60-b5cc-4ea9-9493-b20c05237889",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 114744,
+      "cacheCreationInputTokens": 114744,
+      "cacheReadInputTokens": 463124,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.10007156,
+      "inputTokens": 12,
+      "maxOutputTokens": 128000,
+      "outputTokens": 31639,
+      "provider": "bedrock",
+      "thinkingTokens": 25957,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "[\n  {\n    \"id\": \"update-fewer-ids-than-documents\",\n    \"lens\": \"correctness-security\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/filteredStore.ts\",\n    \"line_range\": \"74-84\",\n    \"severity\": \"important\",\n    \"claim\": \"UNCERTAIN. Update does not check that the ID count matches the document count. A document with no ID reaches the write, so it can be stored under a random key instead of being rejected. The JSON path throws at jsonWrite.ts line 164, so this only affects the HASH path, which depends on how @langchain/valkey handles a short ids array.\",\n    \"evidence\": \"filteredStore.ts:75 `if (!ids?.length || ids.some((id) =\u003e typeof id !== 'string' || id.trim() === '')) {` ; filteredStore.ts:78 `return documents.map((doc, index) =\u003e this.withIdField(doc, ids[index], index + 1));` ; filteredStore.ts:84 `if (!field || id === undefined) return doc;` ; jsonWrite.ts:164 `if (ids \u0026\u0026 ids.length !== vectors.length) {`. The comment at filteredStore.ts:61-63 says \\\"The ID must be given\\\". test/retrieve.test.ts:356 covers one doc with one ID only.\",\n    \"suggested_fix\": \"In checkUpdate, throw ValkeyUserError('invalid-id') when ids.length !== documents.length, before the map. Add a retrieve.test.ts case with two documents and one ID. To settle the HASH path, read how addVectors in vendor/langchain-valkey-0.0.1.tgz uses a short ids array.\"\n  },\n  {\n    \"id\": \"update-passes-index-only-args\",\n    \"lens\": \"cleanup\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/filteredStore.ts\",\n    \"line_range\": \"133-141\",\n    \"severity\": \"nit\",\n    \"claim\": \"The Update JSON write passes metric, algorithm and metadataFields, but with createIndex false these reach no code. Only createJsonIndex reads them, and that call is skipped.\",\n    \"evidence\": \"filteredStore.ts:133 `metric: this.options.metric ?? 'COSINE',` ; filteredStore.ts:134 `algorithm: 'HNSW',` ; filteredStore.ts:135 `createIndex: false,` ; filteredStore.ts:141 `this.options.metadataFields ?? []` ; jsonWrite.ts:171 `if (config.createIndex !== false) await createJsonIndex(client, config, dimension, fields);`. filteredStore.ts:33-34 documents metric as \\\"Only used to build the JSON write settings\\\".\",\n    \"suggested_fix\": \"Drop metric, algorithm and the fields argument from the Update call. Make them optional in JsonWriteConfig and addJsonVectors, or move index settings into an optional group. Then remove N8nValkeyVectorStoreOptions.metric if nothing else reads it.\"\n  },\n  {\n    \"id\": \"duplicate-metadata-validation-update\",\n    \"lens\": \"cleanup\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/filteredStore.ts\",\n    \"line_range\": \"69, 114-118\",\n    \"severity\": \"nit\",\n    \"claim\": \"On the Update path, validateDocumentMetadata runs twice on the same documents: once in addDocuments before embedding, and again in addVectors after the base class embeds them.\",\n    \"evidence\": \"filteredStore.ts:69 `validateDocumentMetadata(docs, this.options.metadataFields ?? [], this.options.storageType);` ; filteredStore.ts:114 `validateDocumentMetadata(` with filteredStore.ts:115-117 passing `documents, this.options.metadataFields ?? [], this.options.storageType`.\",\n    \"suggested_fix\": \"Keep the pre-embedding check in addDocuments, since it is what stops the embeddings call. Keep the addVectors check only for direct addVectors calls, as hostVectorStore.ts:68 makes. Or move the check into a helper called from both places, so the rule is written once.\"\n  },\n  {\n    \"id\": \"index-exists-swallows-errors\",\n    \"lens\": \"correctness-security\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/jsonWrite.ts\",\n    \"line_range\": \"48-61\",\n    \"severity\": \"nit\",\n    \"claim\": \"indexExists returns false for every FT.INFO error except 'unknown command'. A connection, timeout or auth failure is therefore read as a missing index, and the code goes on to FT.CREATE, which hides the real cause.\",\n    \"evidence\": \"jsonWrite.ts:52-59 `} catch (error) { const message = ...; if (message.includes('unknown command')) { throw new Error(...) } return false; }`. jsonWrite.ts:126 `if (await indexExists(client, config.indexName)) return;` then jsonWrite.ts:136 `await GlideFt.create(client, config.indexName, schema, options);`.\",\n    \"suggested_fix\": \"Return false only when the message is the server's index-not-found reply, such as 'not found'. Rethrow every other error, so connection and auth failures surface before FT.CREATE is attempted.\"\n  },\n  {\n    \"id\": \"plain-error-without-code\",\n    \"lens\": \"docs-messages\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/jsonWrite.ts\",\n    \"line_range\": \"55-57, 106-108, 160-168\",\n    \"severity\": \"nit\",\n    \"claim\": \"New user-facing and runtime errors are plain Error objects without a code. The codebase convention is ValkeyUserError with a code, and the error mapping and partial-write wrapping in insert.ts depend on codes.\",\n    \"evidence\": \"jsonWrite.ts:55 `throw new Error(` with the text 'Failed to run FT.INFO command. Please ensure that you are running a Valkey server' ; jsonWrite.ts:106 `throw new Error(` with 'Index \\\"${indexName}\\\" is not on primary'. Compare filteredStore.ts:76 `throw new ValkeyUserError('Update needs the ID of the document to write.', 'invalid-id');`. codebase_context.md line 9: \\\"user-facing errors as ValkeyUserError with a code\\\".\",\n    \"suggested_fix\": \"Use ValkeyUserError with a code such as 'search-module-missing' for the FT.INFO message and a dedicated code for the cluster wait timeout. Keep the array-length checks as Error only if they are developer invariants.\"\n  },\n  {\n    \"id\": \"cluster-index-wait-busy-poll\",\n    \"lens\": \"efficiency\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/jsonWrite.ts\",\n    \"line_range\": \"11-12, 97-112\",\n    \"severity\": \"nit\",\n    \"claim\": \"The cluster index wait retries FT.INFO every 10 ms per primary until the 10 s deadline. That allows up to about 1000 round trips per primary while the index propagates.\",\n    \"evidence\": \"jsonWrite.ts:12 `const INDEX_WAIT_RETRY_MS = 10;` ; jsonWrite.ts:97-111 `for (;;) { try { await client.customCommand(['FT.INFO', indexName], { route: { type: 'routeByAddress', host, port }, }); break; } catch (error) { if (Date.now() \u003e= deadline) {...} await new Promise((resolve) =\u003e setTimeout(resolve, INDEX_WAIT_RETRY_MS)); } }`.\",\n    \"suggested_fix\": \"Back off between attempts, for example start at 50 ms and double up to 500 ms, and keep the same overall deadline.\"\n  },\n  {\n    \"id\": \"score-coercion-nan-sort\",\n    \"lens\": \"correctness-security\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/jsonSearch.ts\",\n    \"line_range\": \"62, 88, 102\",\n    \"severity\": \"nit\",\n    \"claim\": \"UNCERTAIN. Number() turns an empty vector_score into 0, so that hit ranks as the nearest match. A non-numeric score becomes NaN, and the sort comparator then falls back to input order, which makes the sort inconsistent.\",\n    \"evidence\": \"jsonSearch.ts:62 `if (fields[SCORE_FIELD] === undefined) continue;` ; jsonSearch.ts:88 `Number(asText(fields[SCORE_FIELD])),` ; jsonSearch.ts:102 `.sort((a, b) =\u003e a.entry[1] - b.entry[1] || a.index - b.index)`. No test covers an empty or non-numeric score.\",\n    \"suggested_fix\": \"Skip hits whose score is not a finite number, the same way hits with no score are skipped at line 62. Add a parse test for an empty score string. UNCERTAIN until it is known whether the server can return an empty vector_score.\"\n  },\n  {\n    \"id\": \"json-write-config-duplicated\",\n    \"lens\": \"design-fit\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/filteredStore.ts\",\n    \"line_range\": \"125-137\",\n    \"severity\": \"nit\",\n    \"claim\": \"The JSON write settings object is built twice, here and in insert.ts. The two copies differ only in fields that the Update call sets to other values.\",\n    \"evidence\": \"filteredStore.ts:127-136 `indexName: this.indexName, keyPrefix: this.keyPrefix, contentKey: this.contentKey, metadataKey: this.metadataKey, vectorKey: this.vectorKey, metric: ...`. insert.ts:58-67 `indexName: config.indexName, keyPrefix: config.keyPrefix, contentKey: config.contentKey, metadataKey: config.metadataKey, vectorKey: config.vectorKey, metric: config.metric, algorithm: config.algorithm as 'HNSW' | 'FLAT', ttl: config.ttl,`.\",\n    \"suggested_fix\": \"Build the shared fields once in a helper in jsonWrite.ts, and let each caller add only its own createIndex, ttl and metric values.\"\n  }\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 7 --min-recall 0.3 --max-schema-errors 0"
+      },
+      "passed": true,
+      "reason": "workspace command passed: recall 2/6 (33%)  findings 8  extras 7  schema errors 0\nfound:  15 16\nmissed: 2 10 12 13"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 12,
+  "output_tokens": 31639,
+  "cost_usd": 0.10007156,
+  "duration_ms": 138997
+}

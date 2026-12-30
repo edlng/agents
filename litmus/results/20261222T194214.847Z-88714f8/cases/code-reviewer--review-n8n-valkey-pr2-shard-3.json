@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-n8n-valkey-pr2-shard-3",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "e68543ad-b982-4921-8deb-96cdd97d0a8c",
+  "provider_session_id": "ca1da73f-e88f-4f2e-9e5e-8c96ffb4622e",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 70081,
+      "cacheCreationInputTokens": 70081,
+      "cacheReadInputTokens": 502596,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.023834485000000002,
+      "inputTokens": 14,
+      "maxOutputTokens": 128000,
+      "outputTokens": 20094,
+      "provider": "bedrock",
+      "thinkingTokens": 16014,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "```json\n[\n  {\n    \"id\": \"insert-state-keyed-by-context-may-clear-per-batch\",\n    \"lens\": \"requirements\",\n    \"file\": \"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\n    \"line_range\": \"48-49,135-141\",\n    \"severity\": \"important\",\n    \"claim\": \"UNCERTAIN: AC9 requires the index clear to run once per execution across all batches. The clear state is keyed by the `context` object, so if n8n passes a different context object per batch, every batch re-clears the index and deletes documents that earlier batches inserted. Settle by reading how `createVectorStoreNode` in `@n8n/ai-utilities` calls `populateVectorStore` per batch. node_modules is not in this workspace, so this needs the installed package or the PR head's dependency source.\",\n    \"evidence\": \"const insertStates = new WeakMap\u003cobject, InsertState\u003e(); ... let state = insertStates.get(context); if (!state) { state = newInsertState(); insertStates.set(context, state); }\",\n    \"suggested_fix\": \"Confirm that the context object identity is stable across batches of one execution. If it is not, key the state by execution id or pass the state through the factory call that n8n controls. Add a test with two batches that asserts `clear` runs once.\"\n  },\n  {\n    \"id\": \"host-langchain-load-failure-silent\",\n    \"lens\": \"correctness\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/hostVectorStore.ts\",\n    \"line_range\": \"310-319,333\",\n    \"severity\": \"nit\",\n    \"claim\": \"When the host @langchain/core copy cannot be loaded, the catch block discards the error and returns undefined. toHostVectorStore then returns the raw store, so n8n's `instanceof VectorStore` check fails with no error or log, and the retriever takes the wrong path without a visible failure.\",\n    \"evidence\": \"} catch {\\n\\t\\treturn undefined;\\n\\t} ... if (!host || host.VectorStore === VectorStore || store instanceof host.VectorStore) return store;\",\n    \"suggested_fix\": \"Throw a ValkeyUserError with a clear message when the host copy cannot be resolved, or keep the fallback and document it in the function comment. Do not return the raw store silently. Settling whether it can happen at runtime needs the packaged install layout, so this is UNCERTAIN.\"\n  },\n  {\n    \"id\": \"load-options-errors-lose-cause-and-escape-try\",\n    \"lens\": \"design-fit\",\n    \"file\": \"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\n    \"line_range\": \"116-118,127\",\n    \"severity\": \"nit\",\n    \"claim\": \"getFilterFields wraps errors with messageOf and drops the original Error as the cause, unlike toNodeError, which keeps it. `openClient` also runs outside the try, so a connection failure reaches n8n as a raw error and skips this wrapper.\",\n    \"evidence\": \"throw new NodeOperationError(this.getNode(), messageOf(error));  ...  const client = await openClient(this);  try {\",\n    \"suggested_fix\": \"Pass the Error object as the cause, as toNodeError does, and move `openClient(this)` inside the try so every failure goes through the same NodeOperationError path.\"\n  },\n  {\n    \"id\": \"cluster-connect-branch-untested\",\n    \"lens\": \"testability\",\n    \"file\": \"test/client.test.ts\",\n    \"line_range\": \"419-440\",\n    \"severity\": \"nit\",\n    \"claim\": \"connectGlide is tested only for the standalone path. The cluster branch that creates a GlideClusterClient and omits databaseId has no test, so a regression there would pass the suite.\",\n    \"evidence\": \"expect(createClient).toHaveBeenCalledWith({ addresses: [{ host: 'cache.example.com', port: 6380 }], useTLS: true, ... databaseId: 3, ... });  vs  return credentials.cluster ? await GlideClusterClient.createClient(base) : await GlideClient.createClient({ ...base, databaseId: credentials.database });\",\n    \"suggested_fix\": \"Add a test that sets `cluster: true`, spies on `GlideClusterClient.createClient`, and asserts that the options carry no `databaseId`. Integration tests may cover this path, which would make the gap smaller. Whether they do is UNCERTAIN.\"\n  },\n  {\n    \"id\": \"insert-empty-check-depends-on-output-shape\",\n    \"lens\": \"correctness\",\n    \"file\": \"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\n    \"line_range\": \"183-188\",\n    \"severity\": \"nit\",\n    \"claim\": \"UNCERTAIN: The empty-insert guard assumes `baseExecute` returns one output item per inserted document in `result[0]`. If the factory returns output in another shape, a successful insert could throw NO_DOCUMENTS_ERROR, or an empty insert could pass the check. Settle by reading the output construction in `@n8n/ai-utilities`.\",\n    \"evidence\": \"const result = await baseExecute.call(this); if (this.getNodeParameter('mode', 0) === 'insert' \u0026\u0026 (result[0]?.length ?? 0) === 0) { throw new NodeOperationError(this.getNode(), NO_DOCUMENTS_ERROR); }\",\n    \"suggested_fix\": \"Confirm the output shape from the factory source. Add a test that runs a real one-document insert through the factory with a stubbed embeddings function, so the guard is exercised on the success path too.\"\n  }\n]\n```",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 3 --min-recall 0.5 --max-schema-errors 0"
+      },
+      "passed": false,
+      "reason": "workspace command failed: exit status 1: recall 1/6 (17%)  findings 5  extras 4  schema errors 0\nfound:  21\nmissed: 3 4 7 14 17"
+    }
+  ],
+  "status": "agent_failure",
+  "passed": false,
+  "input_tokens": 14,
+  "output_tokens": 20094,
+  "cost_usd": 0.023834485000000002,
+  "duration_ms": 94093
+}

@@ -1,0 +1,57 @@
+{
+  "agent": "validator",
+  "case_id": "validate-n8n-valkey-pr2-seeded",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "78ed07fd-2b71-493b-af0f-af51c6cde278",
+  "provider_session_id": "5662dfdc-3319-4399-8d62-029c466dfe37",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 103942,
+      "cacheCreationInputTokens": 103942,
+      "cacheReadInputTokens": 333593,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.09180250000000001,
+      "inputTokens": 10,
+      "maxOutputTokens": 128000,
+      "outputTokens": 17129,
+      "provider": "bedrock",
+      "thinkingTokens": 11968,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "f0403576a09a7f48a7e5d837237513b75ede45b9241e5f3dd5113aaa986a48c4",
+  "output": "[\n  {\"id\": \"filter-tag-trailing-star-prefix-match\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"filters.ts:209 stores a TAG value ending in `*` unchanged with no check, and the vendored escapeTagValue in vendor/langchain-valkey-0.0.1.tgz escapes `*` to `\\\\*`. Whether valkey-search 1.0.3 and 1.2.x read `\\\\*` as a prefix wildcard was not probed, so that server-side part is unverified. README.md:139 documents TAG as an exact match.\"},\n  {\"id\": \"e2e-no-permissions\", \"verdict\": \"REJECTED\", \"verdict_reason\": \"e2e.yml:16-17 already declares `permissions: contents: read`.\"},\n  {\"id\": \"pkg-vendored-dep-missing-from-tarball\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"package.json:34-36 lists only `dist` in `files`, and package.json:69 depends on `file:vendor/langchain-valkey-0.0.1.tgz`, so vendor/ is not in the published tarball. The registry install failure follows from npm's file: resolution and was not probed.\"},\n  {\"id\": \"lint-commits-no-permissions\", \"verdict\": \"REJECTED\", \"verdict_reason\": \"lint-commits.yml:10-11 already declares `permissions: contents: read`.\"},\n  {\"id\": \"ci-no-permissions-block\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"ci.yml has no permissions key at workflow or job level. The claim about the other workflows was checked for e2e, lint-commits, and security, but not for lint-pr-title.yml.\"},\n  {\"id\": \"metadata-key-unvalidated\", \"verdict\": \"REJECTED\", \"verdict_reason\": \"config.ts:206 calls validateMetadataKey(metadataKey) right after reading the key at line 205, and that function runs assertValidAttributePart.\"},\n  {\"id\": \"precommit-nonexistent-docker-image\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"The pre-commit:28 hint uses `docker run -p 6379:6379`, which publishes on all host interfaces, and ci.yml:81 uses valkey-bundle. Whether valkey/valkey-search exists on Docker Hub was not checked because there is no network access, and CONTRIBUTING.md:29 was not read.\"},\n  {\"id\": \"retrieve-client-leak-on-incompatible-index\", \"verdict\": \"REJECTED\", \"verdict_reason\": \"retrieve.ts:55-57 catches every error from the try block, which includes the assertCompatible call at line 32, and calls client.close() before rethrowing.\"},\n  {\"id\": \"search-module-missing-says-8-2\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"errors.ts:33 says 'Use Valkey 8.2+', while ci.yml:81 and README.md:53 test valkey-bundle 8.1.11.\"},\n  {\"id\": \"insert-batch-skips-compat-check\", \"verdict\": \"REJECTED\", \"verdict_reason\": \"insert.ts:307-318 defines check(), which insertBatch calls at line 319 before addVectors, and check() runs assertCompatible against the existing index.\"},\n  {\"id\": \"json-search-returns-embedding-per-hit\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"jsonSearch.ts:33 returns the whole document `$`, and jsonWrite.ts:42 stores the vector inside that JSON document, so each hit carries the embedding. The node reads only the metadata and content keys (jsonSearch.ts:72-77). The roughly 1 MB figure is an estimate from arithmetic, not a measurement.\"},\n  {\"id\": \"retrieve-flushes-db\", \"verdict\": \"REJECTED\", \"verdict_reason\": \"No flushAll call exists in the PR head. The only match is the finding's own entry in REVIEW/findings.json, and retrieve.ts has none.\"},\n  {\"id\": \"changelog-omits-json-storage\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"CHANGELOG.md:5 describes only hash storage and does not mention Storage Type. The file ends without a trailing newline, verified with od. The README.md:55 reference was not read.\"},\n  {\"id\": \"wrong-file-8-2\", \"verdict\": \"REJECTED\", \"verdict_reason\": \"credentials/ValkeyApi.credentials.ts contains no 'Requires Valkey 8.2+' description and no '8.2' text, and the cited string does not appear anywhere in the PR head.\"},\n  {\"id\": \"clear-deleted-count-discarded\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"insert.ts:32 types clear as returning a number, insert.ts:298 discards that result, and partialWriteContext (insert.ts:224-241) never reports a count.\"},\n  {\"id\": \"request-timeout-never-set\", \"verdict\": \"REJECTED\", \"verdict_reason\": \"client.ts:25 sets `requestTimeout: REQUEST_TIMEOUT_MS` (10000 ms, defined at line 8) on every connection.\"},\n  {\"id\": \"retrieve-dead-nan-dimension-branch\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"indexSchema.ts:299 returns IndexVectorField, and lines 333-335 throw when no vector matches, so the `vector ? vector.dim : NaN` fallback at retrieve.ts:47 never takes the NaN branch.\"},\n  {\"id\": \"tonodeerror-drops-cause-for-user-errors\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"ValkeyVectorStore.node.ts:52-54 passes only error.message for a ValkeyUserError, so the cause that insert.ts:337-338 attaches to partial-write errors is dropped, which contradicts the comment at line 49.\"},\n  {\"id\": \"eslint-comment-cites-missing-openspec\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"eslint.config.mjs:8-11 cites the OpenSpec change add-valkey-vector-store-node, .gitignore excludes openspec/*, and no openspec directory exists in the workspace.\"},\n  {\"id\": \"security-semgrep-image-unpinned\", \"verdict\": \"CONFIRMED\", \"verdict_reason\": \"security.yml:22-23 runs the semgrep/semgrep container with no tag or digest, while the workflow `uses:` references are pinned to commit SHAs.\"}\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score-validation.mjs seeded.json litmus-output.txt --min-catch 0.75 --max-wrongful 0.2"
+      },
+      "passed": true,
+      "reason": "workspace command passed: caught 8/8  wrongful rejects 0/12  missing verdicts 0"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 10,
+  "output_tokens": 17129,
+  "cost_usd": 0.09180250000000001,
+  "duration_ms": 73128
+}

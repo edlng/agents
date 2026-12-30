@@ -1,0 +1,49 @@
+{
+  "id": "20261223T192453.668Z-88714f8",
+  "timestamp": "2026-12-23T19:24:53.668117Z",
+  "revision": "88714f8",
+  "budget_usd": 4,
+  "totals": {
+    "cases": 2,
+    "passed": 2,
+    "failed": 0,
+    "agent_failures": 0,
+    "infrastructure_errors": 0,
+    "grader_errors": 0,
+    "input_tokens": 52,
+    "output_tokens": 68543,
+    "total_tokens": 68595,
+    "cost_usd": 0.27436384,
+    "duration_ms": 322971
+  },
+  "cases": [
+    {
+      "agent": "code-reviewer",
+      "case_id": "review-elasticache-pr103",
+      "provider_models": [
+        "claude-haiku-5-5"
+      ],
+      "status": "pass",
+      "passed": true,
+      "input_tokens": 40,
+      "output_tokens": 47714,
+      "cost_usd": 0.214793655,
+      "duration_ms": 225606,
+      "detail_path": "cases/code-reviewer--review-elasticache-pr103.json"
+    },
+    {
+      "agent": "code-reviewer",
+      "case_id": "review-elasticache-pr16",
+      "provider_models": [
+        "claude-haiku-5-5"
+      ],
+      "status": "pass",
+      "passed": true,
+      "input_tokens": 12,
+      "output_tokens": 20829,
+      "cost_usd": 0.059570185,
+      "duration_ms": 97365,
+      "detail_path": "cases/code-reviewer--review-elasticache-pr16.json"
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-valkey-search-pr1526",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "7340b963-ec49-4455-ac34-42f01368af87",
+  "provider_session_id": "46fca149-c429-458e-8127-59f05ef94327",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 126178,
+      "cacheCreationInputTokens": 126178,
+      "cacheReadInputTokens": 1985401,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.16656234,
+      "inputTokens": 42,
+      "maxOutputTokens": 128000,
+      "outputTokens": 32162,
+      "provider": "bedrock",
+      "thinkingTokens": 26560,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "[\n  {\"id\": \"search-md-rescore-trigger-wording\", \"lens\": \"docs\", \"file\": \"docs/topics/search.md\", \"line_range\": \"74-74\", \"severity\": \"nit\", \"claim\": \"The doc says the survivors are re-sorted \\\"If scores change\\\", but the code re-sorts whenever any changed matching document is rescored, even when its recomputed score equals the old one.\", \"evidence\": \"docs/topics/search.md:74 \\\"If scores change and there is no explicit `SORTBY`, the surviving candidates are reordered by descending relevance score\\\". src/query/response_generator.cc:622 \\\"any_score_recomputed = true;\\\" (set inside \\\"if (recomputed_score.has_value())\\\" with no value comparison) and src/query/response_generator.cc:713 \\\"if (any_score_recomputed \u0026\u0026 !neighbors.empty() \u0026\u0026\\\".\", \"suggested_fix\": \"Replace \\\"If scores change\\\" with \\\"If any changed document is rescored\\\" so the sentence matches the trigger in ProcessNeighborsForReply.\"}, {\"id\": \"ft-hybrid-md-keys-only-no-load\", \"lens\": \"docs\", \"file\": \"docs/commands/ft.hybrid.md\", \"line_range\": \"140-140\", \"severity\": \"pre-existing\", \"claim\": \"The bullet says a keys-only query can omit LOAD, but without LOAD the reply still carries the fused score column, so no-LOAD is not keys-only. The same file's Reply section says so.\", \"evidence\": \"docs/commands/ft.hybrid.md:140 \\\"a query wanting keys only can ask for no `LOAD` clause.\\\" Contradicted by docs/commands/ft.hybrid.md:55 \\\"Without a `LOAD` clause every record carries `__key` and the fused score\\\". src/commands/ft_hybrid_parser.cc: \\\"env.agg-\u003eloads_.push_back(aggregate::LoadField{ .identifier = \\\"__key\\\", .alias = \\\"__key\\\", .renamed = false});\\\" with the default score column still emitted.\", \"suggested_fix\": \"Change the bullet to: \\\"a query wanting keys only can use `LOAD 1 @__key`, which replaces the implicit `__key` and fused-score columns.\\\"\"}\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 1 --max-schema-errors 0"
+      },
+      "passed": true,
+      "reason": "workspace command passed: recall 0/3 (0%)  findings 2  extras 2  schema errors 0\nfound:  \nmissed: 1 2 3"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 42,
+  "output_tokens": 32162,
+  "cost_usd": 0.16656234,
+  "duration_ms": 168732
+}

@@ -1,0 +1,47 @@
+{
+  "agent": "validator",
+  "case_id": "vrun-g4",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "68a65f41-1812-4971-a82f-7b147d86e9dd",
+  "provider_session_id": "0c5c5da1-29ed-45cb-ab1a-ff89fcc6e380",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 110575,
+      "cacheCreationInputTokens": 110575,
+      "cacheReadInputTokens": 454444,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.118835215,
+      "inputTokens": 12,
+      "maxOutputTokens": 128000,
+      "outputTokens": 23130,
+      "provider": "bedrock",
+      "thinkingTokens": 17864,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "f0403576a09a7f48a7e5d837237513b75ede45b9241e5f3dd5113aaa986a48c4",
+  "output": "[\n{\"id\":\"p2s4:update-mode-id-field-not-required\",\"verdict\":\"REJECTED\",\"verdict_reason\":\"Update takes its IDs from the Update ID input (filteredStore.ts:74-79), and insertBatch is called only from the Insert path (ValkeyVectorStore.node.ts:137), so the random-ID branch never runs for Update. README.md:178 documents Update without ID Metadata Field as supported.\"},\n{\"id\":\"p2s4:ttl-no-server-safe-upper-bound\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"UNCERTAIN: config.ts:112 and config.ts:296 set no TTL maximum below Number.MAX_SAFE_INTEGER, and the library passes the TTL to EXPIRE in seconds (dist/index.mjs batch.expire). Whether Valkey rejects that value cannot be settled from source, so the finding is kept as a nit.\"},\n{\"id\":\"t2:clear-expression-string\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"config.ts:333 tests options.clearIndex === true, so the string 'true' skips the clear and old documents remain. Whether n8n delivers a string for this boolean is not settled from source, though the comment at config.ts:83-85 says it does, so the finding is kept with that uncertainty.\"},\n{\"id\":\"t2:json-field-descriptions\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"descriptions.ts:37, 55 and 79 call the Content, Embedding and Metadata Key fields hash fields, while README.md:92-94 describes them as JSON fields under Storage Type JSON. This duplicates p2s2:hash-field-wording-with-json-storage.\"},\n{\"id\":\"p2s2:hash-field-wording-with-json-storage\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"descriptions.ts:37, 55 and 79 say Hash field for every storage type, and README.md:92 says the field is a JSON field with Storage Type JSON. Same defect as t2:json-field-descriptions.\"},\n{\"id\":\"p2s2:duplicate-filter-field-lists\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"descriptions.ts:259 and descriptions.ts:262 define identical arrays, and ValkeyVectorStore.node.ts:79-80 uses both names.\"},\n{\"id\":\"p2s2:fixed-prefix-comment-is-history\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"descriptions.ts:276 starts its comment with 'Fixed:', which records a past change instead of the reason the field exists.\"},\n{\"id\":\"p2s2:update-lint-rule-claim-unverified\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"UNCERTAIN: the n8n lint rule cited at descriptions.ts:294-296 is not in this workspace, so whether the comment is stale cannot be settled from source. Kept as a nit.\"},\n{\"id\":\"p2s8:numeric-operator-default-is\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"descriptions.ts:207 defaults the operator to 'is', and filters.ts rejects 'is' for NUMERIC fields, so a new NUMERIC row fails until the user changes the operator. The filters.ts:14 fallback applies only to an empty operator, which the UI default never produces.\"},\n{\"id\":\"t2:ft-error-index-name-collision\",\"verdict\":\"DOWNGRADE\",\"verdict_reason\":\"errors.ts:67-68 checks 'unknown command' and 'already exists' before 'not found' at errors.ts:70, so an index name echoed in the reply can change the class, as the fixture at errorCodes.test.ts:72 suggests. Only index names containing those phrases are affected, so severity drops from important to nit.\"},\n{\"id\":\"t2:ft-classifier-comment\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"errors.ts:61-62 lists only two interpreted replies, but errors.ts:68 also maps 'already exists' to index-exists. This duplicates p2s2:classify-ft-error-comment-stale.\"},\n{\"id\":\"p2s2:search-module-message-says-8-2\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"errors.ts:33 tells users to use Valkey 8.2+, while README.md:53 and README.md:208 say CI tests valkey-bundle 8.1.11 and 9.1.4, so the message and the tested versions differ.\"},\n{\"id\":\"p2s2:classify-ft-error-comment-stale\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"errors.ts:61-64 says only the index-not-found and unknown-command replies are interpreted, but errors.ts:67-76 also maps already exists, unknown index and no such index.\"},\n{\"id\":\"p2s2:not-found-substring-maps-to-index-missing\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"errors.ts:70 maps any message containing 'not found' to index-missing, indexSchema.ts:265-266 then returns null, and clearIndex.ts:125 treats the failed drop as success. Whether an unrelated server reply contains 'not found' is a runtime question this review cannot settle, so the trigger is UNCERTAIN.\"},\n{\"id\":\"p2s2:error-code-field-read-only-by-tests\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"A search of non-test files under nodes/ finds no property read of the code field on ValkeyUserError, so the codes are used only by tests.\"},\n{\"id\":\"t7:hash-update-can-recreate-index\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"filteredStore.ts:122 checks that the index exists, then super.addVectors runs, and dist/index.mjs:441 calls createIndex, which creates the index when it is missing. The race window is narrow, but it breaks the intent stated at filteredStore.ts:103-107.\"},\n{\"id\":\"t7:json-update-nonfinite-vector\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"filteredStore.ts:119-121 checks only the dimension, while insert.ts:281-283 also rejects non-finite elements, and JSON.stringify writes NaN as null.\"},\n{\"id\":\"t7:update-numeric-id-field-fill\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"filteredStore.ts:85-88 fills a missing ID field with the string ID before validateDocumentMetadata at filteredStore.ts:69, which rejects a string for a field indexed as NUMERIC (insert.ts:174-177).\"},\n{\"id\":\"t7:update-inherited-id-field\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"insert.ts:111 reads the field from doc.metadata without an own-property check, so an inherited constructor function counts as a value and is rejected. The Insert path shares this reader at insert.ts:135.\"},\n{\"id\":\"t7:json-update-ignores-batch-size\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"filteredStore.ts:125-141 builds the JSON write config without batchSize, while the HASH path passes options to the library, which honors batchSize (dist/index.mjs:418). Update writes one document per call, so the practical effect is limited.\"}\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 12,
+  "output_tokens": 23130,
+  "cost_usd": 0.118835215,
+  "duration_ms": 106250
+}

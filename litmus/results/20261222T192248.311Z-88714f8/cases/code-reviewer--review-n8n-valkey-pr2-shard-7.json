@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-n8n-valkey-pr2-shard-7",
+  "model": "sonnet",
+  "provider_models": [
+    "claude-sonnet-5"
+  ],
+  "provider_request_model": "claude-sonnet-5",
+  "provider_response_id": "492a122c-e692-4ceb-be42-5c95d2cdf0f8",
+  "provider_session_id": "9ef51b7f-024a-4a06-bcde-2ddbe0877ed0",
+  "provider_model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 118178,
+      "cacheCreationInputTokens": 118178,
+      "cacheReadInputTokens": 1335157,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.7305864000000001,
+      "inputTokens": 30,
+      "maxOutputTokens": 64000,
+      "outputTokens": 16805,
+      "provider": "bedrock",
+      "thinkingTokens": 13439,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "```json\n[\n  {\n    \"id\": \"jsonwrite-indexexists-swallows-errors\",\n    \"lens\": \"correctness\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/jsonWrite.ts\",\n    \"line_range\": \"370-383\",\n    \"severity\": \"nit\",\n    \"claim\": \"indexExists() treats every FT.INFO failure other than \\\"unknown command\\\" as \\\"index does not exist\\\", instead of only treating \\\"index missing\\\" replies that way, so a transient error (ACL denial, timeout, OOM) silently falls through to an FT.CREATE attempt rather than being reported.\",\n    \"evidence\": \"} catch (error) {\\n\\t\\tconst message = error instanceof Error ? error.message : String(error);\\n\\t\\tif (message.includes('unknown command')) {\\n\\t\\t\\tthrow new Error(...)\\n\\t\\t}\\n\\t\\treturn false;\\n\\t}\",\n    \"suggested_fix\": \"Reuse classifyFtError from ./errors (as indexSchema.ts's readIndexInfo does) and only return false for 'index-missing', rethrowing 'other' errors unchanged, so an ACL/timeout failure surfaces instead of triggering an FT.CREATE attempt.\"\n  },\n  {\n    \"id\": \"jsonwrite-redundant-ftinfo-per-insert-batch\",\n    \"lens\": \"efficiency\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/jsonWrite.ts\",\n    \"line_range\": \"442-462\",\n    \"severity\": \"nit\",\n    \"claim\": \"createJsonIndex calls GlideFt.info again inside addJsonVectors even though insert.ts's check() already read FT.INFO for the same index moments earlier in the same batch, adding a redundant round trip to every JSON-storage insert batch.\",\n    \"evidence\": \"export async function createJsonIndex(\\n\\tclient: ValkeyClient,\\n\\tconfig: JsonWriteConfig,\\n\\tdimension: number,\\n\\tfields: MetadataField[],\\n): Promise\u003cvoid\u003e {\\n\\tif (await indexExists(client, config.indexName)) return;\",\n    \"suggested_fix\": \"Thread the IndexInfo (or a simple existsAlready boolean) that insert.ts's check() already obtained through to addJsonVectors/createJsonIndex, the same way Update already does with createIndex: false, instead of re-querying FT.INFO.\"\n  },\n  {\n    \"id\": \"jsonsearch-silent-empty-on-non-parseable-document\",\n    \"lens\": \"correctness\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/jsonSearch.ts\",\n    \"line_range\": \"258-271\",\n    \"severity\": \"nit\",\n    \"claim\": \"When the `$` field of a JSON search hit is missing or not valid JSON, parseJsonSearchResults silently returns an empty-content, empty-metadata Document instead of surfacing that the server reply could not be parsed, which can hide a real schema/version mismatch as a document that looks empty.\",\n    \"evidence\": \"let stored: Record\u003cstring, unknown\u003e = {};\\n\\t\\ttry {\\n\\t\\t\\tconst parsed: unknown = JSON.parse(asText(fields[DOCUMENT_PATH]));\\n\\t\\t\\tif (parsed \u0026\u0026 typeof parsed === 'object' \u0026\u0026 !Array.isArray(parsed)) {\\n\\t\\t\\t\\tstored = parsed as Record\u003cstring, unknown\u003e;\\n\\t\\t\\t}\\n\\t\\t} catch {\\n\\t\\t\\tstored = {};\\n\\t\\t}\",\n    \"suggested_fix\": \"Log or include a diagnostic note when the document text fails to parse as JSON, so a malformed reply is distinguishable from a genuinely empty document.\"\n  }\n]\n```",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 7 --min-recall 0.3 --max-schema-errors 0"
+      },
+      "passed": true,
+      "reason": "workspace command passed: recall 2/6 (33%)  findings 3  extras 1  schema errors 0\nfound:  12 16\nmissed: 2 10 13 15"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 30,
+  "output_tokens": 16805,
+  "cost_usd": 0.7305864000000001,
+  "duration_ms": 209785
+}

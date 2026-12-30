@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-elasticache-pr70",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "71806c8a-b281-4169-bd93-c278ebaf262e",
+  "provider_session_id": "427e3fb0-a0b2-48b2-8af6-f8d6bae67f47",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 85317,
+      "cacheCreationInputTokens": 85317,
+      "cacheReadInputTokens": 320855,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.019121175,
+      "inputTokens": 10,
+      "maxOutputTokens": 128000,
+      "outputTokens": 10494,
+      "provider": "bedrock",
+      "thinkingTokens": 6184,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "```json\n[\n  {\n    \"id\": \"connection-refresh-error-swallowed\",\n    \"lens\": \"correctness\",\n    \"file\": \"node/src/connection.ts\",\n    \"line_range\": \"422-431\",\n    \"severity\": \"nit\",\n    \"claim\": \"A failed token refresh after AUTH rejection is silently discarded, so the next reconnect retries with the same rejected cached token and the cause is lost.\",\n    \"evidence\": \"`if (error instanceof PhotonAuthenticationRejected) {` / `await this.refreshAuthentication().catch(() =\u003e undefined);` / `private async refreshAuthentication(): Promise\u003cvoid\u003e {` / `await this.authProvider.refreshAuth?.();`\",\n    \"suggested_fix\": \"Keep the original AUTH error as the thrown value but attach the refresh failure as a cause or log it without a secret, instead of `.catch(() =\u003e undefined)`. Matches the repo rule against silently swallowed exceptions.\"\n  },\n  {\n    \"id\": \"connection-unexpected-reply-forces-refresh\",\n    \"lens\": \"correctness\",\n    \"file\": \"node/src/connection.ts\",\n    \"line_range\": \"838-842\",\n    \"severity\": \"nit\",\n    \"claim\": \"A non-error, non-OK AUTH reply now uses the rejection class, so it triggers a forced credential refresh (`forceRefresh: true`) that was not triggered before this change.\",\n    \"evidence\": \"`throw new PhotonAuthenticationRejected(`IAM AUTH failed: unexpected reply ${String(reply)}`);`\",\n    \"suggested_fix\": \"Keep `PhotonConnectionError` for the unexpected-reply branch and reserve `PhotonAuthenticationRejected` for the `RespError` branch at line 836, unless the protocol anomaly is meant to rotate credentials. If it is, add a test and state it in the README.\"\n  },\n  {\n    \"id\": \"auth-manager-close-before-init-leaks-timers\",\n    \"lens\": \"correctness\",\n    \"file\": \"node/src/auth.ts\",\n    \"line_range\": \"224-246\",\n    \"severity\": \"nit\",\n    \"claim\": \"`IamAuthTokenManager.close()` is a no-op when called before the first `getAuth`/`ready`, and nothing marks the manager closed, so a later `getAuth` creates a manager whose background refresh timers are never stopped.\",\n    \"evidence\": \"`close(): void {` / `void this.managerPromise?.then((manager) =\u003e manager.close()).catch(() =\u003e undefined);` (with `managerPromise` still `undefined`)\",\n    \"suggested_fix\": \"Add a `closed` flag set in `close()`, and in `initialize()` close the created manager immediately (or reject) when `closed` is true. Only the exported class is affected; `index.ts` does not export it, so impact is limited to internal and direct imports.\"\n  },\n  {\n    \"id\": \"refresh-interval-validation-delegated\",\n    \"lens\": \"requirements\",\n    \"file\": \"node/src/client.ts\",\n    \"line_range\": \"63-74\",\n    \"severity\": \"nit\",\n    \"claim\": \"UNCERTAIN: the documented `iamRefreshAfterSeconds` range (greater than 0, less than 880) is not checked by Photon. Values pass straight to the toolkit, so an invalid value depends on toolkit behavior that cannot be checked here.\",\n    \"evidence\": \"`...(options.iamRefreshAfterSeconds === undefined ? {} : { refreshAfterSeconds: options.iamRefreshAfterSeconds }),`; README: `values must be greater than zero and less than 880 seconds`\",\n    \"suggested_fix\": \"Validate the range in Photon with `PhotonConfigError`, following the existing `timerDelay` pattern in `session.ts`, so behavior does not depend on the vendored toolkit. This settles the UNCERTAIN claim.\"\n  },\n  {\n    \"id\": \"vendor-toolkit-bump-unverifiable\",\n    \"lens\": \"tooling\",\n    \"file\": \"node/vendor/developer-toolkit-elasticache\",\n    \"line_range\": \"1\",\n    \"severity\": \"nit\",\n    \"claim\": \"UNCERTAIN: the submodule bump from b79179f to 7d7f246 is the source of the refresh, safety-margin, and error-message behavior the tests assert, but the submodule directory is empty in this workspace, so that behavior cannot be checked here.\",\n    \"evidence\": \"`+Subproject commit 7d7f2466c8da838d91f92ee85bfe2dbd454b4626`; the directory listing shows no files under `node/vendor/developer-toolkit-elasticache`\",\n    \"suggested_fix\": \"Confirm in a checkout with the submodule initialized that `ElastiCacheIAMAuthTokenManager` exists at 7d7f246, that `refreshAfterSeconds` is rejected at 880 with a message containing `refreshAfterSeconds`, and that `refreshToken()` mints a new token. The `auth.test.ts` assertion at diff lines 627-636 depends on this.\"\n  },\n  {\n    \"id\": \"test-no-end-to-end-managed-rotation\",\n    \"lens\": \"testability\",\n    \"file\": \"node/test/connection.test.ts\",\n    \"line_range\": \"727-744 (diff hunk)\",\n    \"severity\": \"nit\",\n    \"claim\": \"No test runs a managed provider through a real AUTH rejection, reconnect, and rotated token. The connector test uses a hand-built provider, and the client test mocks `buildCacheAuthProvider`.\",\n    \"evidence\": \"`const authProvider = Object.assign(() =\u003e [\\\"test-user\\\", \\\"cached-token\\\"] as [string, string], {` / `refreshAuth: vi.fn(async () =\u003e [\\\"test-user\\\", \\\"replacement-token\\\"] as [string, string]),`\",\n    \"suggested_fix\": \"Add a session-level test with a mock cache that rejects the first AUTH and accepts the second. Use a `buildCacheAuthProvider`-backed provider with a rotating credential mock. Assert that the second AUTH carries the rotated token and that `credentialProvider` was called with `{ forceRefresh: true }`.\"\n  },\n  {\n    \"id\": \"docs-java-parity-claim-unverified\",\n    \"lens\": \"docs\",\n    \"file\": \"node/README.md\",\n    \"line_range\": \"145-147\",\n    \"severity\": \"nit\",\n    \"claim\": \"UNCERTAIN: the README says the caller-owned provider matches Java's explicitly constructed `IamAuthTokenManager`, but no such class exists under `java/` in this workspace.\",\n    \"evidence\": \"`constructed `IamAuthTokenManager`.`; search of `java/` for `IamAuthTokenManager` returned no matches\",\n    \"suggested_fix\": \"Link the Java class or file in the README, or remove the parity claim if the Java client does not have this class. Check against the Java source in the same commit.\"\n  },\n  {\n    \"id\": \"dead-iam-auth-token-provider\",\n    \"lens\": \"cleanup\",\n    \"file\": \"node/src/auth.ts\",\n    \"line_range\": \"134-183\",\n    \"severity\": \"nit\",\n    \"claim\": \"UNCERTAIN: `IamAuthTokenProvider` appears to have no production caller after this change, because `client.ts` now calls `buildCacheAuthProvider`, which uses the manager.\",\n    \"evidence\": \"`/** Credential provider that signs a fresh IAM token for every call. */` / `export class IamAuthTokenProvider {`; `client.ts` line 65: `? await buildCacheAuthProvider({`\",\n    \"suggested_fix\": \"Confirm with `rg IamAuthTokenProvider node/src node/test` that only `auth.ts` and its tests reference it. If so, remove it and its tests, or keep it only if it is a documented public export.\"\n  }\n]\n```",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 1 --max-schema-errors 0"
+      },
+      "passed": false,
+      "reason": "workspace command failed: exit status 1: recall 0/6 (0%)  findings 8  extras 8  schema errors 1\nfound:  \nmissed: 1 2 3 4 5 6\nschema: test-no-end-to-end-managed-rotation: line_range \"727-744 (diff hunk)\" is not a line number or range"
+    }
+  ],
+  "status": "agent_failure",
+  "passed": false,
+  "input_tokens": 10,
+  "output_tokens": 10494,
+  "cost_usd": 0.019121175,
+  "duration_ms": 52558
+}

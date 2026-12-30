@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-n8n-valkey-pr2-shard-3",
+  "model": "opus",
+  "provider_models": [
+    "claude-opus-5-5"
+  ],
+  "provider_request_model": "opus",
+  "provider_response_id": "ff191a5b-bc13-453b-93b7-95f06d34a960",
+  "provider_session_id": "9a9730e6-7d49-4000-9ca6-9925ef222c0b",
+  "provider_model_usage": {
+    "claude-opus-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 84422,
+      "cacheCreationInputTokens": 84422,
+      "cacheReadInputTokens": 966118,
+      "canonicalModel": "claude-opus-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.8681456000000001,
+      "inputTokens": 28,
+      "maxOutputTokens": 128000,
+      "outputTokens": 12635,
+      "provider": "bedrock",
+      "thinkingTokens": 7448,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "```json\n[\n  {\n    \"id\": \"vector-store-client-leak-on-filter-read\",\n    \"lens\": \"correctness\",\n    \"file\": \"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\n    \"line_range\": \"154-155\",\n    \"severity\": \"nit\",\n    \"claim\": \"In getVectorStoreClient, readFilterRows(get) runs after openClient as a call argument. If reading the metadataFilter parameter throws, for example when an expression in a filter value fails to evaluate, buildRetrieveStore never runs, nothing closes the connected client, and the Glide connection leaks.\",\n    \"evidence\": \"const client = await openClient(context);\\n\\t\\t\\tconst store = await buildRetrieveStore(client, config, embeddings, readFilterRows(get));\",\n    \"suggested_fix\": \"Read the rows before connecting, for example `const rows = readFilterRows(get);` above `openClient(context)`, then pass `rows` to buildRetrieveStore. The function then reads every parameter before it opens a client.\",\n    \"uncertain\": \"true\"\n  },\n  {\n    \"id\": \"clear-once-per-node-run-not-per-execution\",\n    \"lens\": \"requirements\",\n    \"file\": \"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\n    \"line_range\": \"42-43\",\n    \"severity\": \"nit\",\n    \"claim\": \"AC9 says 'The clear runs once per execution, across all batches', but insertStates is keyed by the IExecuteFunctions context, which exists once per node run. Inside a Loop Over Items workflow, each iteration runs Delete Index and Documents again and deletes the documents that earlier iterations of the same execution inserted. The README says 'once per run', so the PR body and the README disagree. Whether n8n creates a new context for each loop iteration would settle it.\",\n    \"evidence\": \"/** Insert state per execution; the factory passes the same context to every batch. */\\nconst insertStates = new WeakMap\u003cobject, InsertState\u003e();\",\n    \"suggested_fix\": \"Change the comment and the PR text to 'once per node run'. Also warn in the README that a loop re-runs the clear on every iteration. If the clear really must run once per execution, key the state on the execution ID, for example `context.getExecutionId()`.\",\n    \"uncertain\": \"true\"\n  },\n  {\n    \"id\": \"insert-state-shared-across-index-names\",\n    \"lens\": \"correctness\",\n    \"file\": \"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\n    \"line_range\": \"130-136\",\n    \"severity\": \"nit\",\n    \"claim\": \"Each call reads the InsertState from the context alone, but readInsertConfig reads parameters for each itemIndex. If valkeyIndex is an expression that resolves to different indexes for different items, `state.cleared` set for the first index keeps the second index from being cleared. `seenIds` also rejects a legitimate ID that is reused in a different index.\",\n    \"evidence\": \"let state = insertStates.get(context);\\n\\t\\tif (!state) {\\n\\t\\t\\tstate = newInsertState();\\n\\t\\t\\tinsertStates.set(context, state);\\n\\t\\t}\\n\\t\\ttry {\\n\\t\\t\\tconst config = readInsertConfig(reader(context, itemIndex));\",\n    \"suggested_fix\": \"Key the state on context and config.indexName, for example a `Map\u003cstring, InsertState\u003e` per context. The other option is to reject an index name that changes within one execution.\",\n    \"uncertain\": \"true\"\n  },\n  {\n    \"id\": \"to-node-error-drops-cause\",\n    \"lens\": \"docs\",\n    \"file\": \"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\n    \"line_range\": \"49-54\",\n    \"severity\": \"nit\",\n    \"claim\": \"The doc comment says toNodeError keeps the original message and cause. The ValkeyUserError branch passes only error.message, so the cause is lost, including the original error that insertBatch attaches to its 'partial-write' wrapper.\",\n    \"evidence\": \"/** Converts every error into a NodeOperationError, keeping the original message and cause. */\\n...\\n\\t\\tthrow new NodeOperationError(context.getNode(), error.message, { itemIndex });\",\n    \"suggested_fix\": \"Pass the cause through, for example `new NodeOperationError(context.getNode(), error, { itemIndex, message: error.message })`. The other option is to change the comment so that it says the cause is dropped for user errors.\"\n  },\n  {\n    \"id\": \"get-filter-fields-connect-error-unwrapped\",\n    \"lens\": \"design-fit\",\n    \"file\": \"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\n    \"line_range\": \"112-113\",\n    \"severity\": \"nit\",\n    \"claim\": \"In getFilterFields, openClient runs outside the try, so its failures do not become a NodeOperationError like every other error in that method. These failures include invalid-credential and cluster-mode ValkeyUserErrors and Glide connection errors.\",\n    \"evidence\": \"const client = await openClient(this);\\n\\t\\ttry {\",\n    \"suggested_fix\": \"Wrap the openClient call in the same `throw new NodeOperationError(this.getNode(), messageOf(error))` conversion, for example with its own try/catch before the existing try.\"\n  },\n  {\n    \"id\": \"insert-connection-per-batch\",\n    \"lens\": \"efficiency\",\n    \"file\": \"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\n    \"line_range\": \"137-143\",\n    \"severity\": \"nit\",\n    \"claim\": \"Every populateVectorStore call builds new deps with a fresh openClient. Each batch therefore opens a new Glide connection, sends INFO cluster and FT.INFO, then closes the connection in insertBatch's finally block. A large insert pays that connection setup once per batch, not once per execution. How often the factory calls populateVectorStore, per item or per embeddingBatchSize, would settle the cost.\",\n    \"evidence\": \"defaultInsertDeps(async () =\u003e await openClient(context)),\",\n    \"suggested_fix\": \"Keep the connected client in InsertState, or in a per-context map next to insertStates. Reuse it across batches and close it when the execution ends. The other option is to document that each batch opens its own connection.\",\n    \"uncertain\": \"true\"\n  },\n  {\n    \"id\": \"client-factory-doc-mismatch\",\n    \"lens\": \"docs\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/client.ts\",\n    \"line_range\": \"13-16\",\n    \"severity\": \"nit\",\n    \"claim\": \"The JSDoc calls ClientFactory a 'Minimal surface of a connected client', but the type is a function that takes credentials and returns a client. It does not describe a client's methods.\",\n    \"evidence\": \"/** Minimal surface of a connected client, so tests can supply a fake. */\\nexport interface ClientFactory {\\n\\t(credentials: ValkeyCredentials): Promise\u003cValkeyClient\u003e;\",\n    \"suggested_fix\": \"Reword the comment to: 'Connects a client for the given credentials; injectable so tests can supply a fake.'\"\n  },\n  {\n    \"id\": \"host-vector-store-redundant-instanceof\",\n    \"lens\": \"cleanup\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/hostVectorStore.ts\",\n    \"line_range\": \"60\",\n    \"severity\": \"nit\",\n    \"claim\": \"`store instanceof host.VectorStore` can only be true when host.VectorStore is our VectorStore, and the check before it already covers that case. Deleting the clause changes no behavior.\",\n    \"evidence\": \"if (!host || host.VectorStore === VectorStore || store instanceof host.VectorStore) return store;\",\n    \"suggested_fix\": \"Drop the instanceof clause: `if (!host || host.VectorStore === VectorStore) return store;`\"\n  },\n  {\n    \"id\": \"no-test-insert-state-shared-per-context\",\n    \"lens\": \"testability\",\n    \"file\": \"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\n    \"line_range\": \"129-147\",\n    \"severity\": \"nit\",\n    \"claim\": \"No test calls populateVectorStore twice with one context, so nothing checks that the WeakMap state makes the clear and the duplicate-ID check run once across batches. The integration test 'Delete Index and Documents clears once across batches' calls insertBatch through its own helper and never goes through the node's context-keyed state.\",\n    \"evidence\": \"let state = insertStates.get(context);\",\n    \"suggested_fix\": \"Add a node-level test that runs `node.execute` in insert mode with clearIndex on and more documents than embeddingBatchSize, using a stubbed client or the integration server. Assert that clear runs once and that a duplicate ID in a later batch is rejected.\"\n  }\n]\n```",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 3 --min-recall 0.5 --max-schema-errors 0"
+      },
+      "passed": true,
+      "reason": "workspace command passed: recall 4/6 (67%)  findings 9  extras 5  schema errors 0\nfound:  3 4 14 21\nmissed: 7 17"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 28,
+  "output_tokens": 12635,
+  "cost_usd": 0.8681456000000001,
+  "duration_ms": 144943
+}

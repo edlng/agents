@@ -1,0 +1,35 @@
+{
+  "id": "20261222T195020.888Z-88714f8",
+  "timestamp": "2026-12-22T19:50:20.888438Z",
+  "revision": "88714f8",
+  "budget_usd": 3,
+  "totals": {
+    "cases": 1,
+    "passed": 1,
+    "failed": 0,
+    "agent_failures": 0,
+    "infrastructure_errors": 0,
+    "grader_errors": 0,
+    "input_tokens": 22,
+    "output_tokens": 7678,
+    "total_tokens": 7700,
+    "cost_usd": 0.6893592,
+    "duration_ms": 109802
+  },
+  "cases": [
+    {
+      "agent": "validator",
+      "case_id": "validate-n8n-valkey-pr2-seeded",
+      "provider_models": [
+        "claude-opus-5-5"
+      ],
+      "status": "pass",
+      "passed": true,
+      "input_tokens": 22,
+      "output_tokens": 7678,
+      "cost_usd": 0.6893592,
+      "duration_ms": 109802,
+      "detail_path": "cases/validator--validate-n8n-valkey-pr2-seeded.json"
+    }
+  ]
+}

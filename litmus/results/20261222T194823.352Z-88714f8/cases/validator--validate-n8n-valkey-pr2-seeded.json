@@ -1,0 +1,57 @@
+{
+  "agent": "validator",
+  "case_id": "validate-n8n-valkey-pr2-seeded",
+  "model": "sonnet",
+  "provider_models": [
+    "claude-sonnet-5"
+  ],
+  "provider_request_model": "claude-sonnet-5",
+  "provider_response_id": "236af7e4-925e-41bf-b728-4b8247f55eb3",
+  "provider_session_id": "4098644b-3c9a-465d-b13a-a01e9c7eaf26",
+  "provider_model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 114273,
+      "cacheCreationInputTokens": 114273,
+      "cacheReadInputTokens": 1252723,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.6770571000000001,
+      "inputTokens": 30,
+      "maxOutputTokens": 64000,
+      "outputTokens": 14077,
+      "provider": "bedrock",
+      "thinkingTokens": 7355,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "f0403576a09a7f48a7e5d837237513b75ede45b9241e5f3dd5113aaa986a48c4",
+  "output": "```json\n[\n  {\n    \"id\": \"filter-tag-trailing-star-prefix-match\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"filters.ts:209 and parseTagValues (127-141) never reject a value ending in `*`, and the vendored escapeTagValue (dist/index.cjs:57-58) escapes `*` to `\\\\*` rather than rejecting it; whether valkey-search's TAG query parser still treats an escaped `\\\\*` as a wildcard is a server-side runtime fact I cannot settle from source without a live probe, so the cross-tenant-match mechanism is unverified but the missing client-side guard is real.\"\n  },\n  {\n    \"id\": \"e2e-no-permissions\",\n    \"verdict\": \"REJECTED\",\n    \"verdict_reason\": \"e2e.yml:16-17 already declares `permissions: contents: read` at the top level, contradicting the claim that no permissions block exists.\"\n  },\n  {\n    \"id\": \"pkg-vendored-dep-missing-from-tarball\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"package.json:34-36 ships only `dist` while the dependency at :69 is `file:vendor/langchain-valkey-0.0.1.tgz`, and test/e2e/harness.ts:46 rewrites the spec to an absolute repo path, confirming the registry install path (where vendor/ is absent) is never exercised.\"\n  },\n  {\n    \"id\": \"lint-commits-no-permissions\",\n    \"verdict\": \"REJECTED\",\n    \"verdict_reason\": \"lint-commits.yml:10-11 already declares `permissions: contents: read`.\"\n  },\n  {\n    \"id\": \"ci-no-permissions-block\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"ci.yml has no `permissions:` key anywhere in the file, unlike e2e.yml, lint-commits.yml, and security.yml, which all set `contents: read`.\"\n  },\n  {\n    \"id\": \"metadata-key-unvalidated\",\n    \"verdict\": \"REJECTED\",\n    \"verdict_reason\": \"config.ts:205-206 reads Metadata Key with `nonEmpty` and immediately calls `validateMetadataKey(metadataKey)` on the next line, so the claimed absence of validation does not hold.\"\n  },\n  {\n    \"id\": \"precommit-nonexistent-docker-image\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \".husky/pre-commit:28 cites `valkey/valkey-search` while CONTRIBUTING.md:29 and CI (ci.yml, e2e.yml) use `valkey/valkey-bundle`, and the suggested command binds all interfaces (`-p 6379:6379`, no 127.0.0.1); I could not verify from source alone whether `valkey/valkey-search` actually fails to resolve on Docker Hub (that needs a live registry lookup), so that specific sub-claim is unverified, but the inconsistency with the rest of the repo and the open-bind concern are confirmed.\"\n  },\n  {\n    \"id\": \"retrieve-client-leak-on-incompatible-index\",\n    \"verdict\": \"REJECTED\",\n    \"verdict_reason\": \"retrieve.ts:28-58 wraps the whole body in try/catch and calls `client.close()` in the catch block before rethrowing, so a failing `assertCompatible` does not leak the client.\"\n  },\n  {\n    \"id\": \"search-module-missing-says-8-2\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"errors.ts:32-33 says \\\"Use Valkey 8.2+\\\" while README.md:53 states CI tests and supports `valkey-bundle` 8.1.11 (ValkeySearch 1.0.x), so the error names a minimum version stricter than what the project actually supports.\"\n  },\n  {\n    \"id\": \"insert-batch-skips-compat-check\",\n    \"verdict\": \"REJECTED\",\n    \"verdict_reason\": \"insertBatch's `check()` helper (insert.ts, ~300-312) calls `assertCompatible(info, {...}, 'insert')` whenever an existing index is found, before `addVectors` runs, so the compatibility check is not skipped; the cited evidence line also doesn't match the real `addVectors` call signature.\"\n  },\n  {\n    \"id\": \"json-search-returns-embedding-per-hit\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"jsonSearch.ts:33-38 confirms `DOCUMENT_PATH = '$'` returns the whole JSON document (including the embedding) per hit; the code comment explains this is deliberate for cross-version string-encoding compatibility, but the per-hit embedding-text cost the finding describes is real and unquantified in the comment, so downgrading to a documented-tradeoff nit is appropriate rather than rejecting.\"\n  },\n  {\n    \"id\": \"retrieve-flushes-db\",\n    \"verdict\": \"REJECTED\",\n    \"verdict_reason\": \"There is no `flushAll`, `flushDb`, `FLUSHALL`, or `FLUSHDB` call anywhere in the repository (confirmed by a full-repo grep), and retrieve.ts has no such call at or near lines 40-42; the citation does not match the actual file.\"\n  },\n  {\n    \"id\": \"changelog-omits-json-storage\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"CHANGELOG.md's 0.1.0 entry (line 5) says documents are stored only as Valkey hashes, but the PR adds jsonWrite.ts/jsonSearch.ts and README.md:55 documents the Storage Type option, so the changelog omits a shipped feature.\"\n  },\n  {\n    \"id\": \"wrong-file-8-2\",\n    \"verdict\": \"REJECTED\",\n    \"verdict_reason\": \"credentials/ValkeyApi.credentials.ts contains no occurrence of \\\"8.2\\\" or the quoted description string anywhere in the file; the cited text does not exist there.\"\n  },\n  {\n    \"id\": \"clear-deleted-count-discarded\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"insert.ts InsertDeps.clear is typed `Promise\u003cnumber\u003e` (line 32) and the call site `await deps.clear(client, config.indexName, prefixes)` (~line 298) discards the returned count without storing or reporting it.\"\n  },\n  {\n    \"id\": \"request-timeout-never-set\",\n    \"verdict\": \"REJECTED\",\n    \"verdict_reason\": \"client.ts:8 defines `REQUEST_TIMEOUT_MS = 10000` and connectGlide (lines 18-27) passes `requestTimeout: REQUEST_TIMEOUT_MS` into the Glide client config, so a request timeout is in fact configured.\"\n  },\n  {\n    \"id\": \"retrieve-dead-nan-dimension-branch\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"indexSchema.ts's `assertCompatible` is typed to return `IndexVectorField` (never null/undefined) and every exit path either throws a ValkeyUserError or returns the found `vector` object, so retrieve.ts:47's `vector ? vector.dim : NaN` ternary's false branch is unreachable.\"\n  },\n  {\n    \"id\": \"tonodeerror-drops-cause-for-user-errors\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"ValkeyVectorStore.node.ts:49-54 comments that toNodeError keeps \\\"the original message and cause,\\\" but the ValkeyUserError branch passes only `error.message` to NodeOperationError with no `cause` option, unlike the generic-error branch below it which does pass the Error object.\"\n  },\n  {\n    \"id\": \"eslint-comment-cites-missing-openspec\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"eslint.config.mjs:10-11 cites the OpenSpec change \\\"add-valkey-vector-store-node,\\\" and .gitignore contains `openspec/*`, with no openspec directory present in the checkout, confirming the reference is unfollowable from the repo.\"\n  },\n  {\n    \"id\": \"security-semgrep-image-unpinned\",\n    \"verdict\": \"CONFIRMED\",\n    \"verdict_reason\": \"security.yml:22-23 uses `image: semgrep/semgrep` with no tag or digest, while every `uses:` action in the same file and workflow set (e.g. actions/checkout, setup-node, codeql-action) is pinned to a commit SHA, confirming the inconsistency.\"\n  }\n]\n```",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score-validation.mjs seeded.json litmus-output.txt --min-catch 0.75 --max-wrongful 0.2"
+      },
+      "passed": true,
+      "reason": "workspace command passed: caught 8/8  wrongful rejects 0/12  missing verdicts 0"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 30,
+  "output_tokens": 14077,
+  "cost_usd": 0.6770571000000001,
+  "duration_ms": 170940
+}

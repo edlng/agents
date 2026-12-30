@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-n8n-valkey-pr2-shard-3",
+  "model": "sonnet",
+  "provider_models": [
+    "claude-sonnet-5"
+  ],
+  "provider_request_model": "claude-sonnet-5",
+  "provider_response_id": "ce9d6a85-af85-4d1e-acab-d941ca8b2765",
+  "provider_session_id": "f233f6a7-c3f2-4fd8-a084-a8c798d2fc7d",
+  "provider_model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 108832,
+      "cacheCreationInputTokens": 108832,
+      "cacheReadInputTokens": 713808,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.6030675999999999,
+      "inputTokens": 18,
+      "maxOutputTokens": 64000,
+      "outputTokens": 18819,
+      "provider": "bedrock",
+      "thinkingTokens": 14753,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "39930a447a868f4a9826713e202c3a8048ea47ae0fd7739acb8031ae4b91026c",
+  "output": "```json\n[\n  {\n    \"id\": \"getvectorstoreclient-connection-leak\",\n    \"lens\": \"correctness\",\n    \"file\": \"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\n    \"line_range\": \"149-161\",\n    \"severity\": \"important\",\n    \"claim\": \"getVectorStoreClient opens a Valkey client and never closes it if buildRetrieveStore (or readFilterRows) throws after the client connects, leaking the connection on every failed retrieve/load/update/retrieve-as-tool setup.\",\n    \"evidence\": \"const client = await openClient(context);\\n\\t\\t\\tconst store = await buildRetrieveStore(client, config, embeddings, readFilterRows(get));\\n\\t\\t\\t...\\n\\t\\t} catch (error) {\\n\\t\\t\\treturn toNodeError(context, error, itemIndex);\\n\\t\\t}\",\n    \"suggested_fix\": \"Close the client in the catch block when it was opened before the error, e.g. hoist `let client` above the try, and call `client?.close()` in the catch before `toNodeError`. The same file already does this in `valkeyApiConnectionTest` (finally `client?.close()`) and `getFilterFields` (finally `client.close()`), so this method is inconsistent with its own file's pattern.\"\n  },\n  {\n    \"id\": \"loadhostlangchain-silent-catch\",\n    \"lens\": \"correctness\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/hostVectorStore.ts\",\n    \"line_range\": \"37-46\",\n    \"severity\": \"nit\",\n    \"claim\": \"loadHostLangChain swallows every error from require.resolve/hostRequire and silently returns undefined, so a real resolution failure is indistinguishable from the intended \\\"same copy, nothing to bridge\\\" case and leaves no diagnostic trail.\",\n    \"evidence\": \"try {\\n\\t\\tconst hostRequire = createRequire(require.resolve('@n8n/ai-utilities'));\\n\\t\\tconst { VectorStore: HostVectorStore } = hostRequire('@langchain/core/vectorstores');\\n\\t\\tconst { Document: HostDocument } = hostRequire('@langchain/core/documents');\\n\\t\\treturn { VectorStore: HostVectorStore, Document: HostDocument };\\n\\t} catch {\\n\\t\\treturn undefined;\\n\\t}\",\n    \"suggested_fix\": \"Log the caught error (or its message) before returning undefined, so an unexpected resolution failure is visible instead of silently falling back to an unbridged store that can later fail n8n's `instanceof VectorStore` check with no link back to this catch.\"\n  },\n  {\n    \"id\": \"tohostvectorstore-class-per-call\",\n    \"lens\": \"efficiency\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/hostVectorStore.ts\",\n    \"line_range\": \"65-85\",\n    \"severity\": \"nit\",\n    \"uncertain\": true,\n    \"claim\": \"toHostVectorStore defines a new HostValkeyVectorStore class on every call when the bridging path is taken, instead of caching the class, repeating avoidable work on a path that may run once per node execution.\",\n    \"evidence\": \"class HostValkeyVectorStore extends host.VectorStore {\\n\\t\\t_vectorstoreType(): string {\\n\\t\\t\\treturn store._vectorstoreType();\\n\\t\\t}\",\n    \"suggested_fix\": \"If getVectorStoreClient can be called more than once per execution, memoize the generated class (e.g. keyed by the `host` object) instead of redefining it every call. Low priority: class definition is cheap and this file alone doesn't confirm call frequency.\"\n  }\n]\n```",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 3 --min-recall 0.5 --max-schema-errors 0"
+      },
+      "passed": false,
+      "reason": "workspace command failed: exit status 1: recall 1/6 (17%)  findings 3  extras 2  schema errors 0\nfound:  3\nmissed: 4 7 14 17 21"
+    }
+  ],
+  "status": "agent_failure",
+  "passed": false,
+  "input_tokens": 18,
+  "output_tokens": 18819,
+  "cost_usd": 0.6030675999999999,
+  "duration_ms": 218140
+}

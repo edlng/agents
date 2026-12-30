@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-n8n-valkey-pr2-shard-4",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "9ced071b-c6a0-416d-8246-adea0edf2929",
+  "provider_session_id": "496344e9-d040-4872-ace6-6734cf658ff5",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 89068,
+      "cacheCreationInputTokens": 89068,
+      "cacheReadInputTokens": 321162,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.04769044,
+      "inputTokens": 10,
+      "maxOutputTokens": 128000,
+      "outputTokens": 23961,
+      "provider": "bedrock",
+      "thinkingTokens": 18893,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "[\n  {\n    \"id\": \"key-prefix-overlap-explicit-prefix-data-loss\",\n    \"lens\": \"correctness-security\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/config.ts\",\n    \"line_range\": \"213-222\",\n    \"severity\": \"important\",\n    \"claim\": \"The overlap guard (CWE-653, improper isolation between indexes) only runs when Key Prefix is empty and the index name contains ':'. Two indexes with overlapping prefixes still pass. Example: index 'kb' with default prefix 'doc:kb:' and index 'archive' with Key Prefix 'doc:kb:archive:' (or the same prefix on both) are both accepted. Delete Index and Documents on 'kb' then deletes archive's keys, and 'kb' search returns them.\",\n    \"evidence\": \"`if (!keyPrefix \u0026\u0026 indexName.includes(':')) {` (line 213); `keyPrefix: keyPrefix || \\\\`doc:${indexName}:\\\\`,` (line 222). clearIndex.ts line 36 builds `const match = \\\\`${escapeGlob(prefix)}*\\\\`;`, so the prefix 'doc:kb:' matches 'doc:kb:archive:*'.\",\n    \"suggested_fix\": \"Check the resolved prefix against every other index's prefixes at run time, using the FT.INFO prefixes already read by readIndexInfo, and refuse when one prefix is equal to or a prefix of another. Add a test for an explicit Key Prefix that overlaps the default prefix of another index. Keep the ':' check only if the overlap check does not cover it.\"\n  },\n  {\n    \"id\": \"prefix-overlap-test-covers-default-only\",\n    \"lens\": \"testability\",\n    \"file\": \"test/config.test.ts\",\n    \"line_range\": \"95-98\",\n    \"severity\": \"nit\",\n    \"claim\": \"The only cross-index prefix test covers two default prefixes. It passes while the explicit-prefix overlap in key-prefix-overlap-explicit-prefix-data-loss remains, so it does not guard the data-loss path it is named for.\",\n    \"evidence\": \"`it('gives indexes \\\"kb\\\" and \\\"kb-archive\\\" default prefixes that do not overlap', () =\u003e {` (line 95); `expect(archive.startsWith(live)).toBe(false);` (line 98).\",\n    \"suggested_fix\": \"Add a test with an explicit Key Prefix ('doc:kb:archive:' against index 'kb') that expects the overlap to be rejected, once the guard exists.\"\n  },\n  {\n    \"id\": \"error-echoes-raw-field-value\",\n    \"lens\": \"correctness-security\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/config.ts\",\n    \"line_range\": \"103, 121\",\n    \"severity\": \"nit\",\n    \"claim\": \"Error messages echo the raw value of a credential or option field (CWE-209, error message containing sensitive information). A password pasted into the SSL/TLS, Port, or Database Number field is shown back in the n8n error. text() and checkUpdateContent() do not echo values, so the behavior is inconsistent.\",\n    \"evidence\": \"`? \\\\`\\\"${value}\\\"\\\\`` (line 103, in booleanFlag); `` `${label} must be a whole number ${range}, got ${JSON.stringify(value)}.` `` (line 121, in wholeNumber).\",\n    \"suggested_fix\": \"Report the type only, for example 'got a value of type string', as text() does, or redact the value. Keep the expected range in the message.\"\n  },\n  {\n    \"id\": \"clear-index-string-true-silently-ignored\",\n    \"lens\": \"correctness-security\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/config.ts\",\n    \"line_range\": \"333\",\n    \"severity\": \"nit\",\n    \"claim\": \"Clear Index reads only the boolean true. An expression value of the string \\\"true\\\" is silently read as false, so the existing documents are not cleared. The file's own booleanFlag doc says expression booleans arrive as strings and must be accepted.\",\n    \"evidence\": \"`clearIndex: options.clearIndex === true,` (line 333). booleanFlag doc (lines 88-92): 'A boolean field set by an expression arrives as a string, for example \\\"true\\\" from {{ $env.VALKEY_TLS }}.'\",\n    \"suggested_fix\": \"Use `booleanFlag('Clear Index', options.clearIndex, false, 'invalid-parameter')` so \\\"true\\\" and \\\"false\\\" are accepted and anything else is rejected.\"\n  },\n  {\n    \"id\": \"cluster-mode-validates-ignored-database\",\n    \"lens\": \"correctness-security\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/config.ts\",\n    \"line_range\": \"156-166\",\n    \"severity\": \"nit\",\n    \"claim\": \"In cluster mode the Database Number is documented as ignored, yet wholeNumber still rejects a bad value such as -1 and returns it in the credentials. A cluster credential therefore fails on a field the client never uses.\",\n    \"evidence\": \"`// Cluster mode uses a cluster client; Database Number is ignored, since` and `// a Valkey cluster has no logical databases.` (lines 161-162); `database: wholeNumber(\\\"The Valkey credential's Database Number\\\", data.database, {` (line 156). client.ts line 28 comment: 'A Valkey cluster has no logical databases, so databaseId is omitted.'\",\n    \"suggested_fix\": \"Skip the Database Number check when `cluster` is true, or return 0 in that case, so the code matches the comment.\"\n  },\n  {\n    \"id\": \"booleanflag-local-shadows-text-helper\",\n    \"lens\": \"cleanup\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/config.ts\",\n    \"line_range\": \"96\",\n    \"severity\": \"nit\",\n    \"claim\": \"The local `const text` in booleanFlag shadows the module-level `text()` helper declared at line 75. It is harmless now but a reader can misread it as a call.\",\n    \"evidence\": \"`const text = value.trim().toLowerCase();` (line 96); `function text(label: string, value: unknown, code: ValkeyErrorCode = 'invalid-parameter'): string {` (line 75).\",\n    \"suggested_fix\": \"Rename the local to `flag` or `normalized`.\"\n  },\n  {\n    \"id\": \"field-char-list-duplicates-library-validation\",\n    \"lens\": \"design-fit\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/config.ts\",\n    \"line_range\": \"234-237\",\n    \"severity\": \"nit\",\n    \"claim\": \"INVALID_FIELD_CHARS hand-copies the punctuation set of @langchain/valkey's assertValidAttributePart. The comment is the only sync mechanism, so a library change lets names through this check that the library or Valkey Search then rejects. The metadata key uses the library directly, so the two paths differ. UNCERTAIN: needs the vendored @langchain/valkey source to confirm the sets match.\",\n    \"evidence\": \"`* Kept in line with assertValidAttributePart in @langchain/valkey.` (line 235); `const INVALID_FIELD_CHARS = ` (line 237). validateMetadataKey (lines 175-183) calls `assertValidAttributePart` directly.\",\n    \"suggested_fix\": \"Reuse the library's check if it is exported, or add a test that runs assertValidAttributePart on each character in INVALID_FIELD_CHARS.\",\n    \"uncertain\": \"true\"\n  },\n  {\n    \"id\": \"wholenumber-accepts-hex-and-exponent-strings\",\n    \"lens\": \"correctness-security\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/config.ts\",\n    \"line_range\": \"117-124\",\n    \"severity\": \"nit\",\n    \"claim\": \"wholeNumber parses strings with Number(), which accepts hex and exponent notation. A Port of '0x18EB' is silently read as 6379, and '1e3' as 1000. The doc comment says the field is checked explicitly, but only NaN is rejected.\",\n    \"evidence\": \"`typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : Number.NaN;` (line 117); `if (!Number.isInteger(parsed) || parsed \u003c min || parsed \u003e max) {` (line 124).\",\n    \"suggested_fix\": \"Accept only `/^\\\\s*\\\\d+\\\\s*$/` for strings before calling Number(), or reject strings that do not round-trip through String(parsed).\"\n  },\n  {\n    \"id\": \"filter-rows-untested-in-config-suite\",\n    \"lens\": \"testability\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/config.ts\",\n    \"line_range\": \"398-400\",\n    \"severity\": \"nit\",\n    \"claim\": \"readFilterRows is new in this file, but config.test.ts has no test for it, and it returns `raw.conditions` without a shape check. UNCERTAIN: filters.ts validates the rows downstream (for example the conflict check at filters.ts lines 227 and 236), and filters.test.ts may cover the path.\",\n    \"evidence\": \"`export function readFilterRows(get: ParamReader): FilterConditionRow[] {` (line 398); `return raw.conditions ?? [];` (line 400). No `readFilterRows` in test/config.test.ts.\",\n    \"suggested_fix\": \"Confirm the filters.test.ts coverage. If it exists, leave this as is. If not, add a test that checks a non-array `conditions` value is rejected or ignored.\",\n    \"uncertain\": \"true\"\n  }\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 4 --min-recall 0.3 --max-schema-errors 0"
+      },
+      "passed": true,
+      "reason": "workspace command passed: recall 2/3 (67%)  findings 9  extras 7  schema errors 0\nfound:  11 38\nmissed: 6"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 10,
+  "output_tokens": 23961,
+  "cost_usd": 0.04769044,
+  "duration_ms": 106493
+}

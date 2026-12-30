@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-n8n-valkey-pr2-shard-3",
+  "model": "sonnet",
+  "provider_models": [
+    "claude-sonnet-5"
+  ],
+  "provider_request_model": "claude-sonnet-5",
+  "provider_response_id": "d8d06032-ae1b-41bd-af41-beaf25f0a29f",
+  "provider_session_id": "24f7fd67-642d-44c6-b3b1-a6e24d96bc05",
+  "provider_model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 135551,
+      "cacheCreationInputTokens": 135551,
+      "cacheReadInputTokens": 2052973,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.9891821000000001,
+      "inputTokens": 40,
+      "maxOutputTokens": 64000,
+      "outputTokens": 23963,
+      "provider": "bedrock",
+      "thinkingTokens": 19189,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "[{\"id\":\"toNodeError-drops-valkeyusererror-cause\",\"lens\":\"correctness\",\"file\":\"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\"line_range\":\"49-60\",\"severity\":\"nit\",\"claim\":\"toNodeError's docstring says it keeps 'the original message and cause', but for a ValkeyUserError it passes only error.message (a string) to NodeOperationError, so any .cause chain attached to the ValkeyUserError (e.g. the wrapped underlying error in insert.ts's partial-write handling) is discarded and never reaches the thrown NodeOperationError.\",\"evidence\":\"/** Converts every error into a NodeOperationError, keeping the original message and cause. */\\nfunction toNodeError(context: NodeContext, error: unknown, itemIndex?: number): never {\\n\\tif (error instanceof NodeOperationError) throw error;\\n\\tif (error instanceof ValkeyUserError) {\\n\\t\\tthrow new NodeOperationError(context.getNode(), error.message, { itemIndex });\\n\\t}\",\"suggested_fix\":\"Pass the ValkeyUserError object itself instead of its message, e.g. `new NodeOperationError(context.getNode(), error, { itemIndex })`, matching the generic Error branch so the cause and stack survive.\"},{\"id\":\"populate-vector-store-connection-per-batch\",\"lens\":\"efficiency\",\"file\":\"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\"line_range\":\"129-147\",\"severity\":\"nit\",\"claim\":\"populateVectorStore opens and closes a brand-new Valkey connection (TCP connect plus an INFO command for cluster detection) for every insert batch instead of reusing one connection for the whole execution, even though the per-execution InsertState (insertStates WeakMap) already tracks state across batches.\",\"evidence\":\"let state = insertStates.get(context);\\n...\\nawait insertBatch(\\n\\tconfig,\\n\\tembeddings,\\n\\tdocuments,\\n\\tstate,\\n\\tdefaultInsertDeps(async () =\u003e await openClient(context)),\\n);\\n(insertBatch in shared/insert.ts opens `deps.openClient()` and `client.close()`s it in a `finally` on every call; n8n's insertOperation.js in @n8n/ai-utilities calls populateVectorStore once per batch of up to embeddingBatchSize (default 200) documents within one execution, confirmed by reading the installed @n8n/ai-utilities package source.)\",\"suggested_fix\":\"Cache the opened client on the per-execution InsertState (same WeakMap pattern already used for cleared/seenIds) and close it only when the execution's work is done, instead of reconnecting on every batch.\"},{\"id\":\"get-vector-store-client-connection-per-item\",\"lens\":\"efficiency\",\"file\":\"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\"line_range\":\"149-161\",\"severity\":\"nit\",\"claim\":\"getVectorStoreClient opens a fresh Valkey connection (and issues an INFO command) on every call, but the n8n host calls it once per input item in Update mode and once per tool invocation in Retrieve-as-Tool mode, so a bulk Update or a multi-turn agent conversation pays a full connect/INFO/close cycle per item or per tool call instead of reusing one connection for the execution.\",\"evidence\":\"const client = await openClient(context);\\nconst store = await buildRetrieveStore(client, config, embeddings, readFilterRows(get));\\nreturn toHostVectorStore(store, embeddings);\\n(Confirmed by reading @n8n/ai-utilities's updateOperation.js, which calls `args.getVectorStoreClient(...)` and `args.releaseVectorStoreClient?.(vectorStore)` inside its per-item `for` loop, and retrieveAsToolOperation.js, which calls `args.getVectorStoreClient(...)` and releases it inside the tool's `func` callback invoked on every tool call.)\",\"suggested_fix\":\"Cache the opened client per execution context (as is already done for insert state) and only close it once, instead of opening and closing a new client on every item or tool invocation.\"},{\"id\":\"no-test-for-update-vs-store-config-dispatch\",\"lens\":\"testability\",\"file\":\"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\"line_range\":\"149-161\",\"severity\":\"nit\",\"claim\":\"getVectorStoreClient's mode-based branch, which decides whether to read Update config (with TTL) or plain store config, has no test in this shard's test/node.test.ts exercising that dispatch; existing tests only cover descriptions, connection test, getFilterFields, and the insert no-documents guard.\",\"evidence\":\"// n8n's Update mode writes through this store, so it needs the update TTL.\\nconst config = get('mode', '') === 'update' ? readUpdateConfig(get) : readStoreConfig(get);\",\"suggested_fix\":\"Add a node.test.ts case that calls the factory's getVectorStoreClient (or an integration-style call through the node) in 'update' mode and asserts a TTL-bearing config path is used, versus a non-update mode using readStoreConfig.\"}]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 3 --min-recall 0.5 --max-schema-errors 0"
+      },
+      "passed": true,
+      "reason": "workspace command passed: recall 3/6 (50%)  findings 4  extras 1  schema errors 0\nfound:  3 14 21\nmissed: 4 7 17"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 40,
+  "output_tokens": 23963,
+  "cost_usd": 0.9891821000000001,
+  "duration_ms": 425009
+}

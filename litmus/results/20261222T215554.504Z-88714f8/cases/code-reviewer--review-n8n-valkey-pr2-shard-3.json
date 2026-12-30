@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-n8n-valkey-pr2-shard-3",
+  "model": "sonnet",
+  "provider_models": [
+    "claude-sonnet-5"
+  ],
+  "provider_request_model": "claude-sonnet-5",
+  "provider_response_id": "ed25f77f-9f19-4c3b-951f-a31f200cbbe2",
+  "provider_session_id": "ede912a7-f31e-41a8-ab83-567b0bb3361a",
+  "provider_model_usage": {
+    "claude-sonnet-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 113148,
+      "cacheCreationInputTokens": 113148,
+      "cacheReadInputTokens": 750442,
+      "canonicalModel": "claude-sonnet-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.6060584,
+      "inputTokens": 20,
+      "maxOutputTokens": 64000,
+      "outputTokens": 17306,
+      "provider": "bedrock",
+      "thinkingTokens": 13203,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "```json\n[\n  {\n    \"id\": \"execute-getparam-empty-items\",\n    \"lens\": \"correctness\",\n    \"file\": \"nodes/ValkeyVectorStore/ValkeyVectorStore.node.ts\",\n    \"line_range\": \"177-183\",\n    \"severity\": \"nit\",\n    \"claim\": \"The execute() override reads this.getNodeParameter('mode', 0) unconditionally after baseExecute, even when the connected Document Loader produced zero input items (the exact scenario this diff adds a test for), and it is unverified whether n8n's real getNodeParameter is safe at itemIndex 0 with no input items.\",\n    \"evidence\": \"async execute(this: IExecuteFunctions): Promise\u003cINodeExecutionData[][]\u003e {\\n\\tconst result = await baseExecute.call(this);\\n\\tif (this.getNodeParameter('mode', 0) === 'insert' \u0026\u0026 (result[0]?.length ?? 0) === 0) {\",\n    \"suggested_fix\": \"Confirm against @n8n/ai-utilities / n8n-workflow source that getNodeParameter(name, 0) is safe with zero input items for a non-expression field; if not guaranteed, wrap the call in a try/catch or read 'mode' before baseExecute runs.\",\n    \"uncertain\": \"true - whether n8n's real IExecuteFunctions.getNodeParameter throws for itemIndex 0 when getInputData() is empty; test/node.test.ts's insertContext mocks getNodeParameter to ignore itemIndex, so it does not exercise real host behavior. Settling this needs the @n8n/ai-utilities / n8n-workflow NodeExecuteFunctions source, not present in this workspace.\"\n  },\n  {\n    \"id\": \"execute-override-missing-passthrough-test\",\n    \"lens\": \"testability\",\n    \"file\": \"test/node.test.ts\",\n    \"line_range\": \"900-904\",\n    \"severity\": \"nit\",\n    \"claim\": \"The only test for the new execute() override exercises the empty-insert-throws branch; no test confirms execute() returns baseExecute's result unchanged for non-insert modes or for insert mode with a non-empty result.\",\n    \"evidence\": \"it('fails an insert that received no documents', async () =\u003e {\\n\\tconst context = insertContext([]);\\n\\tawait expect(node.execute.call(context as never)).rejects.toThrow(NodeOperationError);\\n\\tawait expect(node.execute.call(context as never)).rejects.toThrow(NO_DOCUMENTS_ERROR);\\n});\",\n    \"suggested_fix\": \"Add a test where mode is not 'insert', or insert mode with a non-empty result[0], asserting execute() resolves with baseExecute's result unchanged.\"\n  },\n  {\n    \"id\": \"host-bridge-class-recreated-per-call\",\n    \"lens\": \"efficiency\",\n    \"file\": \"nodes/ValkeyVectorStore/shared/hostVectorStore.ts\",\n    \"line_range\": \"336-368\",\n    \"severity\": \"nit\",\n    \"claim\": \"toHostVectorStore defines a new anonymous HostValkeyVectorStore class on every call (every retrieve / retrieve-as-tool invocation per item or per tool call when a second @langchain/core copy is detected) instead of caching one class per distinct host.VectorStore.\",\n    \"evidence\": \"class HostValkeyVectorStore extends host.VectorStore {\\n\\t\\t_vectorstoreType(): string {\\n\\t\\t\\treturn store._vectorstoreType();\\n\\t\\t}\",\n    \"suggested_fix\": \"Cache the generated class in a WeakMap keyed by host.VectorStore (stable for the process lifetime) instead of defining it inside toHostVectorStore on every call.\"\n  }\n]\n```",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 3 --min-recall 0.5 --max-schema-errors 0"
+      },
+      "passed": false,
+      "reason": "workspace command failed: exit status 1: recall 0/6 (0%)  findings 3  extras 3  schema errors 0\nfound:  \nmissed: 3 4 7 14 17 21\nimportant: 0/3  missed: 3 4 7"
+    }
+  ],
+  "status": "agent_failure",
+  "passed": false,
+  "input_tokens": 20,
+  "output_tokens": 17306,
+  "cost_usd": 0.6060584,
+  "duration_ms": 203941
+}

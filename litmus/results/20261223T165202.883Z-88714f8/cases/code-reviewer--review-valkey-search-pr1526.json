@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-valkey-search-pr1526",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "e690171e-869a-4ea4-bf0e-060615bb1288",
+  "provider_session_id": "d50724e0-a299-419e-b292-7f1cbf726de9",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 102814,
+      "cacheCreationInputTokens": 102814,
+      "cacheReadInputTokens": 1651103,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.09568212,
+      "inputTokens": 40,
+      "maxOutputTokens": 128000,
+      "outputTokens": 22276,
+      "provider": "bedrock",
+      "thinkingTokens": 17700,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "[{\"id\":\"search-topic-refilter-untracked-match-all\",\"lens\":\"docs-and-messages\",\"file\":\"docs/topics/search.md\",\"line_range\":\"73-73\",\"severity\":\"nit\",\"claim\":\"The Re-filtering bullet says revalidation removes changed candidates that are no longer tracked by the index, including those excluded by an index-level FILTER. For a non-vector FT.SEARCH with no query predicate (match-all `*`), the code keeps such a candidate, so the doc overstates the behavior for that query shape.\",\"evidence\":\"docs/topics/search.md:73 \\\"The revalidation also removes candidates that are no longer tracked by the index, including documents excluded by an index-level `FILTER`.\\\" vs src/query/response_generator.cc:207-209 \\\"if (predicate == nullptr) {\\\" / \\\"return {true, std::nullopt};\\\" which returns before the TryGetDbMutationSequenceNumber check at line 210. src/commands/filter_parser.cc:650-652 returns a match-all parse with root_predicate unset (\\\"results.is_match_all = true; return results;\\\").\",\"suggested_fix\":\"Qualify the bullet: \\\"For a query with query conditions, the revalidation also removes candidates no longer tracked by the index, including documents excluded by an index-level FILTER. A match-all query (`*`) has no conditions to re-check, so such a candidate is kept unless its key can no longer be read.\\\" The FT.HYBRID path (src/commands/ft_hybrid.cc:~410-423) drops untracked keys for every arm, so the hybrid doc in docs/topics/search.md:63 stays accurate.\"}]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 1 --max-schema-errors 0"
+      },
+      "passed": true,
+      "reason": "workspace command passed: recall 0/3 (0%)  findings 1  extras 1  schema errors 0\nfound:  \nmissed: 1 2 3"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 40,
+  "output_tokens": 22276,
+  "cost_usd": 0.09568212,
+  "duration_ms": 121491
+}

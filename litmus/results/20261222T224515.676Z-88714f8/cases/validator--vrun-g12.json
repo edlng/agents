@@ -1,0 +1,47 @@
+{
+  "agent": "validator",
+  "case_id": "vrun-g12",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "e898ae8a-9afb-4f83-8d2c-422f5426547d",
+  "provider_session_id": "9fb63563-ecd4-47bf-8b7b-5d3d8ddc43ff",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 85231,
+      "cacheCreationInputTokens": 85231,
+      "cacheReadInputTokens": 500434,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.027125315,
+      "inputTokens": 16,
+      "maxOutputTokens": 128000,
+      "outputTokens": 22931,
+      "provider": "bedrock",
+      "thinkingTokens": 16456,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "f0403576a09a7f48a7e5d837237513b75ede45b9241e5f3dd5113aaa986a48c4",
+  "output": "[\n{\"id\":\"t9:raw-index-propagation-race\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"test/integration/valkey.int.test.ts:457-487 creates the HASH index with a raw FT.CREATE and inserts at line 487 with no wait on every primary, while the createIndex helper at lines 503-521 does wait. Whether the write actually races needs a cluster run, so this stays uncertain.\"},\n{\"id\":\"p1s9:index-wait-helper-duplicates-node-code\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"valkey.int.test.ts:530 copies a primary-wait loop, and nodes/ValkeyVectorStore/shared/jsonWrite.ts:90-110 holds the node's own waitForIndexOnAllPrimaries with the same job. Both citations match, and the drift risk is real but minor.\"},\n{\"id\":\"p1s9:json-suite-duplicates-storage-suite-setup\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"valkey.int.test.ts:1098 and 1100 repeat the jsonFilterLimit flag and config helper from lines 207 and 209-210. The comma-split test at lines 1230-1232 returns before the globex assertion at line 1235. Citations match.\"},\n{\"id\":\"p1s9:search-and-insert-helpers-open-client-per-call\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"valkey.int.test.ts:63 calls defaultInsertDeps(connect) inside the batch loop, and line 75 opens a new connection on every search. The seven-call count in the contents helper was not checked, but the connection pattern holds.\"},\n{\"id\":\"p2s9:task-reference-in-jsdoc\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"valkey.int.test.ts:129 has the leftover text 'Task 1a' in the JSDoc of JSON_FILTER_LIMIT_ERROR. Matches the citation.\"},\n{\"id\":\"p2s9:json-filter-limit-passes-vacuously\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"valkey.int.test.ts:212-216 says the test must fail instead of passing, but lines 219-221 expect the limit error and return, so the test reports as passed. Matches the citation.\"},\n{\"id\":\"p2s9:standalone-test-name-runs-both-topologies\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"valkey.int.test.ts:276 is named 'connects to a standalone server with search' and sits inside describeIntegration.each. The comment at line 203 says the client is standalone or cluster depending on VALKEY_CLUSTER, so a cluster run executes a test named standalone.\"},\n{\"id\":\"p2s9:duplicate-json-suite-hooks\",\"verdict\":\"DOWNGRADE\",\"verdict_reason\":\"The duplicated hooks are real at valkey.int.test.ts:263 and 1105, with cleanup at 267-271 and 1109-1113. The claim that the probe runs twice is false, because jsonFilterLimitReached at lines 144-145 memoizes the promise and runs once. Only duplicated code remains, so it stays a nit.\"},\n{\"id\":\"p2s9:scankeys-unescaped-glob\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"valkey.int.test.ts:85 builds the MATCH pattern from the raw prefix, while clearIndex.ts:36 wraps it in escapeGlob. Matches the citation. A failure needs a glob character in a prefix, which the current labels avoid.\"},\n{\"id\":\"p2s9:duplicated-primary-wait-helper\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"valkey.int.test.ts:526-527 says the helper mirrors the non-exported @langchain/valkey helper with the same timeout. This is the same copy as p1s9:index-wait-helper-duplicates-node-code, and both are kept.\"},\n{\"id\":\"p2s9:search-helper-connection-per-call\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"valkey.int.test.ts:55-66 uses a default batch size of 200, so 450 documents make three batches that each call defaultInsertDeps(connect). Line 75 adds one connection per search. Same issue as p1s9:search-and-insert-helpers-open-client-per-call.\"},\n{\"id\":\"p1s7:batch-test-does-not-check-contents\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"test/jsonWrite.test.ts:182-197 asserts only the exec call count and the Batch class. If pending were not cleared, the second flush would still happen at index 2 and exec would still run twice, so the test would pass.\"},\n{\"id\":\"p1s7:cluster-test-asserts-retry-count\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"test/jsonWrite.test.ts:250-252 asserts the exact FT.INFO probe sequence, including three calls to 10.0.0.2:7001. Matches the citation.\"},\n{\"id\":\"t3:missing-node-multibatch-test\",\"verdict\":\"DOWNGRADE\",\"verdict_reason\":\"test/node.test.ts:239-242 has only the no-documents test. However, test/insert.test.ts:406-413 already checks that the clear runs once across batches at the insertBatch level, so only the factory-level test is missing. Severity drops from important to nit.\"},\n{\"id\":\"p1s3:text-test-checks-ui-only\",\"verdict\":\"REJECTED\",\"verdict_reason\":\"The cited lines 895-898 do not exist, because test/node.test.ts has 244 lines. The same test is at lines 234-237, and the index-side TEXT guard is at test/indexSchema.test.ts:665-678, so the claim that nothing guards AC2 is wrong. The remaining point is covered by p2s3:text-test-checks-ui-not-index.\"},\n{\"id\":\"p2s3:text-test-checks-ui-not-index\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"test/node.test.ts:234-237 asserts only on JSON.stringify(node.description.properties), which is the UI description and not the index definition. The index-side guard is in test/indexSchema.test.ts:678, so this is a misleading test rather than a missing guard.\"},\n{\"id\":\"p2s3:update-ttl-test-existence-only\",\"verdict\":\"DOWNGRADE\",\"verdict_reason\":\"The cited range 702-709 does not exist. The existence-only check is at test/node.test.ts:44-47, and it would pass if the TTL were dropped. The store path is covered at test/retrieve.test.ts:149-160, which asserts withTtl.ttl is 60. Kept as a nit with the corrected location.\"},\n{\"id\":\"p1s8:retrieve-test-leftover-history-comment\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"test/retrieve.test.ts:42 has the change-history comment 'Was a test of the removed read-mode guard'. Matches the citation.\"},\n{\"id\":\"p1s8:retrieve-id-tests-mock-the-fill-layer\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"test/retrieve.test.ts:233-235 replaces similaritySearchVectorWithScoreAndMetadata with a mock, and nodes/ValkeyVectorStore/shared/filteredStore.ts:175-177 only sorts the mocked output. A regression inside that method would not make these tests fail.\"},\n{\"id\":\"p1s8:retrieve-sort-ip-metric-uncertain\",\"verdict\":\"CONFIRMED\",\"verdict_reason\":\"test/retrieve.test.ts:193-204 covers only the default COSINE config. nodes/ValkeyVectorStore/shared/jsonSearch.ts:102 sorts ascending for every metric, and descriptions.ts:47 offers IP. Whether valkey-search reports IP as a higher-is-nearer score cannot be settled from the source, so this stays uncertain.\"}\n]",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 16,
+  "output_tokens": 22931,
+  "cost_usd": 0.027125315,
+  "duration_ms": 104425
+}

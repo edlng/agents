@@ -1,0 +1,57 @@
+{
+  "agent": "code-reviewer",
+  "case_id": "review-elasticache-pr16",
+  "model": "haiku",
+  "provider_models": [
+    "claude-haiku-5-5"
+  ],
+  "provider_request_model": "haiku",
+  "provider_response_id": "3be6d12c-49ec-4a3a-b248-aab5b82edd14",
+  "provider_session_id": "e75cdace-58b2-4772-bd03-7c662abb8850",
+  "provider_model_usage": {
+    "claude-haiku-5-5": {
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 93867,
+      "cacheCreationInputTokens": 93867,
+      "cacheReadInputTokens": 393905,
+      "canonicalModel": "claude-haiku-5-5",
+      "contextWindow": 1000000,
+      "costBasis": "list",
+      "costUSD": 0.059570185,
+      "inputTokens": 12,
+      "maxOutputTokens": 128000,
+      "outputTokens": 20829,
+      "provider": "bedrock",
+      "thinkingTokens": 15927,
+      "webSearchRequests": 0
+    }
+  },
+  "prompt_hash": "75ba4dffc89ebf2c2c133bb92e140694dba4269de28a7b098a9f490fadddda4d",
+  "output": "```json\n[\n  {\n    \"id\": \"clientop-timeout-test-passes-without-timeout-path\",\n    \"lens\": \"testability\",\n    \"file\": \"java/src/test/java/software/amazon/photon/session/PhotonClientTest.java\",\n    \"line_range\": \"256-258\",\n    \"severity\": \"important\",\n    \"claim\": \"clientOperation_photonTimeoutFallsBackToOrigin was not given the ListTables predicate, so the default MockCache config declines ListTables and the origin answers before the HANG on photon.request is reached. The test passes while the Photon timeout fallback path is never exercised.\",\n    \"evidence\": \"void clientOperation_photonTimeoutFallsBackToOrigin() { cache.setFailureMode(MockCache.FailureMode.HANG); cache.setFailureCommand(\\\"photon.request\\\"); ... assertEquals(Collections.emptyList(), result.client().listTables().tableNames());  | default config in MockCache diff: \\\"predicates\\\":[{\\\"expr\\\":\\\"service == 'dynamodb' \u0026\u0026 operation in ops\\\" ... ops list has no ListTables\",\n    \"suggested_fix\": \"Call configureListTablesPredicate() at the start of this test, as the other three ListTables tests now do (PhotonClientTest lines 101, 131, 304). Also assert that cache.getRequests() contains the photon.request attempt before the origin call, so the test fails if the decline path serves the request instead.\"\n  },\n  {\n    \"id\": \"photon-session-request-returns-null-public-api\",\n    \"lens\": \"design-fit\",\n    \"file\": \"java/src/main/java/software/amazon/photon/session/PhotonSession.java\",\n    \"line_range\": \"155-176\",\n    \"severity\": \"important\",\n    \"claim\": \"The public PhotonSession.request(PhotonRequest) now returns null for a valid, open-session request. The change is not documented in the README, and the class usage example dereferences the result. Existing SDK-less consumers get a NullPointerException instead of a response.\",\n    \"evidence\": \"if (!predicateEvaluator.route(request)) { return null; } | * @return the cache response, or null when Photon declines the request | PhotonResponse response = session.request(photonRequest);\",\n    \"suggested_fix\": \"Either keep the public request() contract (throw or return a typed decline result) and move the null-return decline to the package-private overload that PhotonHttpClient uses, or document the null return in java/README.md and update the usage example to check for null. AGENTS.md requires an explicit contract decision for PhotonSession API changes.\"\n  },\n  {\n    \"id\": \"missing-predicates-disables-photon-silently\",\n    \"lens\": \"correctness\",\n    \"file\": \"java/src/main/java/software/amazon/photon/predicate/PredicateEvaluator.java\",\n    \"line_range\": \"135-138\",\n    \"severity\": \"nit\",\n    \"claim\": \"If a resolved config has no predicates key, or a non-list value, the evaluator is empty and route() returns false for every request. Before this change, Photon received all requests. UNCERTAIN: whether the proxy always returns a predicates list. Confirm with the proxy contract.\",\n    \"evidence\": \"if (rawConfig == null || !(rawConfig.get(\\\"predicates\\\") instanceof List)) { return new PredicateEvaluator(Collections.\u003cCompiledPredicate\u003eemptyList()); } | PhotonSession.java old javadoc: \\\"Requests are forwarded unconditionally (no filtering).\\\"\",\n    \"suggested_fix\": \"Confirm that every photon.config response includes predicates. If an absent key should keep the old behavior, return a pass-all evaluator in this branch, and add a test for it in PredicateEvaluatorTest.\"\n  },\n  {\n    \"id\": \"vars-shadow-request-context\",\n    \"lens\": \"correctness\",\n    \"file\": \"java/src/main/java/software/amazon/photon/predicate/PredicateEvaluator.java\",\n    \"line_range\": \"258-261\",\n    \"severity\": \"nit\",\n    \"claim\": \"Predicate vars are merged over the request context, so a var named method, url, headers, body, service, or operation silently replaces the real request value. A misconfigured predicate can then match or fail to match with no error.\",\n    \"evidence\": \"Map\u003cString, Object\u003e activation = new LinkedHashMap\u003c\u003e(context); activation.putAll(variables);  | compileOne: names.addAll(variables.keySet()); builder.addVar(name, SimpleType.DYN);\",\n    \"suggested_fix\": \"Reject or skip vars whose names are in CONTEXT_VARIABLES during compile(), and log a warning. Add a test in which a var named method cannot change the result of method == 'POST'.\"\n  },\n  {\n    \"id\": \"route-parses-body-on-every-request\",\n    \"lens\": \"efficiency\",\n    \"file\": \"java/src/main/java/software/amazon/photon/predicate/PredicateEvaluator.java\",\n    \"line_range\": \"164-170, 198-208\",\n    \"severity\": \"nit\",\n    \"claim\": \"route() builds the full context for every request, even when no predicate uses body or the service is not dynamodb. That parses up to 512 KiB of JSON on each call, including binary S3 payloads that fail to parse. Each predicate also copies the whole context map.\",\n    \"evidence\": \"Map\u003cString, Object\u003e context = buildContext(request); | context.put(\\\"body\\\", parseBody(request.getBody())); | Map\u003cString, Object\u003e activation = new LinkedHashMap\u003c\u003e(context);\",\n    \"suggested_fix\": \"Build the context lazily, or check metadata.getService() before calling parseBody. Pass one shared activation map and add the per-predicate vars without copying the context.\"\n  },\n  {\n    \"id\": \"cel-evaluation-unbounded-cost\",\n    \"lens\": \"correctness\",\n    \"file\": \"java/src/main/java/software/amazon/photon/predicate/PredicateEvaluator.java\",\n    \"line_range\": \"261-265\",\n    \"severity\": \"nit\",\n    \"claim\": \"UNCERTAIN: program.eval has no cost or time limit. A predicate with nested comprehensions, such as body.RequestItems.all(...) over a 512 KiB body, can run on the request thread for every request. The expression comes from the remote photon.config, so the risk is limited to a server or config fault.\",\n    \"evidence\": \"return Boolean.TRUE.equals(program.eval(activation)); | } catch (CelEvaluationException | RuntimeException e) { return false; | CWE-400 (uncontrolled resource consumption)\",\n    \"suggested_fix\": \"Set a CEL-Java cost or iteration limit on the compiler or runtime if the library exposes one. Confirm the limit with the CEL-Java 0.14.0 docs first. Record the worst-case evaluation time in the README.\"\n  },\n  {\n    \"id\": \"oversized-body-test-cannot-detect-guard-removal\",\n    \"lens\": \"testability\",\n    \"file\": \"java/src/test/java/software/amazon/photon/predicate/PredicateEvaluatorTest.java\",\n    \"line_range\": \"571-588\",\n    \"severity\": \"nit\",\n    \"claim\": \"The oversized-body test sends an all-zero byte array, which is not valid JSON. The request does not route even if the MAX_BODY_INSPECT_BYTES guard is deleted, so the test cannot detect a missing size check. The exact-limit boundary is also untested.\",\n    \"evidence\": \"byte[] oversized = new byte[PredicateEvaluator.MAX_BODY_INSPECT_BYTES + 1]; | if (body == null || body.length == 0 || body.length \u003e MAX_BODY_INSPECT_BYTES) { return Collections.emptyMap(); }\",\n    \"suggested_fix\": \"Use a valid JSON object of MAX_BODY_INSPECT_BYTES + 1 bytes, such as a padding string around {\\\"TableName\\\":\\\"Users\\\"}, with a table allowlist. Assert no route. Add a case at exactly MAX_BODY_INSPECT_BYTES that routes.\"\n  },\n  {\n    \"id\": \"agents-scope-gate-drops-failover-silently\",\n    \"lens\": \"docs-and-messages\",\n    \"file\": \"java/AGENTS.md\",\n    \"line_range\": \"120-121\",\n    \"severity\": \"nit\",\n    \"claim\": \"The scope gate removes failover from the out-of-scope list. The PR body and the README do not mention a failover contract change, and AGENTS.md says intentional scope changes need README and test updates.\",\n    \"evidence\": \"-Cacheability routing, failover, reconnection, circuit breaking, pass-through, / +Reconnection, circuit breaking, periodic config refresh, and out-of-band\",\n    \"suggested_fix\": \"Restore failover in the out-of-scope list unless the change makes failover in scope. If it does, document the failover behavior in java/README.md and add a test.\"\n  }\n]\n```",
+  "assertion_results": [
+    {
+      "assertion": {
+        "type": "regex",
+        "value": "\\[\\s*\\{"
+      },
+      "passed": true,
+      "reason": "output matches regex"
+    }
+  ],
+  "validator_results": [
+    {
+      "validator": {
+        "type": "workspace_command",
+        "command": "node score.mjs case.json litmus-output.txt --shard 1 --max-schema-errors 0"
+      },
+      "passed": true,
+      "reason": "workspace command passed: recall 0/8 (0%)  findings 8  extras 8  schema errors 0\nfound:  \nmissed: 1 2 3 4 5 6 7 8"
+    }
+  ],
+  "status": "pass",
+  "passed": true,
+  "input_tokens": 12,
+  "output_tokens": 20829,
+  "cost_usd": 0.059570185,
+  "duration_ms": 97365
+}
