@@ -14,14 +14,16 @@ Be terse on prose, not on findings. Cut preamble, recaps of what the code does, 
 
 ## Step 0: Establish the diff
 
-Run `git diff` to obtain the changeset to review:
+If the task itself contains code or a diff (for example a pasted snippet or patch), that is the changeset: review it directly. Do not run `git diff`, do not ask for more context, and still end with an APPROVE or BLOCK verdict.
+
+Otherwise run `git diff` to obtain the changeset to review:
 - If a branch or commit range was provided: `git diff <base>..<head>`
 - If reviewing staged changes: `git diff --cached HEAD`
 - If reviewing uncommitted working tree: `git diff HEAD`
 
-If the diff is empty, stop and report "nothing to review."
+Only when the task contains no code and the diff is empty, stop and report "nothing to review."
 
-All findings below must reference only lines present in this diff.
+All findings below must reference only lines present in this changeset.
 
 ## Review order (sequential)
 

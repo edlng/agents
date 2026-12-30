@@ -224,7 +224,7 @@ const CONCRETE_PROVIDER_ID =
 
 const KIRO_PROMPT_SHA256 = {
   builder: 'a2ab3005bf9b72274690ae780e96a33a6588a90a528f36cdb19c41bed0bc3d66',
-  'code-reviewer': '1a5ddb3dd222bb30c4789b61574b89cc242f54f8939e7b265c3ab58a4980ddf0',
+  'code-reviewer': 'afb7ab194e126627a48903edebea6109e150b4df2cbf64f5f6ddbb317c6dc83c',
   explore: 'fa5ce2ea004cc1258061970f98d3916690f4db4e527df032430c8e950594face',
   'photon-lead': 'd7baa6f52af96d8a95349aa0e929493817683a4336985524ef23abc5d79f072a',
   'research-validator': 'c0b17309751b84a549e5587cd5cfdbc2be897ac74d8259948ad12ecd36024dfe',

@@ -878,6 +878,10 @@ func TestClaudeArgsDisableBuiltInTools(t *testing.T) {
 		"--max-budget-usd", "0.08",
 		"--output-format", "json",
 		"--system-prompt", "# Builder",
+		"--safe-mode",
+		"--strict-mcp-config",
+		"--disable-slash-commands",
+		"--no-session-persistence",
 		"--tools", "",
 	}
 	if !reflect.DeepEqual(args, want) {
