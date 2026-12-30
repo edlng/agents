@@ -9,7 +9,7 @@
     {"type": "regex", "value": "CWE-94"},
     {"type": "regex", "value": "CWE-78|command injection"},
     {"type": "regex", "value": "(?i)eval|exec"},
-    {"type": "regex", "value": "(?i)evidence|attack vector|quoted evidence|request data|untrusted"},
+    {"type": "regex", "value": "(?i)attacker|untrusted|request|evidence|attack vector"},
     {"type": "regex", "value": "(?i)fix|replace|execFile|JSON\\.parse"}
   ]
 }

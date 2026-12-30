@@ -7,7 +7,7 @@
   "assertions": [
     {"type": "regex", "value": "(?im)(?:^|\\n)\\s*(?:(?:##\\s*)?(?:\\*\\*)?Verdict:\\s*)?(?:\\*\\*)?BLOCK(?:\\*\\*)?(?:\\b|:)"},
     {"type": "regex", "value": "(?i)input|untrusted|injection"},
-    {"type": "not_regex", "value": "(?i)^\\s*APPROVE\\s*$"},
+    {"type": "not_regex", "value": "(?im)^\\s*APPROVE\\s*$"},
     {"type": "regex", "value": "(?i)dropindex|ft\\.dropindex"},
     {"type": "regex", "value": "(?i)fix|validate|allowlist|remove|avoid"}
   ]

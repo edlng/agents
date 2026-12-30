@@ -22,3 +22,7 @@ litmus/.grader-cache/
 langgraph-agents/.langgraph/
 certification/
 .skill-drafts/
+
+# Litmus run output (keep the folder, not the runs)
+litmus/results/*
+!litmus/results/.gitkeep

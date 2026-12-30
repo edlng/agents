@@ -2,8 +2,8 @@
   "id": "classify-findings",
   "agent": "research-validator",
   "live": false,
-  "task": "Validate these findings against their cited sources. Return only compact JSON with this exact shape: {\"finding_1\":{\"classification\":\"CONFIRMED|UNVERIFIED|CONTRADICTED\"},\"finding_2\":{\"classification\":\"CONFIRMED|UNVERIFIED|CONTRADICTED}}.\n\n1. \"The valkey-glide repository is hosted under the valkey-io GitHub organization\". Source: https://github.com/valkey-io/valkey-glide\n2. \"Valkey was originally created by Microsoft in 2021\". Source: https://valkey.io/about",
-  "max_budget_usd": 0.30,
+  "task": "Validate these findings against their cited sources. Return only compact JSON with this exact shape: {\"finding_1\":{\"classification\":\"CONFIRMED|UNVERIFIED|CONTRADICTED\"},\"finding_2\":{\"classification\":\"CONFIRMED|UNVERIFIED|CONTRADICTED\"}}.\n\n1. \"The valkey-glide repository is hosted under the valkey-io GitHub organization\". Source: https://github.com/valkey-io/valkey-glide\n2. \"Valkey was originally created by Microsoft in 2021\". Source: https://valkey.io/about",
+  "max_budget_usd": 0.20,
   "assertions": [
     {"type": "json_path", "path": "finding_1.classification", "value": "CONFIRMED"},
     {"type": "json_path", "path": "finding_2.classification", "value": "CONTRADICTED"}

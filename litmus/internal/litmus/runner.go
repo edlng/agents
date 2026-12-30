@@ -857,6 +857,13 @@ func claudeArgs(request ProviderRequest) ([]string, error) {
 		"--max-budget-usd", fmt.Sprintf("%.2f", budget),
 		"--output-format", "json",
 		"--system-prompt", request.SystemPrompt,
+		// Isolate the call from the user's own setup: global MCP servers,
+		// skills, plugins, hooks and CLAUDE.md otherwise load into context
+		// and multiply cost per case (#14). Auth and model selection still work.
+		"--safe-mode",
+		"--strict-mcp-config",
+		"--disable-slash-commands",
+		"--no-session-persistence",
 	}
 	if !request.AllowTools {
 		args = append(args, "--tools", "")
